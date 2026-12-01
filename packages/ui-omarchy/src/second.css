@@ -1,0 +1,29 @@
+/*
+ * The second sites pane of an ultrawide screen (second.ts), after the drawing's "Start · two groups" frame at
+ * 3440 x 1440: two equal sites panes side by side, the column at the right as before. The pane without the focus has
+ * the quiet border and a dim title; the one with it, the accent. Colours are roles only; nothing moves.
+ */
+
+/* the page's columns, side.css's with the second pane's column added (its width is the same clamp) */
+.ob[data-second] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) clamp(300px, 23vw, 440px);
+}
+
+.ob[data-second] .ob-side {
+  grid-column: 3;
+}
+
+.ob-pane-second {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+/* the title of the pane without the focus is dim all through, number and name too (the drawing's second pane) */
+.ob[data-second] .ob-pane:not([data-active]) .ob-pane-title {
+  color: var(--text-dim);
+}
+
+/* the jump codes show on the pane they act on only */
+.ob[data-codes] .ob-pane:not([data-active]) .ob-code {
+  display: none;
+}

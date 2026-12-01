@@ -7,14 +7,16 @@ import type { PaletteId } from './palettes';
  * chooses where they live (the extension's local storage); the page reads them synchronously, so the host loads
  * them before it mounts the page.
  *
- * `group` is the group shown last, `palette` the palette the settings window chose. The second pane (`secondGroup`)
- * adds its own key.
+ * `group` is the group shown last, `palette` the palette the settings window chose, `secondGroup` the group of the
+ * second pane on an ultrawide screen (`null` or absent: none).
  */
 export interface PrefValues {
   /** The id of the group shown last; the page opens on it while the library still has it. */
   readonly group?: string;
   /** `omarchy` (the Omarchy theme; without it the bundled palette of the colour scheme) or the id of a bundled palette. */
   readonly palette?: PaletteChoice;
+  /** The id of the group the second pane shows at 2800 CSS px and wider; `null` once that group is gone. */
+  readonly secondGroup?: string | null;
 }
 
 export type PrefName = keyof PrefValues;
@@ -38,10 +40,11 @@ export interface PagePrefs {
  */
 export function readPrefs(kept: unknown): PrefValues {
   if (typeof kept !== 'object' || kept === null) return {};
-  const { group, palette } = kept as Record<string, unknown>;
+  const { group, palette, secondGroup } = kept as Record<string, unknown>;
   return {
     ...(typeof group === 'string' && group !== '' && { group }),
     ...(isPaletteChoice(palette) && { palette }),
+    ...(typeof secondGroup === 'string' && secondGroup !== '' && { secondGroup }),
   };
 }
 

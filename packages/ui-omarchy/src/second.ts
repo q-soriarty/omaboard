@@ -1,0 +1,179 @@
+import type { Group, Layout, Library } from '@omaboard/core';
+import './second.css';
+import { make } from './dom';
+import type { FaviconCache } from './favicons';
+import type { KeyPress } from './keys';
+import type { PagePrefs } from './prefs';
+import { siteTiles } from './sites';
+
+/**
+ * The second sites pane of an ultrawide screen: from 2800 CSS px up the page shows two groups side by side, the
+ * group in view (board.ts) and the one the page-local preference `secondGroup` names. It draws through the same
+ * tile and view code as the first pane, so both show the view the library holds. Which pane has the focus is page
+ * state only: it is neither a library field nor a preference, and a reload starts on the first pane.
+ *
+ * Keys: `shift+1-8` puts a group in this pane, `tab` moves the focus between the two panes (not in edit mode, where
+ * `tab` is the group editor's). The jump codes act on the focused pane (board.ts asks `focused()` and `group()`).
+ */
+
+/** The width, in CSS px, from which the second pane shows. */
+export const ULTRAWIDE = 2800;
+
+/** The media query the page follows by default. */
+export const ULTRAWIDE_QUERY = `(min-width: ${ULTRAWIDE}px)`;
+
+/** What the second pane needs of the board it sits in. */
+export interface SecondHost {
+  readonly doc: Document;
+  readonly page: HTMLElement;
+  /** The first sites pane: it loses its accent while the second pane has the focus. */
+  readonly first: HTMLElement;
+  /** The element the second pane is put in front of (the side column), so the panes sit in order. */
+  readonly anchor: HTMLElement;
+  readonly prefs: PagePrefs;
+  readonly favicons: FaviconCache;
+  /** Whether the page is ultrawide, and when that changes. */
+  readonly wide: {
+    readonly matches: boolean;
+    addEventListener(type: 'change', listener: () => void): void;
+    removeEventListener(type: 'change', listener: () => void): void;
+  };
+  readonly library: () => Library;
+  /** Has the board draw itself again, which calls `draw()` here. */
+  readonly redraw: () => void;
+}
+
+export class SecondPane {
+  readonly element: HTMLElement;
+  private readonly title: HTMLElement;
+  private readonly grid: HTMLElement;
+  private readonly empty: HTMLElement;
+  /** The focus is on this pane rather than the first. */
+  private second = false;
+  private readonly stops: (() => void)[] = [];
+
+  constructor(private readonly host: SecondHost) {
+    const doc = host.doc;
+    this.element = make(doc, 'section', 'ob-pane ob-pane-second');
+    this.element.dataset['part'] = 'pane-second';
+    this.title = make(doc, 'h2', 'ob-pane-title');
+    this.title.dataset['part'] = 'pane-title-second';
+    this.title.id = 'ob-pane-title-second';
+    this.element.setAttribute('aria-labelledby', this.title.id);
+    this.grid = make(doc, 'div', 'ob-grid');
+    this.grid.dataset['part'] = 'grid-second';
+    this.empty = make(doc, 'p', 'ob-empty');
+    this.empty.dataset['part'] = 'empty-second';
+    this.element.append(this.title, this.grid, this.empty);
+
+    const changed = (): void => host.redraw();
+    host.wide.addEventListener('change', changed);
+    this.stops.push(() => host.wide.removeEventListener('change', changed));
+  }
+
+  stop(): void {
+    for (const stop of this.stops.splice(0)) stop();
+  }
+
+  /** Whether the page is wide enough for the second pane. */
+  shown(): boolean {
+    return this.host.wide.matches;
+  }
+
+  /** Whether the focus is on the second pane: only while it shows. */
+  focused(): boolean {
+    return this.second && this.shown();
+  }
+
+  /** The group the second pane shows: the one the preference names, while the library has it. */
+  group(): Group | undefined {
+    const id = this.host.prefs.get('secondGroup');
+    return id ? this.host.library().groups.find((group) => group.id === id) : undefined;
+  }
+
+  /** Whether edit mode is on (edit.ts marks the page). */
+  private editing(): boolean {
+    return this.host.page.hasAttribute('data-edit');
+  }
+
+  /**
+   * Draws the pane, or takes it from the page below 2800 px. Called after every drawing of the board. A group that
+   * is gone from the library is dropped from the preference here, whether the pane shows or not.
+   */
+  draw(layout: Layout): void {
+    const { doc, page, first, prefs } = this.host;
+    const id = prefs.get('secondGroup');
+    const group = this.group();
+    if (id && !group) prefs.set('secondGroup', null);
+
+    const wide = this.shown();
+    page.toggleAttribute('data-second', wide);
+    if (!wide) {
+      this.second = false;
+      this.element.remove();
+      first.toggleAttribute('data-active', true);
+      return;
+    }
+    // edit mode works on the first pane only, and `tab` is the group editor's there
+    const editing = this.editing();
+    if (editing) this.second = false;
+    const focus = this.second;
+    this.host.anchor.before(this.element);
+    first.toggleAttribute('data-active', !focus);
+    this.element.toggleAttribute('data-active', focus);
+    this.element.dataset['layout'] = layout;
+    this.grid.dataset['layout'] = layout;
+
+    const index = group ? this.host.library().groups.indexOf(group) : -1;
+    const sites = group?.sites ?? [];
+    if (group) {
+      this.title.replaceChildren(
+        make(doc, 'span', 'ob-num', String(index + 1)),
+        make(doc, 'span', 'ob-title-name', group.name),
+        make(doc, 'span', 'ob-count', `${sites.length} ${sites.length === 1 ? 'site' : 'sites'}`),
+      );
+    } else this.title.replaceChildren(make(doc, 'span', 'ob-title-name', 'no group'));
+    this.grid.replaceChildren(...siteTiles(doc, group, layout, this.host.favicons));
+    this.grid.hidden = sites.length === 0;
+    this.empty.hidden = sites.length > 0;
+    this.empty.textContent = group ? 'No sites in this group yet.' : 'Shift and a number key puts a group here.';
+
+    // the pane without the focus says how to get it, as the drawing's second pane does
+    if (!editing) {
+      const quiet = (focus ? first : this.element).querySelector('.ob-count');
+      if (quiet) quiet.textContent = `${quiet.textContent ?? ''} · tab to focus`;
+    }
+  }
+
+  /** The tiles the typed letters leave out, in the pane the codes act on. */
+  drawCodes(typed: string | null): void {
+    const live = this.focused();
+    for (const node of this.grid.querySelectorAll<HTMLElement>('.ob-tile')) {
+      node.classList.toggle('off', live && typed !== null && !(node.dataset['code'] ?? '').startsWith(typed));
+    }
+  }
+
+  /** `shift+1-8` and `tab`. Returns whether the key was used up. */
+  onKey(event: KeyboardEvent, press: KeyPress): boolean {
+    if (!this.shown() || press.typing || press.altKey || press.ctrlKey || press.metaKey) return false;
+    if (event.key === 'Tab' && !press.shiftKey) {
+      // the to-do pane keeps its own tab order
+      if (this.editing() || (event.target as Element | null)?.closest?.('.ob-side')) return false;
+      event.preventDefault();
+      if (!press.repeat) {
+        this.second = !this.second;
+        this.host.redraw();
+      }
+      return true;
+    }
+    // the physical key: with Shift held, `event.key` is the layout's symbol, not the digit
+    const digit = /^Digit([1-8])$/.exec(event.code);
+    if (!press.shiftKey || !digit) return false;
+    const target = this.host.library().groups[Number(digit[1]) - 1];
+    if (!target) return false;
+    event.preventDefault();
+    this.host.prefs.set('secondGroup', target.id);
+    this.host.redraw();
+    return true;
+  }
+}
