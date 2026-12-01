@@ -43,7 +43,7 @@ const PLACEHOLDER = 'search or address';
 const mod = (n: number, m: number): number => ((n % m) + m) % m;
 
 /**
- * The search line under the clock (`mock/` and `search()` and `suggestions()` of `docs/design/gen/build.py`): the
+ * The search line under the clock: the
  * engine chip, the line, and the list of suggestions under it with the scrim behind. A site's alias or name and a
  * space, or Tab on one of the user's sites, turn the line into that site's search for one search.
  */

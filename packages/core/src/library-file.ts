@@ -34,6 +34,9 @@ export function checkLibraryFile(content: string): string[] {
 
 const emptyResult = emptyLibrary();
 
+/** The layout values of files written before the rename; `compact` kept its name. */
+const RENAMED_LAYOUTS: Readonly<Record<string, string>> = { classic: 'grid', simple: 'list' };
+
 function readLibrary(data: unknown, problems: Problems): Library | undefined {
   const file = record(data, 'file', problems);
   if (!file) return undefined;
@@ -96,7 +99,9 @@ function readSettings(value: unknown, groups: readonly Group[], problems: Proble
   const read: Partial<Record<keyof Settings, unknown>> = {};
   for (const key of SETTING_KEYS) {
     // A file without an active group opens on the first one.
-    const field = key === 'activeGroup' ? (fields.activeGroup ?? null) : fields[key];
+    let field = key === 'activeGroup' ? (fields.activeGroup ?? null) : fields[key];
+    // A file from before the layouts were renamed (classic, simple) is migrated, not refused.
+    if (key === 'layout' && typeof field === 'string' && Object.hasOwn(RENAMED_LAYOUTS, field)) field = RENAMED_LAYOUTS[field];
     read[key] = SETTING_READERS[key](field, `settings.${key}`, problems);
   }
   const settings = read as Settings;

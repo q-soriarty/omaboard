@@ -57,7 +57,7 @@ interface Block {
 
 /**
  * Home and standby (M2 and M3 of `MOTION.md`): the mark in the character field, the clock, the date and the next
- * to-do, on the 1440 x 900 drawing of `standby()` in `docs/design/gen/build.py`, scaled and centred. The page
+ * to-do, on a 1440 x 900 drawing, scaled and centred. The page
  * between the two runs at the motion level it is given.
  */
 export class Standby {

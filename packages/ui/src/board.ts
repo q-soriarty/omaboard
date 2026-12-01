@@ -860,7 +860,7 @@ export class Board {
   private jump(index: number): void {
     const group = this.library.groups[index];
     if (!group) return;
-    // as in the mock, another group ends edit mode
+    // another group ends edit mode
     if (index !== this.active) this.editing = false;
     // the codes stay for the next group, with nothing typed
     if (this.codes !== null) this.codes = '';
@@ -1264,7 +1264,7 @@ export class Board {
     }
     this.switcher.replaceChildren(...switches);
 
-    const boxH = settings.layout === 'classic' || L.place === 'strip' ? L.viewH : L.bottom - 12 - L.gridY;
+    const boxH = settings.layout === 'grid' || L.place === 'strip' ? L.viewH : L.bottom - 12 - L.gridY;
     sizeGrid(this.grid, L, settings.layout, boxH);
     const mode = group.iconMode;
     const n = group.sites.length;
@@ -1296,8 +1296,8 @@ export class Board {
   private drawScroll(): void {
     const L = this.L;
     if (!L || this.grid.hidden) return;
-    const classic = this.library.settings.layout === 'classic';
-    const scroll = classic && L.scroll;
+    const grid = this.library.settings.layout === 'grid';
+    const scroll = grid && L.scroll;
     for (const node of [this.fade, this.track, this.thumb, this.more]) node.hidden = !scroll;
     if (!scroll) return;
     const vh = L.viewH;
@@ -1353,7 +1353,7 @@ export class Board {
     system.type = 'button';
     system.dataset['part'] = 'theme-system';
     system.disabled = theme === 'system';
-    // the keys drawn as keys, as the mock's kbd: a bare `[ ]` reads like a checkbox
+    // the keys drawn as keys: a bare `[ ]` reads like a checkbox
     const hint = make(doc, 'div', 'hint');
     hint.dataset['part'] = 'density-keys';
     keysOf('density')

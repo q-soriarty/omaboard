@@ -2,7 +2,6 @@ plan/
 node_modules/
 __pycache__/
 *.pyc
-mock/shots/
 
 # local agent state
 .claude/

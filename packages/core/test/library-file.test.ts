@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CommandError, checkLibraryFile, createCommands, emptyLibrary, sampleLibrary } from '../src/index';
+import { CommandError, checkLibraryFile, createCommands, emptyLibrary, readLibraryFile, sampleLibrary } from '../src/index';
 import type { Actor, Library } from '../src/index';
 
 const user: Actor = { kind: 'user' };
@@ -129,6 +129,12 @@ describe('library.export and library.import', () => {
     ]);
   });
 
+  it('names the layout field when it holds neither a new nor an old value', () => {
+    expect(importError(file({ settings: { ...settings, layout: 'wide' } })).message).toBe(
+      'settings.layout: must be one of grid, list, compact',
+    );
+  });
+
   it('names a missing list and a wrong type', () => {
     const text = file({ groups: undefined, todos: 'none', settings: null });
     expect(importError(text).message.split('\n')).toEqual([
@@ -177,5 +183,27 @@ describe('library.export and library.import', () => {
       }
     })();
     expect(error?.message).toBe('text: must be text');
+  });
+});
+
+describe('library.import of a file written before the layouts were renamed', () => {
+  const old = (layout: string): string => file({ settings: { ...settings, layout } });
+  const layoutOf = (layout: string): string =>
+    (commands.run('library.import', emptyLibrary(), { text: old(layout) }, user).library as Library).settings.layout;
+
+  it('gives the new values: classic is grid, simple is list, compact stays', () => {
+    expect(layoutOf('classic')).toBe('grid');
+    expect(layoutOf('simple')).toBe('list');
+    expect(layoutOf('compact')).toBe('compact');
+  });
+
+  it('migrates the file the same way when it is checked for the page', () => {
+    expect(checkLibraryFile(old('classic'))).toEqual([]);
+    expect(readLibraryFile(old('simple')).library.settings.layout).toBe('list');
+  });
+
+  it('still reads the new values as they are', () => {
+    expect(layoutOf('grid')).toBe('grid');
+    expect(layoutOf('list')).toBe('list');
   });
 });

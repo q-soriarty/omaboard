@@ -1,35 +1,21 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { checkLibraryFile, sampleLibrary, writeLibraryFile } from '../src/index';
-
-/** The sample data of the English drawing, read from `docs/design/gen/build.py` as it is. */
-function drawing(): { groups: string[]; counts: number[]; active: number; sites: string[][] } {
-  const source = readFileSync(new URL('../../../docs/design/gen/build.py', import.meta.url), 'utf8');
-  const constant = (name: string): string => {
-    const match = new RegExp(`^${name} = (.+)$`, 'm').exec(source);
-    if (!match?.[1]) throw new Error(`build.py has no ${name}`);
-    return match[1];
-  };
-  const block = /^SITES = \[\n([\s\S]*?)\n\]$/m.exec(source)?.[1] ?? '';
-  const sites = block.split('\n').map((line) => JSON.parse(line.trim().replace(/^\((.*)\),$/, '[$1]')) as string[]);
-  const active = Number(constant('ACTIVE'));
-  const counts = JSON.parse(constant('COUNTS')) as number[];
-  // build.py: COUNTS[ACTIVE] = len(SITES), the wheel and the status bar read the same numbers.
-  expect(source).toContain('COUNTS[ACTIVE] = len(SITES)');
-  counts[active] = sites.length;
-  return { groups: JSON.parse(constant('GROUPS')) as string[], counts, active, sites };
-}
+import { readDrawing } from './drawing';
 
 const glyphs = JSON.parse(
-  readFileSync(new URL('../../../docs/design/gen/phosphor-map.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../../packages/ui/assets/fonts/phosphor-map.json', import.meta.url), 'utf8'),
 ) as { regular: Record<string, string> };
 
 describe('sampleLibrary', () => {
   const sample = sampleLibrary();
-  const design = drawing();
+  // the data of docs/design/omaboard.figcraft, read from the drawing itself
+  const design = readDrawing();
 
   it('has the groups of the drawing, in its order', () => {
-    expect(sample.groups.map((group) => group.name)).toEqual(design.groups);
+    expect(design.groups.length).toBeGreaterThan(0);
+    // the drawing writes its labels in lower case (the Omarchy style); the sample keeps its capitals
+    expect(sample.groups.map((group) => group.name.toLowerCase())).toEqual(design.groups.map((n) => n.toLowerCase()));
   });
 
   it('has as many sites in each group as the drawing counts', () => {
@@ -37,14 +23,24 @@ describe('sampleLibrary', () => {
   });
 
   it('opens on the active group of the drawing', () => {
+    expect(design.active).toBeGreaterThanOrEqual(0);
     expect(sample.settings.activeGroup).toBe(sample.groups[design.active]?.id);
   });
 
   it('has the sites of the drawing in the active group, as they are', () => {
     const active = sample.groups[design.active]?.sites ?? [];
-    expect(active.map((site) => [site.name, site.glyph, site.description, site.url])).toEqual(
-      design.sites.map(([name, glyph, description, host]) => [name, glyph, description, `https://${host}`]),
+    expect(active.map((site) => [site.name, site.description, site.url])).toEqual(
+      design.sites.map(({ name, description, host }) => [name, description, `https://${host}`]),
     );
+  });
+
+  it('gives those sites the glyphs of the drawing, except where it shows a stored favicon', () => {
+    const active = sample.groups[design.active]?.sites ?? [];
+    const drawn = design.sites.flatMap(({ name, glyph }, i) => (glyph === null ? [] : [[name, active[i]?.glyph, glyph]]));
+    expect(drawn.length).toBeGreaterThan(0);
+    for (const [name, sampleGlyph, glyph] of drawn) expect([name, sampleGlyph]).toEqual([name, glyph]);
+    // the tiles with a stored favicon have no glyph in the drawing: the sample gives them one as the fallback
+    expect(design.sites.filter(({ glyph }) => glyph === null).map(({ name }) => name)).toEqual(['github', 'claude']);
   });
 
   it('gives the sites the drawing only counts example.com addresses', () => {
@@ -58,8 +54,9 @@ describe('sampleLibrary', () => {
     expect(missing).toEqual([]);
   });
 
-  it('gives the sites of the active group the brand marks the mock gives them', () => {
-    // mock/app.js: the Simple Icons slug of every site whose mark is bundled; the made-up sites have none
+  it('gives the sites of the active group their bundled brand marks', () => {
+    // the Simple Icons slug of every site whose mark is bundled; the drawing does not carry it (it shows glyphs
+    // and stored favicons), so this list is the sample's own; the made-up sites have none
     const brands = (sample.groups[design.active]?.sites ?? []).flatMap((site) =>
       site.brand ? [[site.name, site.brand]] : [],
     );
@@ -82,11 +79,9 @@ describe('sampleLibrary', () => {
   });
 
   it('has the todos of the drawing', () => {
-    expect(sample.todos.map((todo) => [todo.text, todo.done])).toEqual([
-      ['Client: review the quote', false],
-      ['Code review: PR #41', false],
-      ['Brand repo v2.3 tag', true],
-    ]);
+    expect(design.todos.length).toBeGreaterThan(0);
+    const folded = (todos: readonly { text: string; done: boolean }[]) => todos.map(({ text, done }) => [text.toLowerCase(), done]);
+    expect(folded(sample.todos)).toEqual(folded(design.todos));
   });
 
   it('is a valid library', () => {

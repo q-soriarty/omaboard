@@ -36,7 +36,7 @@ Within 60 px of the pointer a cell flips to a random glyph with the chance f² �
 pointer and 0 at the rim, and q is the quiet of the cell: 0.2 right behind a block of text or a card, rising to 1
 over 80 px. A flipped cell stays hot for 80 to 200 ms, flickering, then turns back into its dot; a quarter of the
 glyphs are cyan. The header and the status bar do not quiet the field. The rules are those of the anatomy sheet
-(`docs/design/png/06-anatomy.png`) and of the mock.
+of the drawing.
 
 **M2, the mark.** Home · standby draws the placeholder mark as characters of the same field
 (`assets/mark.json`). Now and then one of its cells blinks on its own, and under the pointer its cells

@@ -24,7 +24,7 @@ describe('the character field', () => {
     expect(field.grid).toMatchObject({ cw: 7, ch: 14, cols: 206, rows: 65 });
     const lines = text(field).split('\n');
     expect(lines).toHaveLength(65);
-    // the numbers of build.py's field(): 664 dots, and these in the first row
+    // the numbers the field was drawn with: 664 dots, and these in the first row
     expect([...text(field)].filter((char) => char === DOT)).toHaveLength(664);
     expect(lines[0]?.slice(0, 80)).toBe(
       '·             ·             ·                            ·             ·        ',

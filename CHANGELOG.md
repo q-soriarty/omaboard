@@ -28,6 +28,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Assets: no Qubernetic file ships in the built extension any more. The extension icons, the logo in the page header and the mark of home · standby are plain placeholders (a 2 × 2 grid of tiles) until the real ones come. `NOTICE` names h-board as the origin of this fork.
 - Design: the drawing, its sample data and every frame in `docs/design/png/` are now in English (QUB-1297).
 
+### Removed
+
+- The h-board mock, the dev prototype extension and the h-board design folder (its generator script, FigCraft file and pictures). The design is now `docs/design/omaboard.figcraft`, and the sample library test reads its data from there (#3).
+
 ### Fixed
 
 - Page: the settings panel keeps every control inside it. Its rows ran past the right edge and `Restore… (v)` wrapped; the panel is now 320 px wide with one column, the library buttons stack one under the other, and no button label wraps. The sample sites carry the brand marks the mock gives them (12 of the 29 in Development), and the density hint draws `[` and `]` as keys instead of something that reads like a checkbox (#35).

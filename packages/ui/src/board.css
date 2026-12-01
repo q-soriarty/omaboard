@@ -1,7 +1,6 @@
 /*
- * The look of the start page. The colours, type sizes and spacing are the values of the design file,
- * docs/design/h-board.figcraft: it has no variables, so they come from the THEMES and the drawing functions of
- * docs/design/gen/build.py that wrote its layers. Positions that depend on the viewport are set by page.ts
+ * The look of the start page. The colours, type sizes and spacing follow the design file,
+ * docs/design/omaboard.figcraft. Positions that depend on the viewport are set by page.ts
  * from the layout rules of @omaboard/core.
  */
 
@@ -171,7 +170,7 @@ body {
   inset: 0;
 }
 
-/* ------------------------------------------------------------ home · standby: standby() of build.py (05-home-standby) */
+/* ------------------------------------------------------------ home · standby */
 
 .hb-standby {
   display: none;
@@ -324,7 +323,7 @@ body {
   position: absolute;
   right: 32px;
   top: 58px;
-  /* the mock's 300px holds its shorter rows; the English density row needs 320px */
+  /* 300px holds the shorter rows; the English density row needs 320px */
   width: 320px;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -397,7 +396,7 @@ body {
 .hb-panel .wide {
   text-align: left;
 }
-/* the icon mode of the group in view: the mock's icoSeg row */
+/* the icon mode of the group in view */
 .hb-panel .row.col {
   flex-direction: column;
   align-items: flex-start;
@@ -408,7 +407,7 @@ body {
   line-height: 1.5;
   color: var(--muted);
 }
-/* a key in a hint: the mock's .pop kbd */
+/* a key in a hint */
 .hb-panel kbd {
   font-family: var(--mono);
   font-size: 11px;
@@ -417,7 +416,7 @@ body {
   border: 1px solid var(--line);
   color: var(--muted);
 }
-/* restore, export and import, one under the other as the mock's x-acts */
+/* restore, export and import, one under the other */
 .hb-panel .acts {
   display: grid;
   gap: 8px;
@@ -427,7 +426,7 @@ body {
   padding: 4px 8px;
   text-align: left;
 }
-/* a file that cannot be imported, one problem per line; the mock's bk-err */
+/* a file that cannot be imported, one problem per line */
 .hb-panel .error {
   font-family: var(--sans);
   font-size: 13px;
@@ -469,7 +468,7 @@ body {
   display: flex;
   gap: 22px;
 }
-/* the sign: saved, when, how many snapshots; the mock's bkbtn */
+/* the sign: saved, when, how many snapshots */
 .hb-saved {
   display: flex;
   align-items: center;
@@ -489,7 +488,7 @@ body {
   color: var(--ink);
 }
 
-/* ------------------------------------------------------------ the restore panel, the mock's bkPop */
+/* ------------------------------------------------------------ the restore panel */
 
 .hb-restore {
   position: absolute;
@@ -747,7 +746,7 @@ body {
   white-space: pre;
 }
 
-/* the search line: search() and suggestions() of build.py; the frame "Start · search" (03-start-search) */
+/* the search line and its suggestions */
 .hb-scrim {
   position: absolute;
   background: color-mix(in srgb, var(--bg) 55%, transparent);
@@ -1005,7 +1004,7 @@ body {
 .hb-todo li[data-done] .del {
   text-decoration: none;
 }
-/* "+ new to-do" under the list: todo() of build.py */
+/* "+ new to-do" under the list */
 .hb-todo .todo-add {
   margin: 2px 0 0 26px;
 }
@@ -1124,7 +1123,7 @@ body {
   font-size: var(--isz);
   color: var(--ink);
 }
-/* a Simple Icons mark, in the tile's colour: the mock's .tile .brand */
+/* a Simple Icons mark, in the tile's colour */
 .hb .card .tile .brand {
   width: 0.84em;
   height: 0.84em;
@@ -1136,7 +1135,7 @@ body {
   font-size: 0.95em;
   line-height: 1;
 }
-/* the favicon the browser stored for the site: the mock's .tile .favimg */
+/* the favicon the browser stored for the site */
 .hb .card .tile .favimg {
   width: 1.1em;
   height: 1.1em;
@@ -1370,7 +1369,7 @@ body {
 .hb[data-codes] .card.add {
   opacity: 0.45;
 }
-.hb-grid[data-layout="simple"] .card .hk {
+.hb-grid[data-layout="list"] .card .hk {
   left: 15px;
 }
 .hb-grid[data-layout="compact"] .card > .hk {
@@ -1418,28 +1417,28 @@ body {
   font-size: 18px;
 }
 
-/* simple: the icon and the name */
-.hb-grid[data-layout="simple"] {
+/* list: the icon and the name */
+.hb-grid[data-layout="list"] {
   grid-template-columns: repeat(auto-fill, 96px) !important;
   grid-auto-rows: 92px !important;
   gap: 24px 20px !important;
 }
-.hb-grid[data-layout="simple"] .card {
+.hb-grid[data-layout="list"] .card {
   background: none;
   box-shadow: none;
   backdrop-filter: none;
   overflow: visible;
 }
-.hb-grid[data-layout="simple"] .card::before,
-.hb-grid[data-layout="simple"] .card::after,
-.hb-grid[data-layout="simple"] .card .no,
-.hb-grid[data-layout="simple"] .card .host,
-.hb-grid[data-layout="simple"] .card .desc,
-.hb-grid[data-layout="simple"] .card .go,
-.hb-grid[data-layout="simple"] .card .rule {
+.hb-grid[data-layout="list"] .card::before,
+.hb-grid[data-layout="list"] .card::after,
+.hb-grid[data-layout="list"] .card .no,
+.hb-grid[data-layout="list"] .card .host,
+.hb-grid[data-layout="list"] .card .desc,
+.hb-grid[data-layout="list"] .card .go,
+.hb-grid[data-layout="list"] .card .rule {
   display: none;
 }
-.hb-grid[data-layout="simple"] .card .tile {
+.hb-grid[data-layout="list"] .card .tile {
   left: 16px;
   top: 0;
   width: 64px;
@@ -1447,7 +1446,7 @@ body {
   font-size: 28px;
   background: var(--surface);
 }
-.hb-grid[data-layout="simple"] .card .name {
+.hb-grid[data-layout="list"] .card .name {
   left: 0;
   right: 0;
   top: 72px;
@@ -1456,17 +1455,17 @@ body {
   color: var(--muted);
   font-weight: 400;
 }
-.hb-grid[data-layout="simple"] a.card:hover .name {
+.hb-grid[data-layout="list"] a.card:hover .name {
   color: var(--ink);
 }
-.hb-grid[data-layout="simple"] .card.add {
+.hb-grid[data-layout="list"] .card.add {
   justify-content: flex-start;
   flex-direction: column;
   font-size: 11px;
   background: none;
   border: 0;
 }
-.hb-grid[data-layout="simple"] .card.add .ph {
+.hb-grid[data-layout="list"] .card.add .ph {
   width: 64px;
   height: 64px;
   line-height: 62px;
@@ -1586,7 +1585,7 @@ body {
   white-space: pre;
 }
 
-/* ------------------------------------------------------------ edit mode: the mock's card.ed, editbar and editnote */
+/* ------------------------------------------------------------ edit mode: the card, the edit bar and the edit note */
 
 .hb .card .handle,
 .hb .card .editbar {
@@ -1672,7 +1671,7 @@ body {
   white-space: pre;
 }
 
-/* ------------------------------------------------------------ the toast: the mock's toast */
+/* ------------------------------------------------------------ the toast */
 
 .hb-toast {
   position: absolute;
@@ -1728,7 +1727,7 @@ body {
   border-bottom: 1px solid currentColor;
 }
 
-/* ------------------------------------------------------------ the site dialog: add_dialog() of build.py (04-new-site) */
+/* ------------------------------------------------------------ the site dialog */
 
 .hb-dialog {
   width: 600px;

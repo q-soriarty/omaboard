@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { emptyLibrary, sampleLibrary } from '@omaboard/core';
 import type { Library } from '@omaboard/core';
 import { describe, expect, it, vi } from 'vitest';
-import { ExtStore, SCHEMA, peekLibrary } from '../src/index';
+import { ExtStore, MIGRATIONS, SCHEMA, peekLibrary } from '../src/index';
 import type { Migration, State } from '../src/index';
 import { FakeLocalArea } from './chrome-storage';
 import { clock, storeContract } from './contract';
@@ -193,6 +193,83 @@ describe('ExtStore', () => {
     expect(names(state.library)).toEqual(['Work']);
     expect(area.read('schema')).toBe(2);
     expect(names(area.read('library') as Library)).toEqual(['Work']);
+  });
+
+  describe('the schema 1 library, from before the layouts were renamed', () => {
+    /** What schema 1 kept: the old layout names in the library and in every snapshot. */
+    const keptAtSchema1 = (layout: string): FakeLocalArea => {
+      const area = new FakeLocalArea();
+      const library = { ...emptyLibrary(), settings: { ...emptyLibrary().settings, layout } };
+      const snapshot = (id: number, snapshotLayout: string) => ({
+        id,
+        at: id * 1000,
+        source: { kind: 'user' },
+        cause: id === 1 ? 'start' : 'change',
+        summary: 'x',
+        sites: 0,
+        library: { ...library, settings: { ...library.settings, layout: snapshotLayout } },
+      });
+      area.put('schema', 1);
+      area.put('library', library);
+      area.put('history', { snapshots: [snapshot(1, 'classic'), snapshot(2, layout)], undo: [2], redo: [], next: 3 });
+      return area;
+    };
+    const layoutsOf = (area: FakeLocalArea): string[] => {
+      const history = area.read('history') as { snapshots: { library: Library }[] };
+      return [(area.read('library') as Library).settings.layout, ...history.snapshots.map((s) => s.library.settings.layout)];
+    };
+
+    it('is schema 2 now, with one step', () => {
+      expect(SCHEMA).toBe(2);
+      expect(MIGRATIONS).toHaveLength(1);
+    });
+
+    it('turns classic into grid, simple into list and keeps compact, in the library and its snapshots', async () => {
+      const [step] = MIGRATIONS as [Migration];
+      for (const [before, after] of [
+        ['classic', 'grid'],
+        ['simple', 'list'],
+        ['compact', 'compact'],
+      ] as const) {
+        const area = keptAtSchema1(before);
+        const migrated = step(await area.get(['schema', 'library', 'history']));
+        const history = migrated.history as { snapshots: { library: Library }[] };
+        expect([(migrated.library as Library).settings.layout, ...history.snapshots.map((s) => s.library.settings.layout)]).toEqual([
+          after,
+          'grid',
+          after,
+        ]);
+      }
+    });
+
+    it('migrates what the store finds, writes it back and raises the stored schema', async () => {
+      const area = keptAtSchema1('simple');
+      const state = await new ExtStore(area).load();
+      expect(state.library.settings.layout).toBe('list');
+      expect(area.read('schema')).toBe(SCHEMA);
+      expect(layoutsOf(area)).toEqual(['list', 'grid', 'list']);
+    });
+
+    it('leaves the migrated storage as it is on the next load', async () => {
+      const area = keptAtSchema1('classic');
+      await new ExtStore(area).load();
+      const kept = JSON.stringify([...area.items]);
+      await new ExtStore(area).load();
+      expect(JSON.stringify([...area.items])).toBe(kept);
+    });
+
+    it('is read, migrated, by a reader that writes nothing', async () => {
+      const area = keptAtSchema1('classic');
+      const before = JSON.stringify([...area.items]);
+      expect((await peekLibrary(area))?.settings.layout).toBe('grid');
+      expect(JSON.stringify([...area.items])).toBe(before);
+    });
+
+    it('does not trip over storage it cannot read; the store repairs that', () => {
+      const [step] = MIGRATIONS as [Migration];
+      const items = { schema: 1, library: 'lost', history: { snapshots: ['lost', { library: 7 }] } };
+      expect(step(items)).toEqual(items);
+    });
   });
 
   it('reads storage without a schema as schema 1', async () => {
