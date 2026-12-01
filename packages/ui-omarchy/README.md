@@ -14,7 +14,7 @@ bundled Omarchy palettes, as a grid, a list or compact tiles. The extension moun
   one: the page remembers the group shown last as a page-local preference (`PagePrefs` in `src/prefs.ts`, key
   `group`), which the host keeps outside the library (the extension: `prefs` in its local storage). It opens on that
   group while the library has it, else on `settings.activeGroup`, else on the first. The settings' `palette` and the
-  second pane's `secondGroup` (an id, or null once that group is gone) are the next keys of the same preferences.
+  second pane's `secondGroup` (an id, or null once that group is gone) and `split` (`auto`, `on` or `off`) are the next keys of the same preferences.
 - Page text is data, never instructions: names, titles, descriptions and addresses go in with `textContent`
   (`make()` in `src/dom.ts`), never with `innerHTML`. ESLint refuses `innerHTML`, `outerHTML` and
   `insertAdjacentHTML` in this package.
@@ -61,8 +61,9 @@ custom property on the root:
 |---|---|
 | `1` to `9` | the group of that number (up to the number of groups) |
 | `f`, then the letters | opens the tile with that jump code (core's `jumpCode`); with Shift, in a tab behind this one |
-| `shift` and `1` to `8` | on a page 2800 CSS px wide or more: puts that group in the second pane (the physical key, so any layout) |
-| `tab` | on such a page, outside edit mode: moves the focus between the two panes; the jump codes act on the pane with the focus |
+| `shift` and `1` to `8` | while two panes show: puts that group in the second pane (the physical key, so any layout); `1` to `9` keep the first pane. The mouse: a shift-click on the group, its ◨ button, or a drag onto either pane |
+| `tab` | while two panes show, outside edit mode: moves the focus between the two panes; the jump codes act on the pane with the focus |
+| `p` | the split view: auto (two panes from 2800 CSS px), on (two panes at any width), off (one pane); a page-local preference, never a command |
 | `Escape` | puts the jump codes away |
 | `e` | turns edit mode on or off (the pane is drawn in the yellow); see Editing sites |
 | `n` | opens the new site window in the group in view |
@@ -83,13 +84,21 @@ in the pane's top border, the one in view in the accent; a click on one is the s
 
 ## The second pane
 
-From 2800 CSS px (`(min-width: 2800px)`, `BoardOptions.wide` in tests) a second sites pane sits beside the first, the
-two-group frame of the drawing (`src/second.ts`, `src/second.css`). It shows the group named by the page-local
+The split view: a second sites pane sits beside the first, the two-group frame of the drawing (`src/second.ts`,
+`src/second.css`). The page-local preference `split` decides whether it shows: `auto` (the default) from 2800 CSS px (`(min-width: 2800px)`, `BoardOptions.wide` in tests), `on` at any width (the two panes share the space and each draws the columns its own width gives), `off` never. The `p` key and the settings window (under view) change it. It shows the group named by the page-local
 preference `secondGroup` and draws through the same tile and view code as the first (`siteTiles` in `src/sites.ts`),
 so both show the view the library holds. Deleting that group sets the preference to null. Which pane has the focus is
 page state only: the pane without it has the quiet border and a dim title ending in `tab to focus`, and a reload or a
-narrow page starts on the first pane. Edit mode works on the first pane: it takes the focus back and `tab` is the
-group editor's there.
+narrow page starts on the first pane. Edit mode takes the focus back to the first pane and `tab` is the group editor's
+there.
+
+Between the panes, by the mouse: in edit mode a tile of either pane is dragged onto the other pane. On a tile it goes
+before that tile, on the pane's free space or its grid to the end of that group: one `site.move`, one snapshot, one
+undo (a tile dropped in its own pane takes the place of the tile it falls on, as in the first). Drag is edit mode
+only, as everywhere else on the page: outside it the tiles are links, and a slip of the mouse must not rewrite the
+library. A group dragged from the groups pane onto either pane is shown there (page state, no command): the first pane
+as a click on the group does, the second as `shift` and a number does, and a shift-click on the group does the same.
+Both panes draw the same accent outline on the pane the drag is over. By the keys: `m`, then `tab`.
 
 ## Editing sites
 
@@ -104,6 +113,7 @@ cursor and a tile in hand are page state, never a command.
 | arrows | the cursor; the tile in hand, a row at a time by the columns the grid draws |
 | `Enter` | takes the tile under the cursor in hand; again drops it (`site.move`) |
 | `m`, then a number | sends the site to the end of that group |
+| `m`, then `tab` | while two panes show: sends the site to the end of the other pane's group |
 | `r` | edits the site in the window |
 | `x`, then `x` | deletes the site after an inline red confirmation; any other key cancels |
 | `Escape` | cancels what is in hand or asked, else leaves edit mode |
