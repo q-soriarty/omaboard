@@ -1,0 +1,231 @@
+/*
+ * The search launcher (the drawing's Search frame): the page dimmed, a search pane on top in the accent, the results
+ * pane under it. It reuses the pane and the hint of board.css; colours are the palette's roles. Nothing moves.
+ */
+
+.ob-launcher {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.ob-launcher[hidden] {
+  display: none;
+}
+
+/* the page behind, at 60 % of its own background */
+.ob-scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+}
+
+/*
+ * The pane titles under the scrim hang over the top edge, where the search pane sits: while the launcher is open
+ * they go, so the title of the search pane stands alone (the drawing moves the pane down instead).
+ */
+.ob:has(> .ob-launcher:not([hidden])) > .ob-pane .ob-pane-title,
+.ob:has(> .ob-launcher:not([hidden])) > .ob-pane .ob-views {
+  visibility: hidden;
+}
+
+/* ------------------------------------------------------------------ the search pane */
+
+.ob-launcher .ob-search {
+  position: absolute;
+  top: var(--gap);
+  left: var(--gap);
+  right: var(--gap);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  height: 72px;
+  padding: 0 calc(24px - var(--line));
+  background: var(--bg);
+}
+
+.ob-prompt {
+  color: var(--accent);
+}
+
+.ob-prompt .ob-glyph {
+  font-size: 18px;
+}
+
+.ob-query {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-bright);
+  caret-color: var(--accent);
+  font: inherit;
+  font-size: 17px;
+  outline: none;
+}
+
+.ob-query::placeholder {
+  color: var(--text-dim);
+  opacity: 1;
+}
+
+.ob-engine {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ob-engine:hover,
+.ob-engine:focus-visible {
+  color: var(--text);
+  outline: none;
+}
+
+/* the key that opens the launcher, drawn as a key: 26 x 24 in the border colour */
+.ob-slash {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 24px;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+/* ------------------------------------------------------------------ the results pane */
+
+.ob-launcher .ob-results {
+  position: absolute;
+  top: calc(var(--gap) * 2 + 72px);
+  left: var(--gap);
+  right: var(--gap);
+  max-height: calc(100% - var(--gap) * 3 - 72px);
+  background: var(--bg);
+  /* the drawing's drop shadow: black at 35 %, 10 px down, 32 px wide */
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.35);
+}
+
+.ob-results .ob-count {
+  color: var(--text-dim);
+}
+
+.ob-list {
+  min-height: 0;
+  padding: calc(24px - var(--line)) calc(8px - var(--line)) 4px;
+  overflow: auto;
+}
+
+.ob-none {
+  margin: 0;
+  padding: 8px 16px;
+  color: var(--text-dim);
+}
+
+.ob-section {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 14px 6px;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.ob-section:first-child {
+  padding-top: 0;
+}
+
+/* name, host, description, group and key sit in the same columns on every row (the drawing's 250, 260 and 80) */
+.ob-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 250px) minmax(0, 260px) minmax(0, 1fr) minmax(0, 120px) 14ch;
+  align-items: center;
+  gap: 16px;
+  height: 40px;
+  margin-bottom: 4px;
+  padding: 0 16px;
+  color: var(--text);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.ob-row[aria-selected="true"] {
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+.ob-row[aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: var(--accent);
+}
+
+.ob-row[aria-selected="true"] .ob-row-name {
+  color: var(--accent);
+}
+
+.ob-row .ob-icon {
+  color: var(--text);
+}
+
+.ob-row .ob-glyph {
+  font-size: 20px;
+}
+
+.ob-row-name,
+.ob-row-host,
+.ob-row-desc,
+.ob-row-group,
+.ob-row-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ob-row-host {
+  color: var(--text-dim);
+}
+
+.ob-row-desc,
+.ob-row-group {
+  color: color-mix(in srgb, var(--text-dim) 70%, var(--bg));
+  font-size: 13px;
+}
+
+.ob-row-sub {
+  grid-column: 3 / 6;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+.ob-row-key {
+  grid-column: 6;
+  color: color-mix(in srgb, var(--text-dim) 70%, var(--bg));
+  font-size: 13px;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ob-row[aria-selected="true"] .ob-row-key {
+  color: var(--accent);
+}
+
+.ob-launcher-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+  padding: 8px 24px 14px;
+  color: var(--text-dim);
+  font-size: 12px;
+}

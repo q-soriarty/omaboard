@@ -71,7 +71,7 @@ export const click = (node: Element | null | undefined): void => {
 export const names = (main: HTMLElement): string[] =>
   [...part(main, 'grid').querySelectorAll('.ob-tile .ob-name')].map((node) => node.textContent ?? '');
 
-/** The key hints of the status line as they read: `1-3 group · f jump`. */
+/** The key hints of the status line as they read: `/ search · 1-3 group · f jump`. */
 export const hints = (main: HTMLElement): string =>
   [...part(main, 'keys').querySelectorAll('.ob-hint')]
     .map((hint) => [...hint.children].map((node) => node.textContent ?? '').join(' '))
