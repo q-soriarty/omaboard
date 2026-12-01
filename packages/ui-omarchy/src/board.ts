@@ -7,15 +7,18 @@ import { make } from './dom';
 import { SiteEditor } from './edit';
 import type { Hint } from './edit';
 import { FaviconCache } from './favicons';
+import { GroupEditor } from './group-edit';
 import type { FaviconSource } from './favicons';
 import { codeStep, keyAction } from './keys';
 import type { KeyPress } from './keys';
 import { Launcher } from './launcher';
-import { applyPalette, clearPalette, defaultPalette } from './palettes';
+import { applyPalette, clearPalette, defaultPalette, palette } from './palettes';
+import type { Palette } from './palettes';
 import { memoryPrefs } from './prefs';
 import type { PagePrefs } from './prefs';
 import { memoryHistory } from './search';
 import type { SearchHistory } from './search';
+import { SettingsWindow, saveFile } from './settings';
 import { Side } from './side';
 import { isWebAddress, siteIcon, tile } from './tiles';
 import { listDetails, listHeader, nextLayout, viewSwitch } from './views';
@@ -47,6 +50,8 @@ export interface BoardOptions {
   readonly bookmarks?: () => Promise<readonly ImportGroup[] | undefined>;
   /** Opens the page with its settings shown. Taken now so the hosts need not change; the settings window uses it. */
   readonly openSettings?: boolean;
+  /** Hands the user a file the page made (the library export). A download made by the page when left out. */
+  readonly save?: (filename: string, text: string) => void;
   /** Where this browser remembers the page-local preferences (prefs.ts). The page's memory when left out. */
   readonly prefs?: PagePrefs;
   /** The time source of the clock pane, for tests. The system clock when left out. */
@@ -72,8 +77,12 @@ export class Board {
   private readonly scheme: SchemeQuery;
   private readonly favicons: FaviconCache;
   private readonly launcher: Launcher;
+  private readonly settings: SettingsWindow;
+  /** How many snapshots the store keeps, for the settings window. */
+  private snapshots: number;
   private readonly stops: (() => void)[] = [];
   private readonly editor: SiteEditor;
+  private readonly groupEditor: GroupEditor;
 
   private readonly page: HTMLElement;
   private readonly pane: HTMLElement;
@@ -96,6 +105,7 @@ export class Board {
     // a document in a page always has its window
     const win = doc.defaultView as Window;
     this.library = state.library;
+    this.snapshots = state.history.snapshots.length;
     this.prefs = options.prefs ?? memoryPrefs();
     this.activeId = this.prefs.get('group') ?? null;
     this.open = options.open ?? ((url) => void win.open(url, '_blank', 'noopener'));
@@ -114,7 +124,7 @@ export class Board {
     this.grid.dataset['part'] = 'grid';
     this.views = make(doc, 'div', 'ob-views');
     this.views.dataset['part'] = 'views';
-    this.empty = make(doc, 'p', 'ob-empty');
+    this.empty = make(doc, 'div', 'ob-empty');
     this.empty.dataset['part'] = 'empty';
     this.pane.append(this.title, this.views, this.grid, this.empty);
     const status = make(doc, 'footer', 'ob-status');
@@ -145,7 +155,34 @@ export class Board {
       openBehind: options.openBehind ?? this.open,
       history: options.searchHistory ?? memoryHistory(),
     });
-    this.side = new Side(doc, store, options.now ?? (() => new Date()));
+    this.groupEditor = new GroupEditor({
+      doc,
+      page: this.page,
+      pane: this.pane,
+      empty: this.empty,
+      store,
+      favicons: options.favicons,
+      library: () => this.library,
+      group: () => this.activeGroup(),
+      activeIndex: () => this.activeIndex(),
+      choose: (index) => this.choose(index),
+      bookmarks: options.bookmarks,
+      editing: () => this.editor.editing,
+      siteWindow: () => this.editor.busy,
+      addSite: () => this.editor.addSite(),
+      redraw: () => this.draw(),
+    });
+    this.side = new Side(doc, store, options.now ?? (() => new Date()), this.groupEditor.element);
+    const favicons = options.favicons;
+    this.settings = new SettingsWindow(doc, {
+      store,
+      prefs: this.prefs,
+      state: () => ({ library: this.library, group: this.activeGroup(), snapshots: this.snapshots, shown: this.shownPalette() }),
+      setLayout: (layout) => this.setLayout(layout),
+      repaint: () => this.repaint(),
+      ...(favicons && { allowFavicons: () => this.allowFavicons(favicons) }),
+      save: options.save ?? ((filename, text) => saveFile(doc, filename, text)),
+    });
     this.page.append(this.pane, this.side.element, status, this.launcher.root);
     root.replaceChildren(this.page);
     this.editor = new SiteEditor({
@@ -163,7 +200,7 @@ export class Board {
     });
 
     this.scheme = options.colorScheme ?? win.matchMedia('(prefers-color-scheme: dark)');
-    const paint = (): void => applyPalette(doc.documentElement, defaultPalette(this.scheme.matches));
+    const paint = (): void => this.repaint();
     paint();
     this.scheme.addEventListener('change', paint);
     this.stops.push(() => this.scheme.removeEventListener('change', paint));
@@ -186,18 +223,23 @@ export class Board {
     this.stops.push(() => this.side.stop());
 
     this.draw();
+    if (options.openSettings) this.settings.open(root);
   }
 
   /** The store's library changed: here, in another page, or by an agent. */
   update(state: State): void {
     this.library = state.library;
+    this.snapshots = state.history.snapshots.length;
     this.draw();
     this.launcher.update();
+    this.settings.refresh();
   }
 
   stop(): void {
     this.editor.stop();
+    this.groupEditor.stop();
     for (const stop of this.stops.splice(0)) stop();
+    this.settings.close();
     clearPalette(this.doc.documentElement);
   }
 
@@ -227,6 +269,23 @@ export class Board {
     this.draw();
   }
 
+  /** The palette the page paints: the one the preference names, else the bundled one of the colour scheme. */
+  private shownPalette(): Palette {
+    const choice = this.prefs.get('palette') ?? 'omarchy';
+    return choice === 'omarchy' ? defaultPalette(this.scheme.matches) : palette(choice);
+  }
+
+  private repaint(): void {
+    applyPalette(this.doc.documentElement, this.shownPalette());
+  }
+
+  /** Asks for the favicon permission; once it is given, the sites the browser had no answer for are asked again. */
+  private async allowFavicons(source: FaviconSource): Promise<boolean> {
+    const allowed = await source.allow();
+    if (allowed) this.favicons.retry();
+    return allowed;
+  }
+
   /** The view is a library field: changing it is the command `settings.set`, one snapshot, one undo. */
   private setLayout(layout: Layout): void {
     if (layout === this.library.settings.layout) return;
@@ -244,12 +303,16 @@ export class Board {
       typing: Boolean(target?.closest?.('input, textarea, select, [contenteditable]')),
       repeat: event.repeat,
     };
+    // the settings window holds the keys while it is open: its own handle them
+    if (this.settings.isOpen()) return;
     if (this.codes !== null && this.onCodeKey(event, press, this.codes)) return;
+    if (this.groupEditor.onKey(event, press)) return;
     if (this.editor.onKey(event, press)) return;
     const action = keyAction(press, this.library.groups.length);
     if (!action) return;
     event.preventDefault();
     if (action.kind === 'group') this.choose(action.index);
+    else if (action.kind === 'settings') this.settings.open(this.root);
     else if (action.kind === 'search') this.launcher.open();
     else if (action.kind === 'view') this.setLayout(nextLayout(this.library.settings.layout));
     else if (action.kind === 'todos') this.side.focusTodos();
@@ -312,10 +375,9 @@ export class Board {
         return tile(doc, site, i, jumpCode(i, count), siteIcon(doc, site, mode, favicon), details);
       }),
     );
-    this.grid.hidden = count === 0;
-    this.empty.hidden = count > 0;
-    this.empty.textContent = group ? 'No sites in this group yet.' : 'No groups yet.';
+    this.grid.hidden = !group;
     this.editor.draw();
+    this.groupEditor.draw();
 
     this.groups.replaceChildren(
       ...groups.map((entry, i) => {
@@ -347,7 +409,7 @@ export class Board {
     const count = this.library.groups.length;
     const hints: readonly Hint[] =
       typed === null
-        ? (this.editor.hints() ??
+        ? (this.groupEditor.hints(this.editor.hints()) ??
           (count > 0
             ? [
                 ['/', 'search'],

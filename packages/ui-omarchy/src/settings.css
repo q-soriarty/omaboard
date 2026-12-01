@@ -1,0 +1,198 @@
+/*
+ * The settings window's content (settings.ts), after the drawing's Settings frame: two columns 32 px apart inside
+ * 32 px of padding, each section a title in the accent with a rule running to the column's edge, rows of a dim label
+ * and a control, 12 px apart. The frame is floating.css. Colours are roles only; nothing moves.
+ */
+
+[data-part="settings"] .ob-float-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 32px;
+  padding: 30px 32px 32px;
+}
+
+.ob-set-column {
+  display: flex;
+  flex-direction: column;
+  gap: 44px;
+  min-width: 0;
+}
+
+.ob-set-section {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ob-set-section-title {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin: 0 0 2px;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.ob-set-section-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--selection);
+}
+
+.ob-set-row {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  min-width: 0;
+}
+
+.ob-set-row > .ob-set-label {
+  flex: none;
+  width: 120px;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+.ob-set-row > .ob-set-seg,
+.ob-set-row > .ob-set-chips {
+  flex: 1;
+  min-width: 0;
+}
+
+.ob-set-help,
+.ob-set-line {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.ob-set-help {
+  color: var(--text-dim);
+}
+
+.ob-set-line {
+  color: var(--text);
+  font-size: 13px;
+}
+
+/* ------------------------------------------------------------------ the choices: one box of segments, or chips */
+
+.ob-set-seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 1px;
+  max-width: 420px;
+  border: 1px solid var(--border);
+  background: var(--border);
+}
+
+.ob-set-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ob-set-choice,
+.ob-set-button {
+  margin: 0;
+  border: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ob-set-choice {
+  height: 32px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.ob-set-chips .ob-set-choice {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+}
+
+.ob-set-choice[aria-checked="true"] {
+  background: color-mix(in srgb, var(--text) 12%, var(--bg));
+  color: var(--accent);
+}
+
+.ob-set-chips .ob-set-choice[aria-checked="true"] {
+  border-color: var(--accent);
+}
+
+.ob-set-choice:hover,
+.ob-set-button:hover {
+  color: var(--text-bright);
+}
+
+.ob-set-choice[aria-checked="true"]:hover {
+  color: var(--accent);
+}
+
+.ob-set-choice:focus-visible,
+.ob-set-button:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.ob-set-choice:disabled {
+  color: var(--text-dim);
+  cursor: default;
+}
+
+/* ------------------------------------------------------------------ the library actions */
+
+.ob-set-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.ob-set-button {
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--text) 3%, var(--bg));
+}
+
+/* what an action said: green when it worked, red with a line for every problem when it did not */
+.ob-set-notes {
+  max-height: 180px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  font-size: 12px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.ob-set-notes[data-kind="ok"] {
+  color: var(--green);
+}
+
+.ob-set-notes[data-kind="problem"] {
+  color: var(--red);
+}
+
+/* ------------------------------------------------------------------ the swatches of the palette in view */
+
+.ob-set-swatches {
+  display: flex;
+  height: 40px;
+  border: 1px solid var(--border);
+}
+
+.ob-set-swatch {
+  flex: 1;
+}

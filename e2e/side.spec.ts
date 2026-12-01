@@ -144,7 +144,8 @@ test('makes no network request but the page and its own files, however long it r
   await expect(todoRows(page)).toHaveCount(4);
   await expect(page.locator('[data-part="clock-time"]')).toHaveText('15:32');
   expect(requests.length).toBeGreaterThan(0);
-  expect(requests.filter((url) => !url.startsWith('http://127.0.0.1:4173/') && !url.startsWith('data:') && !url.startsWith('blob:'))).toEqual([]);
+  const origin = new URL(String(test.info().project.use.baseURL)).origin;
+  expect(requests.filter((url) => !url.startsWith(`${origin}/`) &&!url.startsWith('data:') && !url.startsWith('blob:'))).toEqual([]);
 });
 
 test('moves nothing: the clock does not tick and nothing in the new panes has a transition or an animation', async ({ page }) => {

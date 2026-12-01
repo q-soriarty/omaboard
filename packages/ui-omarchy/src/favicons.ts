@@ -64,6 +64,11 @@ export class FaviconCache {
     private readonly changed: () => void,
   ) {}
 
+  /** Forgets the addresses the source had no favicon for, so the next drawing asks again (the permission was just given). */
+  retry(): void {
+    for (const [url, favicon] of this.known) if (favicon === null) this.known.delete(url);
+  }
+
   /** The favicon of `url` as far as it is known; asks the source the first time. */
   get(url: string): Favicon | undefined {
     const source = this.source;
