@@ -40,7 +40,12 @@ e2e: build smoke
 dev:
     npm run dev
 
-# Install the native theme host for this user: the script under ~/.local/share/omaboard/ and its manifest for
-# Chromium, Chrome and Brave under ~/.config. The id is the unpacked extension's, shown on chrome://extensions.
-native-install extension_id:
-    bash packages/host-native/bin/install.sh "{{extension_id}}"
+# Install omaboard the Omarchy way: the extension and the theme host under ~/.local/share/omaboard/, the extension on the
+# --load-extension line of each installed browser (Chromium, Helium, Brave), the host manifests and a post-update hook.
+# Builds the extension first when packages/host-extension/dist/ is missing; an optional folder installs that build.
+install *extension_folder:
+    bash packages/host-native/bin/install.sh {{extension_folder}}
+
+# Take away exactly what `just install` added.
+uninstall:
+    bash packages/host-native/bin/uninstall.sh
