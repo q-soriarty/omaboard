@@ -3,9 +3,9 @@ import type { Library } from './model';
 /**
  * What an agent may do with a command.
  *
- * - `safe`: an agent key may run it.
- * - `owner`: an agent key needs the owner scope.
- * - `never`: no agent key may run it; only the user can.
+ * - `safe`: an agent may run it.
+ * - `owner`: an agent needs the owner scope.
+ * - `never`: no agent may run it; only the user can.
  */
 export const AGENT_CLASSES = ['safe', 'owner', 'never'] as const;
 
@@ -22,7 +22,7 @@ export interface Outcome<R = unknown> {
 }
 
 /**
- * One user action. The interface, the REST API and MCP all call it by `id`. It never changes the
+ * One user action. The interface and the planned local MCP bridge call it by `id`. It never changes the
  * library it gets; it returns the next one.
  */
 export interface Command<P = unknown, R = unknown> {

@@ -13,5 +13,5 @@ coverage/
 test-results/
 playwright-report/
 
-# local settings
+# local settings, never committed
 .env

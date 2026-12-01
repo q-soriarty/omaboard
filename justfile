@@ -44,8 +44,3 @@ dev:
 # Chromium, Chrome and Brave under ~/.config. The id is the unpacked extension's, shown on chrome://extensions.
 native-install extension_id:
     bash packages/host-native/bin/install.sh "{{extension_id}}"
-
-# Build the server image and check that it answers on /api/health.
-image engine="docker":
-    {{engine}} build --file packages/host-server/Dockerfile --tag omaboard-server:dev .
-    scripts/image-smoke.sh {{engine}} omaboard-server:dev

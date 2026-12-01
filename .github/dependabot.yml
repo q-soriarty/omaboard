@@ -22,11 +22,3 @@ updates:
       interval: weekly
     commit-message:
       prefix: chore(ci)
-
-  - package-ecosystem: docker
-    directory: /packages/host-server
-    target-branch: develop
-    schedule:
-      interval: weekly
-    commit-message:
-      prefix: chore(docker)

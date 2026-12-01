@@ -54,9 +54,12 @@ stay as they were.
 
 ## Your library
 
-Everything stays in the extension's local storage on this computer; nothing is sent anywhere. Removing the
-extension removes the library with it, and loading it from another folder starts again from the sample
-library. Before either, open the settings and press Export: the JSON file it saves can be imported again.
+omaboard is one local extension, with no server and no account. Everything stays in the extension's local storage
+in this browser profile; nothing is sent anywhere. Removing the extension removes the library with it, and loading
+it from another folder starts again from the sample library. Before either, open the settings and press Export: the
+JSON file it saves can be imported again.
+
+To use the same library on another machine, export it here, install omaboard there and press Import in its settings.
 
 ## A newer build
 

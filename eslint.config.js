@@ -36,7 +36,7 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   {
-    // core is pure: no DOM, no I/O, no other package. It runs in the browser and on the server.
+    // core is pure: no DOM, no I/O, no other package. It runs in the browser.
     files: ['packages/core/src/**/*.ts'],
     rules: {
       'no-restricted-imports': [
