@@ -19,7 +19,9 @@ export type KeyAction =
   /** The next view: grid, list, compact. */
   | { readonly kind: 'view' }
   /** The search launcher. */
-  | { readonly kind: 'search' };
+  | { readonly kind: 'search' }
+  /** The focus goes to the to-do pane. */
+  | { readonly kind: 'todos' };
 
 /** The page's action for a key, or `null` when the page leaves the key to the browser. */
 export function keyAction(press: KeyPress, groups: number): KeyAction | null {
@@ -28,6 +30,7 @@ export function keyAction(press: KeyPress, groups: number): KeyAction | null {
   if (key === 'f' || key === 'F') return press.repeat ? null : { kind: 'codes' };
   if (key === '/') return press.repeat ? null : { kind: 'search' };
   if (key === 'v' || key === 'V') return press.repeat ? null : { kind: 'view' };
+  if (key === 't' || key === 'T') return press.repeat ? null : { kind: 'todos' };
   if (/^[1-9]$/.test(key) && Number(key) <= groups) return { kind: 'group', index: Number(key) - 1 };
   return null;
 }
