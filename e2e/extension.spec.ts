@@ -281,7 +281,7 @@ test('the settings page shows the board', async () => {
   await page.close();
 });
 
-test('the extension holds native messaging but no bookmarks or favicon permission yet, and no offscreen permission', async () => {
+test('the extension holds native messaging and tabs but no bookmarks or favicon permission yet, and no offscreen permission', async () => {
   // the toolbar icon is drawn by the worker on an OffscreenCanvas, which needs no permission and no page
   expect(await worker.evaluate('typeof chrome.offscreen')).toBe('undefined');
   // Chrome counts the new tab override as a permission of its own
@@ -289,6 +289,7 @@ test('the extension holds native messaging but no bookmarks or favicon permissio
     'nativeMessaging',
     'newTabPageOverride',
     'storage',
+    'tabs',
   ]);
 });
 

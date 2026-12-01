@@ -12,6 +12,8 @@ export { COLOURS_KEY, followColours, keepColours, readColours, reportColours, re
 export type { ActionApi, ColourSource, ColoursMessage } from './toolbar';
 export { TAB_ICON_SIZE, followTabIcon, pageSurface, tabIconUrl } from './tab-icon';
 export type { IconDocument, MakeTabSurface, TabSurface } from './tab-icon';
+export { isBrowserNewTab, replaceStartupTabs } from './startup';
+export type { StartupTab, StartupTabs } from './startup';
 export { storedPrefs } from './prefs';
 export { storedSearches } from './searches';
 export { localiseTitle } from './title';
