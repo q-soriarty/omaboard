@@ -24,10 +24,8 @@ Read first, in this order:
 | `packages/ui` | The page (`@omaboard/ui`); its fonts, icon font and logo in `assets/`; every movement in `MOTION.md` | Changes data only through `Store` and the core commands. Knows no host. Positions come from `layout()` in core. Every movement reads the one motion flag (`data-motion`) and has its row in `MOTION.md` and in `MOVEMENTS` (a test holds the two together). |
 | `packages/host-extension` | The Manifest V3 extension (`@omaboard/host-extension`) | `npm run build` writes the unpacked extension into its `dist/` and the same files as `omaboard-<version_name>.zip` next to it (`src/pack.ts`, Node only, never bundled). The version is `version_name` in `public/manifest.json` and the package's `version`; the manifest's `version` is its numeric form (`0.1.0-beta.1` is `0.1.0.1`), and `INSTALL.md` names it too. A test holds the four together. |
 | `packages/host-server` | The self-hosted server (`@omaboard/host-server`): Hono on Node, SQLite on the `/data` volume, REST under `/api` | SQLite only through `src/db.ts`. Its `Dockerfile` builds from the repository root. |
-| `e2e/` | Playwright tests (headless Chromium) against the built extension | `start.spec.ts`, `search.spec.ts` and `edit.spec.ts` write the screenshots for `ui-compare` to `test-results/screens/`. |
-| `mock/` | The approved interactive concept | Reference only. Do not edit. |
-| `extension/` | The dev prototype of the extension | Reference only. The product is `packages/host-extension`. |
-| `docs/design/**` | The design: the FigCraft file, its generator and pictures | The Designer's. Developers and reviewers read and render it and never change it. |
+| `e2e/` | Playwright tests (headless Chromium) against the built extension | `start.spec.ts`, `search.spec.ts` and `edit.spec.ts` write screenshots of the page to `test-results/screens/`. |
+| `docs/design/omaboard.figcraft` | The design: the FigCraft file (a zip archive with `document.json`) | The Designer's. Developers and reviewers read and render it and never change it; a new drawing replaces the file whole. |
 | `ideas/` | Architecture, requirements, ideas, research (in Hungarian) | The owner's. |
 | `.config/assets.toml` | sha256 pins of the asset files copied from elsewhere, `packages/ui/assets/` among them | Checked by `just assets`. |
 | `scripts/` | `check-assets.mjs`, `image-smoke.sh` | |
@@ -81,8 +79,9 @@ Commands and agents:
 - Command parameters and imported files are checked field by field; every problem names its field
   (`groups[0].sites[2].url: must be an http or https address`). Addresses are `http` or `https` only, at most 2048
   characters.
-- The sample library (`packages/core/src/sample.ts`) is the data of `docs/design/gen/build.py`; a test reads the
-  script and compares. When the drawing's `GROUPS`, `COUNTS` or `SITES` change, the sample follows.
+- The sample library (`packages/core/src/sample.ts`) is the data of `docs/design/omaboard.figcraft`; a test
+  (`packages/core/test/drawing.ts` reads the drawing) compares the groups, the site counts, the sites of the active
+  group, their glyphs and the to-dos. When the drawing changes, the sample follows.
 - Snapshots, undo, redo and restore (`packages/core/src/snapshots.ts`) are pure functions on a `History` value;
   the host records the library after each command with its source and the time. Undo, redo and restore add a
   snapshot of their own, so nothing is lost by them. Every field of the model has a phrase in

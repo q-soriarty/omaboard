@@ -1,7 +1,7 @@
 Brand marks in this folder come from Simple Icons, version 16.38.1.
 Source: https://github.com/simple-icons/simple-icons (npm package "simple-icons").
-Simple Icons is released under CC0 1.0 Universal. The 43 icons here are the ones the mock carries
-(mock/icons/brands/), copied unchanged from there; the page bundles them and draws a site's mark from
+Simple Icons is released under CC0 1.0 Universal. The 43 icons here are the ones the sample sites use,
+copied unchanged from the package; the page bundles them and draws a site's mark from
 its path, in the card's icon colour. Nothing is fetched at run time.
 
 The marks are trademarks of their owners. Simple Icons' data lists a license for some icons; icons with
