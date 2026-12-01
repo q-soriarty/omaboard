@@ -12,3 +12,6 @@ packages/host-extension/*.zip
 coverage/
 test-results/
 playwright-report/
+
+# local settings, never committed
+.env
