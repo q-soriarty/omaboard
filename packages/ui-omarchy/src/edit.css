@@ -1,0 +1,374 @@
+/*
+ * Editing sites: edit mode drawn in the theme's yellow, the new site tile, and the floating window that adds or
+ * edits a site (the drawing's Edit and New site frames). Colours are the palette's roles only. Nothing moves: no
+ * transition and no animation (motion.test.ts).
+ */
+
+/* ------------------------------------------------------------------ edit mode */
+
+.ob-pane[data-active][data-edit] {
+  border-color: var(--yellow);
+}
+
+.ob-pane[data-edit] .ob-pane-title .ob-num,
+.ob-pane[data-edit] .ob-pane-title .ob-count {
+  color: var(--yellow);
+}
+
+/* "esc done" in the top right of the border, as the title is in the top left */
+.ob-pane-right {
+  position: absolute;
+  top: calc(-9px - var(--line));
+  right: calc(14px - var(--line));
+  display: flex;
+  gap: 8px;
+  padding: 0 6px;
+  background: var(--bg);
+  color: var(--text-dim);
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.ob-pane-right[hidden] {
+  display: none;
+}
+
+.ob[data-edit] .ob-key {
+  color: var(--yellow);
+}
+
+/* the jump codes do not show in edit mode: the tiles are not opened there */
+.ob[data-edit] .ob-code {
+  display: none;
+}
+
+.ob[data-edit] .ob-tile {
+  border-color: var(--border);
+}
+
+.ob-tile[data-cursor] {
+  border-color: var(--yellow);
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+  box-shadow: inset 0 0 0 1px var(--yellow);
+}
+
+.ob-tile[data-cursor] .ob-name {
+  color: var(--accent);
+}
+
+.ob-tile[data-confirm] {
+  border-color: var(--red);
+  box-shadow: inset 0 0 0 1px var(--red);
+}
+
+.ob-tile-note {
+  grid-column: 1 / -1;
+  padding-bottom: 8px;
+  color: var(--yellow);
+  font-size: 12px;
+}
+
+.ob-tile[data-confirm] .ob-tile-note {
+  color: var(--red);
+}
+
+.ob-edit-problem {
+  position: absolute;
+  right: 24px;
+  bottom: 8px;
+  left: 24px;
+  margin: 0;
+  color: var(--red);
+  font-size: 12px;
+  white-space: pre-line;
+}
+
+.ob-edit-problem[hidden] {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ the new site tile */
+
+.ob .ob-add {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  margin: 0;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.ob .ob-add .ob-key {
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.ob .ob-add:hover,
+.ob .ob-add:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+  outline: none;
+}
+
+/* ------------------------------------------------------------------ the window */
+
+.ob-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  overflow: auto;
+  padding: 24px 10px;
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+  color: var(--text);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.ob-scrim *,
+.ob-scrim *::before,
+.ob-scrim *::after {
+  box-sizing: border-box;
+  border-radius: 0;
+}
+
+.ob-window {
+  position: relative;
+  width: min(720px, 100%);
+  margin: auto;
+  padding: 28px;
+  border: 2px solid var(--accent);
+  background: var(--bg);
+}
+
+/* the title is cut into the top border, as a pane's is; what the window is for sits in the top right */
+.ob-window-title,
+.ob-window-in {
+  position: absolute;
+  top: -11px;
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0 6px;
+  background: var(--bg);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.ob-window-title {
+  left: 12px;
+  color: var(--accent);
+}
+
+.ob-window-in {
+  right: 12px;
+  color: var(--text-dim);
+}
+
+.ob-dim {
+  color: var(--text-dim);
+}
+
+.ob-field {
+  margin-bottom: 20px;
+}
+
+.ob-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.ob-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ob-input {
+  display: block;
+  width: 100%;
+  height: 40px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+  color: var(--text-bright);
+  font: inherit;
+  font-size: 15px;
+}
+
+textarea.ob-input {
+  height: 60px;
+  padding: 10px 14px;
+  resize: none;
+}
+
+.ob-input[readonly] {
+  color: var(--text-dim);
+}
+
+.ob-input:focus {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  outline: none;
+}
+
+.ob-input[aria-invalid="true"] {
+  border-color: var(--red);
+  box-shadow: inset 0 0 0 1px var(--red);
+}
+
+.ob-error {
+  margin: 6px 0 0;
+  color: var(--red);
+  font-size: 12px;
+  white-space: pre-line;
+}
+
+.ob-error[hidden] {
+  display: none;
+}
+
+.ob-modes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ob-mode {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 84px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ob-mode .ob-icon {
+  color: var(--text);
+}
+
+.ob-mode[aria-checked="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--accent);
+}
+
+.ob-mode:focus-visible {
+  outline: 2px solid var(--text-bright);
+  outline-offset: -4px;
+}
+
+.ob-note-line {
+  margin: -8px 0 20px;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.ob-note-line[hidden] {
+  display: none;
+}
+
+.ob-note-line[data-state="found"] {
+  color: var(--green);
+}
+
+.ob-note-line[data-state="refused"] {
+  color: var(--red);
+}
+
+.ob-preview {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: min(300px, 100%);
+  min-height: 80px;
+  margin-bottom: 20px;
+  padding: 0 16px;
+  border: 1px solid var(--selection);
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+}
+
+.ob-preview-text {
+  display: grid;
+  min-width: 0;
+}
+
+.ob-preview-text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ob-preview .ob-name {
+  color: var(--text-bright);
+}
+
+.ob-preview .ob-dim {
+  font-size: 12px;
+}
+
+.ob-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.ob-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  margin: 0;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+  color: var(--text-bright);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ob .ob-button .ob-key {
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.ob-button.ob-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.ob .ob-button.ob-primary .ob-key {
+  color: var(--bg);
+}
+
+.ob-button:focus-visible {
+  outline: 2px solid var(--text-bright);
+  outline-offset: -4px;
+}
