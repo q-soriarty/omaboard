@@ -102,7 +102,7 @@ describe('startBoard', () => {
     expect(part(root, 'grid').querySelectorAll('.ob-tile').length).toBeGreaterThan(0);
   });
 
-  it("tells the worker the board's accent and background, which it draws the toolbar icon in, and again when they change", async () => {
+  it("tells the worker the board's accent, background and text colour, which it draws the toolbar icon in, and again when they change", async () => {
     const sent: unknown[] = [];
     await start({
       storage: { local: new FakeArea() },
@@ -115,17 +115,55 @@ describe('startBoard', () => {
       },
     });
     // the dark system of this test paints Tokyo Night
-    expect(sent).toEqual([{ kind: 'colours', accent: '#7aa2f7', bg: '#1a1b26' }]);
+    expect(sent).toEqual([{ kind: 'colours', accent: '#7aa2f7', bg: '#1a1b26', text: '#a9b1d6' }]);
     document.documentElement.style.setProperty('--accent', '#9ece6a');
     await flush();
     expect(sent).toEqual([
-      { kind: 'colours', accent: '#7aa2f7', bg: '#1a1b26' },
-      { kind: 'colours', accent: '#9ece6a', bg: '#1a1b26' },
+      { kind: 'colours', accent: '#7aa2f7', bg: '#1a1b26', text: '#a9b1d6' },
+      { kind: 'colours', accent: '#9ece6a', bg: '#1a1b26', text: '#a9b1d6' },
     ]);
     for (const stop of stops.splice(0)) stop();
     document.documentElement.style.setProperty('--accent', '#f7768e');
     await flush();
     expect(sent).toHaveLength(2);
+  });
+
+  it('asks the native theme host for the Omarchy theme, paints what it answers and tells the worker its colours', async () => {
+    const asked: [string, object][] = [];
+    const sent: { accent?: string; bg?: string; text?: string }[] = [];
+    await start({
+      storage: { local: new FakeArea() },
+      runtime: {
+        getURL: (path) => path,
+        sendMessage: (message) => {
+          sent.push(message);
+          return Promise.resolve();
+        },
+        sendNativeMessage: (host, message) => {
+          asked.push([host, message]);
+          return Promise.resolve({
+            type: 'theme',
+            name: 'paper',
+            mode: 'light',
+            font: null,
+            colors: { background: '#faf4ed', foreground: '#575279', accent: '#56949f' },
+          });
+        },
+      },
+    });
+    await flush();
+    expect(asked).toEqual([['com.omaboard.theme', { type: 'theme' }]]);
+    expect(document.documentElement.dataset['palette']).toBe('omarchy');
+    expect(sent.at(-1)).toMatchObject({ accent: '#56949f', bg: '#faf4ed', text: '#575279' });
+  });
+
+  it('keeps the bundled palette when the native theme host is not installed', async () => {
+    await start({
+      storage: { local: new FakeArea() },
+      runtime: { getURL: (path) => path, sendNativeMessage: () => Promise.reject(new Error('Specified native messaging host not found.')) },
+    });
+    await flush();
+    expect(document.documentElement.dataset['palette']).toBe('tokyo-night');
   });
 
   it('opens a tab behind this one through the tabs API', async () => {

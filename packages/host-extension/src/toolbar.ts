@@ -1,31 +1,66 @@
+import type { LocalArea } from '@omaboard/store';
 import { toolbarImages } from './icon';
-import type { MakeSurface } from './icon';
+import type { Colours, MakeSurface } from './icon';
 
 /** The part of `chrome.action` the toolbar icon needs. */
 export interface ActionApi {
   setIcon(details: { imageData: Record<number, ImageData> }): Promise<void>;
 }
 
-/** What a page tells the service worker when its colours change: the resolved `--accent` and `--bg`, as `#rrggbb`. */
-export interface ColoursMessage {
+/**
+ * What a page tells the service worker when its colours change: the resolved `--accent`, `--bg` and `--text`, as
+ * `#rrggbb`.
+ */
+export interface ColoursMessage extends Colours {
   readonly kind: 'colours';
-  readonly accent: string;
-  readonly bg: string;
 }
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
+/** The key under which the worker keeps the last colours in `chrome.storage.local`, beside the library and never in it. */
+export const COLOURS_KEY = 'toolbarColours';
+
+/** The three colours in `value`, when each is a `#rrggbb`; nothing otherwise. */
+function coloursIn(value: unknown): Colours | undefined {
+  const { accent, bg, text } = (value ?? {}) as Partial<Record<keyof Colours, unknown>>;
+  for (const colour of [accent, bg, text]) if (typeof colour !== 'string' || !HEX.test(colour)) return undefined;
+  return { accent, bg, text } as Colours;
+}
+
+/** The icon drawn in `colours`. The icon is a courtesy: a refusal of the browser must not break the worker. */
+function draw(colours: Colours, action: ActionApi, make: MakeSurface): void {
+  void action.setIcon({ imageData: toolbarImages(colours, make) }).catch(() => undefined);
+}
+
 /**
- * Redraws the toolbar icon for a message of colours: the palette's background with the tiles in its accent. Whether
- * the message was one. A message that is not, or carries anything but two `#rrggbb` colours, changes nothing.
+ * Redraws the toolbar icon for a message of colours: the palette's background, the filled tile in its accent and the
+ * outlined ones in its text colour. Whether the message was one. A message that is not, or carries anything but three
+ * `#rrggbb` colours, changes nothing. `keep` hears the colours that were drawn, so the worker can remember them.
  */
-export function followColours(message: unknown, action: ActionApi, make: MakeSurface): boolean {
-  const colours = message as Partial<ColoursMessage> | null;
-  if (colours?.kind !== 'colours') return false;
-  const { accent, bg } = colours;
-  if (typeof accent !== 'string' || typeof bg !== 'string' || !HEX.test(accent) || !HEX.test(bg)) return false;
-  // the icon is a courtesy: a refusal of the browser must not break the worker
-  void action.setIcon({ imageData: toolbarImages({ accent, bg }, make) }).catch(() => undefined);
+export function followColours(message: unknown, action: ActionApi, make: MakeSurface, keep?: (colours: Colours) => void): boolean {
+  if ((message as { kind?: unknown } | null)?.kind !== 'colours') return false;
+  const colours = coloursIn(message);
+  if (!colours) return false;
+  draw(colours, action, make);
+  keep?.(colours);
+  return true;
+}
+
+/** Remembers the colours in the extension's local storage. A write the area refuses is lost, and the worker goes on. */
+export function keepColours(area: Pick<LocalArea, 'set'>): (colours: Colours) => void {
+  return (colours) => {
+    area.set({ [COLOURS_KEY]: colours }).catch(() => undefined);
+  };
+}
+
+/**
+ * Draws the icon in the colours kept last, for the start of the browser: until a page reports its colours the toolbar
+ * shows the file of the manifest. Nothing kept, or anything but three `#rrggbb`, changes nothing.
+ */
+export async function restoreColours(area: Pick<LocalArea, 'get'>, action: ActionApi, make: MakeSurface): Promise<boolean> {
+  const colours = coloursIn((await area.get([COLOURS_KEY]))[COLOURS_KEY]);
+  if (!colours) return false;
+  draw(colours, action, make);
   return true;
 }
 
@@ -38,12 +73,11 @@ export interface ColourSource {
   } | null;
 }
 
-/** The accent and the background the page resolved for its roles, when both are `#rrggbb`. */
-export function readColours(source: ColourSource): { accent: string; bg: string } | undefined {
+/** The accent, background and text colours the page resolved for its roles, when all three are `#rrggbb`. */
+export function readColours(source: ColourSource): Colours | undefined {
   const style = source.defaultView?.getComputedStyle(source.documentElement);
-  const accent = style?.getPropertyValue('--accent').trim();
-  const bg = style?.getPropertyValue('--bg').trim();
-  return accent !== undefined && bg !== undefined && HEX.test(accent) && HEX.test(bg) ? { accent, bg } : undefined;
+  const read = (name: string): string | undefined => style?.getPropertyValue(name).trim();
+  return coloursIn({ accent: read('--accent'), bg: read('--bg'), text: read('--text') });
 }
 
 /**
@@ -54,8 +88,9 @@ export function reportColours(source: ColourSource, send: (message: ColoursMessa
   let last = '';
   const report = (): void => {
     const colours = readColours(source);
-    if (!colours || `${colours.accent}${colours.bg}` === last) return;
-    last = `${colours.accent}${colours.bg}`;
+    const seen = colours ? `${colours.accent}${colours.bg}${colours.text}` : '';
+    if (!colours || seen === last) return;
+    last = seen;
     // no worker to hear it (the page in a preview, a worker that is starting) is no reason to fail
     void Promise.resolve()
       .then(() => send({ kind: 'colours', ...colours }))

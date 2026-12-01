@@ -10,6 +10,8 @@ import { imagePixels } from './pixels';
 import { lastGroup } from './omnibox';
 import { storedPrefs } from './prefs';
 import { storedSearches } from './searches';
+import { nativeTheme } from './theme-host';
+import type { NativeApi } from './theme-host';
 import { reportColours } from './toolbar';
 import type { ColoursMessage } from './toolbar';
 
@@ -28,7 +30,12 @@ export interface ExtensionApi {
    * The extension's own addresses (its `_favicon` address reads the browser's stored favicons), and the way to tell the
    * service worker the page's colours, which it draws the toolbar icon in.
    */
-  runtime?: { getURL(path: string): string; sendMessage?(message: ColoursMessage): Promise<unknown> };
+  runtime?: {
+    getURL(path: string): string;
+    sendMessage?(message: ColoursMessage): Promise<unknown>;
+    /** The native messaging host that reports the Omarchy theme; there with the `nativeMessaging` permission. */
+    sendNativeMessage?: NativeApi['sendNativeMessage'];
+  };
   /** There only once the user allowed the optional `bookmarks` permission. */
   bookmarks?: { getTree(): Promise<BookmarkNode[]> };
 }
@@ -78,6 +85,7 @@ export async function startBoard(
           pixels,
         }),
       }),
+    ...(runtime?.sendNativeMessage && { theme: nativeTheme({ sendNativeMessage: runtime.sendNativeMessage.bind(runtime) }) }),
     openSettings: settings,
     ...options,
   });

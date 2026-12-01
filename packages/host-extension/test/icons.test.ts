@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { ICON_SIZES, INK, drawIcon, inkBoxes } from '../src/index';
+import { ICON_SIZES, INK, drawIcon, filledBoxes, inkBoxes, outlineBoxes } from '../src/index';
 import { Raster, decodePng, pixel } from './raster';
 
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
@@ -95,11 +95,20 @@ describe('inkBoxes', () => {
 });
 
 describe('drawIcon', () => {
-  it('fills the background, then the tiles in the accent', () => {
+  it('fills the background, the filled tile in the accent and the outlined tiles in the text colour', () => {
     const raster = new Raster(16);
-    drawIcon(raster, 16, { accent: '#7aa2f7', bg: '#1a1b26' });
+    drawIcon(raster, 16, { accent: '#7aa2f7', bg: '#1a1b26', text: '#a9b1d6' });
     expect(pixel(raster.data, 16, 0, 0)).toEqual({ colour: '#1a1b26', alpha: 255 });
     expect(pixel(raster.data, 16, 3, 3)).toEqual({ colour: '#7aa2f7', alpha: 255 });
+    // the hollow tile at the top right: its outline is the text colour, its middle the background
+    expect(pixel(raster.data, 16, 9, 3)).toEqual({ colour: '#a9b1d6', alpha: 255 });
+    expect(pixel(raster.data, 16, 11, 3)).toEqual({ colour: '#1a1b26', alpha: 255 });
     expect(pixel(raster.data, 16, 11, 11)).toEqual({ colour: '#1a1b26', alpha: 255 });
+  });
+
+  it('keeps the two kinds of boxes apart: one filled tile, twelve strips, together the ink', () => {
+    expect(filledBoxes(128)).toEqual([{ x: 16, y: 16, width: 40, height: 40 }]);
+    expect(outlineBoxes(128)).toHaveLength(12);
+    expect([...filledBoxes(128), ...outlineBoxes(128)]).toEqual(inkBoxes(128));
   });
 });
