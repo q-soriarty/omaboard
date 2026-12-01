@@ -21,6 +21,26 @@ export interface Theme extends Painting {
   readonly font: string | null;
 }
 
+/**
+ * A theme as the page keeps it between loads (the page-local preference `theme`, prefs.ts): the fields of a host's
+ * report that the page uses, every colour resolved. It is read back through `themeFromReport`, so a kept theme is
+ * checked as strictly as a host's answer.
+ */
+export interface ThemeReport {
+  readonly name: string;
+  readonly mode: 'dark' | 'light';
+  readonly colors: ThemeColors;
+  readonly font: string | null;
+}
+
+/** Where a `ThemeLink` keeps the last theme the host answered. */
+export interface ThemeMemory {
+  /** What was kept, unchecked: the link checks it. */
+  get(): unknown;
+  /** Keeps the theme, or forgets it with `null`. */
+  set(report: ThemeReport | null): void;
+}
+
 /** What the page can say about its theme host. */
 export type ThemeStatus =
   /** The page was given no host (the preview, the dev server). */
@@ -86,6 +106,11 @@ export function themeFromReport(report: unknown): Theme | undefined {
   };
 }
 
+/** The theme as the page keeps it. */
+export function reportOf(theme: Theme): ThemeReport {
+  return { name: theme.name, mode: theme.mode, colors: theme.colors, font: theme.font };
+}
+
 const STYLE_PART = 'theme-font';
 const FACE = 'omaboard-theme';
 const BUNDLED = '"JetBrains Mono"';
@@ -120,7 +145,9 @@ export function applyFont(doc: Document, family: string | null): void {
 
 /**
  * The page's link to its theme host: asks, keeps the last answer, and says what it knows. The palette preference
- * decides whether the host is wanted at all; `changed` hears every answer, so the page paints again.
+ * decides whether the host is wanted at all; `changed` hears every answer, so the page paints again. With a `memory`
+ * the last answer outlives the page: the next load paints it at once, before the host answers, so a new tab does not
+ * flash the bundled palette. The host's answer then replaces it, and a failed or unusable answer forgets it.
  */
 export class ThemeLink {
   private theme: Theme | undefined;
@@ -133,7 +160,20 @@ export class ThemeLink {
     /** Whether the palette preference asks for the Omarchy theme. */
     private readonly wanted: () => boolean,
     private readonly changed: () => void,
-  ) {}
+    private readonly memory?: ThemeMemory,
+  ) {
+    this.theme = themeFromReport(memory?.get());
+  }
+
+  /** Keeps `theme` (or nothing) in the memory, when it is not what the memory holds already. */
+  private keep(theme: Theme | undefined): void {
+    const memory = this.memory;
+    if (!memory) return;
+    const kept = themeFromReport(memory.get());
+    const was = kept ? JSON.stringify(reportOf(kept)) : null;
+    const next = theme ? JSON.stringify(reportOf(theme)) : null;
+    if (was !== next) memory.set(theme ? reportOf(theme) : null);
+  }
 
   /** What the page can say about the host now. */
   state(): ThemeStatus {
@@ -161,12 +201,14 @@ export class ThemeLink {
           if (question !== this.asked) return;
           const theme = themeFromReport(report);
           this.theme = theme;
+          this.keep(theme);
           this.status = theme ? { kind: 'connected', name: theme.name } : { kind: 'absent', why: 'the host answered without the colours of a theme' };
           this.changed();
         },
         (error: unknown) => {
           if (question !== this.asked) return;
           this.theme = undefined;
+          this.keep(undefined);
           this.status = { kind: 'absent', why: error instanceof Error && error.message !== '' ? error.message : 'no answer' };
           this.changed();
         },

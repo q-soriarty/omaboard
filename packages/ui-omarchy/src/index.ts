@@ -9,4 +9,4 @@ export type { PagePrefs, PaletteChoice, PrefName, PrefValues } from './prefs';
 export { memoryHistory } from './search';
 export type { SearchHistory } from './search';
 export { themeFromReport } from './theme';
-export type { Theme, ThemeHost, ThemeStatus } from './theme';
+export type { Theme, ThemeHost, ThemeReport, ThemeStatus } from './theme';

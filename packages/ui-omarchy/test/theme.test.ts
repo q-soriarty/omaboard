@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { MemoryStore } from '@omaboard/store';
 import { describe, expect, it } from 'vitest';
-import { memoryPrefs, palette, themeFromReport } from '../src/index';
-import type { ThemeHost } from '../src/index';
+import { memoryPrefs, palette, readPrefs, themeFromReport } from '../src/index';
+import type { PagePrefs, ThemeHost } from '../src/index';
 import { applyFont, normaliseHex } from '../src/theme';
 import { library } from './library';
 import { click, flush, mount, part, press } from './mount';
@@ -280,6 +280,113 @@ describe('the page and its theme host', () => {
     const state = await (store as MemoryStore).load();
     expect(state.history.snapshots).toHaveLength(before);
     expect(JSON.stringify(state)).not.toContain('night-owl');
+  });
+});
+
+/** What the page keeps of TOKYO between loads. */
+const KEPT = { name: 'night-owl', mode: 'dark' as const, font: 'JetBrainsMono Nerd Font', colors: TOKYO.colors };
+
+describe('the last theme, kept page-locally', () => {
+  it('is painted before the host answers, with its font, when omarchy is chosen; the answer replaces it', async () => {
+    const host = fakeHost();
+    await mount(library(), { theme: host, prefs: memoryPrefs({ theme: KEPT }) });
+    // the host has not answered, and the page is already in the theme of the last load
+    expect(host.asked).toBe(1);
+    expect(root().dataset['palette']).toBe('omarchy');
+    expect(property('--bg')).toBe('#011627');
+    expect(property('--accent')).toBe('#82aaff');
+    expect(property('--font')).toBe('"omaboard-theme", "JetBrainsMono Nerd Font", "JetBrains Mono"');
+    host.answer({ ...TOKYO, name: 'newer', colors: { ...TOKYO.colors, background: '#102030' } });
+    await flush();
+    expect(property('--bg')).toBe('#102030');
+  });
+
+  it('keeps every answer of the host, as the theme the page uses, and only when it changed', async () => {
+    const host = fakeHost();
+    const writes: unknown[] = [];
+    const prefs = memoryPrefs({}, (values) => writes.push(values.theme));
+    await mount(library(), { theme: host, prefs });
+    expect(prefs.get('theme')).toBeUndefined();
+    host.answer({ ...TOKYO, colors: { ...TOKYO.colors, accent: '#abc' }, extra: 'not kept' });
+    await flush();
+    expect(prefs.get('theme')).toEqual({ ...KEPT, colors: { ...TOKYO.colors, accent: '#aabbcc' } });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await flush();
+    host.answer({ ...TOKYO, colors: { ...TOKYO.colors, accent: '#abc' } });
+    await flush();
+    expect(writes).toHaveLength(1);
+  });
+
+  it('falls back to the bundled palette, as it does without a kept theme, when the host fails, and forgets the theme', async () => {
+    const host = fakeHost();
+    const prefs = memoryPrefs({ theme: KEPT });
+    await mount(library(), { theme: host, prefs });
+    expect(root().dataset['palette']).toBe('omarchy');
+    host.fail('Specified native messaging host not found.');
+    await flush();
+    expect(root().dataset['palette']).toBe('tokyo-night');
+    expect(property('--font')).toBe('');
+    expect(prefs.get('theme')).toBeNull();
+    // and the host answering with no usable theme does the same
+    const other = fakeHost();
+    const second = memoryPrefs({ theme: KEPT });
+    await mount(library(), { theme: other, prefs: second });
+    other.answer({ type: 'theme', name: 'broken', colors: {} });
+    await flush();
+    expect(root().dataset['palette']).toBe('tokyo-night');
+    expect(second.get('theme')).toBeNull();
+  });
+
+  it('is not painted while a bundled palette is chosen, or when the page has no host', async () => {
+    const host = fakeHost();
+    await mount(library(), { theme: host, prefs: memoryPrefs({ palette: 'nord', theme: KEPT }) });
+    expect(root().dataset['palette']).toBe('nord');
+    expect(host.asked).toBe(0);
+    await mount(library(), { prefs: memoryPrefs({ theme: KEPT }) });
+    expect(root().dataset['palette']).toBe('tokyo-night');
+    expect(property('--font')).toBe('');
+  });
+
+  it('is checked as strictly as a host answer: a damaged one is no theme and the bundled palette shows', async () => {
+    const damaged: unknown[] = [
+      { ...KEPT, colors: { ...KEPT.colors, accent: 'blue' } },
+      { ...KEPT, colors: { ...KEPT.colors, background: undefined } },
+      { ...KEPT, colors: {} },
+      { ...KEPT, colors: 'dark' },
+      'night-owl',
+      42,
+    ];
+    for (const theme of damaged) {
+      expect(readPrefs({ theme })).toEqual({});
+      // even a prefs seam that does not check what it holds cannot make the page paint it
+      const host = fakeHost();
+      const raw: PagePrefs = { get: ((name: string) => (name === 'theme' ? theme : undefined)) as PagePrefs['get'], set: () => undefined };
+      await mount(library(), { theme: host, prefs: raw });
+      expect(root().dataset['palette']).toBe('tokyo-night');
+    }
+    expect(readPrefs({ theme: { ...KEPT, extra: 'x', mode: 'sepia', colors: { ...KEPT.colors, accent: '#ABC' } } })).toEqual({
+      theme: { ...KEPT, colors: { ...KEPT.colors, accent: '#aabbcc' } },
+    });
+  });
+
+  it('is not in the library, a snapshot or an export: nothing but the preference holds it', async () => {
+    const host = fakeHost();
+    const saved: string[] = [];
+    const prefs = memoryPrefs();
+    const { main, store } = await mount(library(), { theme: host, prefs, save: (_name, text) => saved.push(text) });
+    const before = (await store.load()).history.snapshots.length;
+    host.answer(TOKYO);
+    await flush();
+    expect(prefs.get('theme')?.name).toBe('night-owl');
+    press('s');
+    click(win(main).querySelector('[data-focus="button:export"]'));
+    await flush();
+    const state = await store.load();
+    expect(state.history.snapshots).toHaveLength(before);
+    expect(JSON.stringify(state)).not.toContain('night-owl');
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).not.toContain('night-owl');
+    expect(saved[0]).not.toContain('#011627');
   });
 });
 

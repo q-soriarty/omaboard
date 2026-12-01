@@ -132,6 +132,8 @@ export class Board {
         this.repaint();
         this.settings.refresh();
       },
+      // the last answer is kept page-locally, never in the library, and painted first on the next load
+      { get: () => this.prefs.get('theme'), set: (report) => this.prefs.set('theme', report) },
     );
     this.open = options.open ?? ((url) => void win.open(url, '_blank', 'noopener'));
     this.favicons = new FaviconCache(options.favicons, () => this.draw());
