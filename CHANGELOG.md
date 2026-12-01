@@ -33,6 +33,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Removed
 
+- The page inherited from h-board: `packages/ui` (`@omaboard/ui`) with its tests, its fonts (IBM Plex), the placeholder lockup and mark, the character field, home · standby, `MOTION.md`, the bundled Simple Icons brand marks, their rows in `ATTRIBUTION.md` and pins in `.config/assets.toml`, and the notices in `NOTICE` that only they needed. Nothing imports it any more; the Phosphor map the core tests read is the copy in `packages/ui-omarchy/assets/fonts/`. The brand icon mode shows the glyph until brand marks are bundled again (#19).
 - The self-hosted server and everything that existed only for it: `packages/host-server` (Hono, SQLite, the `/api/health` skeleton and its schema migrations), its Dockerfile, `compose.yaml`, `.env.example`, `.dockerignore`, `scripts/image-smoke.sh`, the `just image` recipe, the CI `image` job and the Docker entry of Dependabot. omaboard is one local Chromium extension: the library lives in the browser profile and export and import carry it between machines. The agent classes of the core commands stay for a planned local MCP bridge (#29); there is no server, REST API, agent key, user management or web mode (#27).
 - The h-board mock, the dev prototype extension and the h-board design folder (its generator script, FigCraft file and pictures). The design is now `docs/design/omaboard.figcraft`, and the sample library test reads its data from there (#3).
 

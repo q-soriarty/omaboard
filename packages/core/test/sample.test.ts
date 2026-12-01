@@ -4,7 +4,7 @@ import { checkLibraryFile, sampleLibrary, writeLibraryFile } from '../src/index'
 import { readDrawing } from './drawing';
 
 const glyphs = JSON.parse(
-  readFileSync(new URL('../../../packages/ui/assets/fonts/phosphor-map.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../../packages/ui-omarchy/assets/fonts/phosphor-map.json', import.meta.url), 'utf8'),
 ) as { regular: Record<string, string> };
 
 describe('sampleLibrary', () => {
