@@ -4,7 +4,7 @@ import type { Library } from '@omaboard/core';
 import { MemoryStore } from '@omaboard/store';
 import type { ApplyOptions } from '@omaboard/store';
 import { describe, expect, it } from 'vitest';
-import { mountBoard } from '../src/index';
+import { memoryPrefs, mountBoard } from '../src/index';
 import { library, site } from './library';
 import { click, fakeScheme, flush, hints, mount, names, part, press, title } from './mount';
 
@@ -94,28 +94,40 @@ describe('a library the store had to recover', () => {
 });
 
 describe('the number keys', () => {
-  it('switch the group through the store, one settings.set per key', async () => {
-    const { main, store } = await mount(library());
+  /** Counts every command the page runs through the store. */
+  function countApplies(store: MemoryStore): unknown[] {
     const calls: unknown[] = [];
     const apply = store.apply.bind(store);
     store.apply = (id: string, params?: unknown, options?: ApplyOptions) => {
       calls.push([id, params]);
       return apply(id, params, options);
     };
-    const event = press('1');
-    expect(event.defaultPrevented).toBe(true);
-    // the pane follows the key at once, before the store answers
-    expect(title(main)).toBe('1 Start 3 sites');
-    await flush();
-    expect(calls).toEqual([['settings.set', { activeGroup: 'g1' }]]);
-    expect((await store.load()).library.settings.activeGroup).toBe('g1');
+    return calls;
+  }
+
+  it('switch the group in the page only: no command, no snapshot, nothing for undo', async () => {
+    const { main, store } = await mount(library());
+    const calls = countApplies(store);
+    const before = (await store.load()).history.snapshots.length;
+    expect(press('1').defaultPrevented).toBe(true);
     expect(title(main)).toBe('1 Start 3 sites');
     expect(names(main)).toEqual(['Mail', 'News', 'Note']);
+    click(part(main, 'groups').querySelectorAll('button')[2]);
+    expect(title(main)).toBe('3 Empty 0 sites');
+    await flush();
+    expect(calls).toEqual([]);
+    const after = await store.load();
+    expect(after.history.snapshots).toHaveLength(before);
+    expect(after.library.settings.activeGroup).toBe('g2');
+    // z after a switch does nothing to the group, and the store has nothing of it to undo
+    press('z');
+    expect(await store.undo()).toBeUndefined();
+    await flush();
+    expect(title(main)).toBe('3 Empty 0 sites');
   });
 
   it('leave a number past the last group, a held modifier and a text field to the browser', async () => {
-    const { main, store } = await mount(library());
-    const before = (await store.load()).history.snapshots.length;
+    const { main } = await mount(library());
     expect(press('4').defaultPrevented).toBe(false);
     expect(press('1', { ctrlKey: true }).defaultPrevented).toBe(false);
     expect(press('1', { altKey: true }).defaultPrevented).toBe(false);
@@ -123,49 +135,48 @@ describe('the number keys', () => {
     main.append(input);
     expect(press('1', {}, input).defaultPrevented).toBe(false);
     expect(press('x').defaultPrevented).toBe(false);
+    expect(title(main)).toBe('2 Work 30 sites');
+  });
+
+  it('remember the group shown last in the preferences, and open on it next time', async () => {
+    const prefs = memoryPrefs();
+    const first = await mount(library(), { prefs });
+    expect(prefs.get('group')).toBeUndefined();
+    press('1');
+    expect(prefs.get('group')).toBe('g1');
+    // the group already in view changes nothing
+    const saved: unknown[] = [];
+    const watched = memoryPrefs({ group: 'g1' }, (values) => saved.push(values));
+    first.stop();
+    const again = await mount(library(), { prefs: watched });
+    expect(title(again.main)).toBe('1 Start 3 sites');
+    press('1');
+    expect(saved).toEqual([]);
+    press('3');
+    expect(saved).toEqual([{ group: 'g3' }]);
+  });
+
+  it("fall back from a remembered group that is gone to the library's group, else to the first", async () => {
+    const gone = await mount(library(), { prefs: memoryPrefs({ group: 'g9' }) });
+    expect(title(gone.main)).toBe('2 Work 30 sites');
+    gone.stop();
+    const neither = await mount({ ...library(), settings: { ...library().settings, activeGroup: null } }, { prefs: memoryPrefs({ group: 'g9' }) });
+    expect(title(neither.main)).toBe('1 Start 3 sites');
+    neither.stop();
+    // the group in view is deleted while the page shows it
+    const { main, store } = await mount(library(), { prefs: memoryPrefs({ group: 'g3' }) });
+    expect(title(main)).toBe('3 Empty 0 sites');
+    await store.apply('group.remove', { group: 'g3' });
     await flush();
     expect(title(main)).toBe('2 Work 30 sites');
-    expect((await store.load()).history.snapshots).toHaveLength(before);
   });
 
-  it('switch the group from the group list too', async () => {
+  it('keep the group in view when the library changes elsewhere, its opening group too', async () => {
     const { main, store } = await mount(library());
-    click(part(main, 'groups').querySelectorAll('button')[0]);
-    await flush();
-    expect(title(main)).toBe('1 Start 3 sites');
-    expect((await store.load()).library.settings.activeGroup).toBe('g1');
-  });
-
-  it('do nothing on the group already in view', async () => {
-    const { store } = await mount(library());
-    const before = (await store.load()).history.snapshots.length;
-    expect(press('2').defaultPrevented).toBe(true);
-    await flush();
-    expect((await store.load()).history.snapshots).toHaveLength(before);
-  });
-
-  it('go back to the stored group when the store refuses the change', async () => {
-    const { main, store } = await mount(library());
-    store.apply = () => Promise.reject(new Error('the disk is full'));
-    const errors: unknown[] = [];
-    const original = console.error;
-    console.error = (...args: unknown[]) => errors.push(args);
-    try {
-      press('1');
-      expect(title(main)).toBe('1 Start 3 sites');
-      await flush();
-      expect(title(main)).toBe('2 Work 30 sites');
-      expect(errors).toHaveLength(1);
-    } finally {
-      console.error = original;
-    }
-  });
-
-  it('follow a group change made elsewhere, in another tab or by an agent', async () => {
-    const { main, store } = await mount(library());
+    press('1');
     await store.apply('settings.set', { activeGroup: 'g3' });
     await flush();
-    expect(title(main)).toBe('3 Empty 0 sites');
+    expect(title(main)).toBe('1 Start 3 sites');
   });
 
   it('tell the host the group in view, once per change', async () => {

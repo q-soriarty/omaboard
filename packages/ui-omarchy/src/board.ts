@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { jumpCode } from '@omaboard/core';
 import type { Group, ImportGroup, Library } from '@omaboard/core';
-import type { State, Store } from '@omaboard/store';
+import type { State } from '@omaboard/store';
 import './board.css';
 import { make } from './dom';
 import { FaviconCache } from './favicons';
@@ -9,6 +9,8 @@ import type { FaviconSource } from './favicons';
 import { codeStep, keyAction } from './keys';
 import type { KeyPress } from './keys';
 import { applyPalette, clearPalette, defaultPalette } from './palettes';
+import { memoryPrefs } from './prefs';
+import type { PagePrefs } from './prefs';
 import type { SearchHistory } from './search';
 import { isWebAddress, siteIcon, tile } from './tiles';
 
@@ -39,17 +41,21 @@ export interface BoardOptions {
   readonly bookmarks?: () => Promise<readonly ImportGroup[] | undefined>;
   /** Opens the page with its settings shown. Taken now so the hosts need not change; the settings window uses it. */
   readonly openSettings?: boolean;
+  /** Where this browser remembers the page-local preferences (prefs.ts). The page's memory when left out. */
+  readonly prefs?: PagePrefs;
 }
 
 /**
  * The start page on a store, in Omarchy's visual language: the group in view as a grid pane of tiles. It draws the
- * library and changes it only by running core commands through the store. Nothing on it moves.
+ * library and changes it only by running core commands through the store. Which group is in view is the page's own
+ * state, remembered as a page-local preference, never a change of the library. Nothing on it moves.
  */
 export class Board {
   private readonly doc: Document;
   private library: Library;
-  /** The id of the group in view: the library's, or the one a key just chose while the store saves it. */
+  /** The id of the group chosen last on this page, or remembered from the last one; see `activeIndex`. */
   private activeId: string | null;
+  private readonly prefs: PagePrefs;
   /** The group `onGroup` heard of last. */
   private toldGroup: string | null = null;
   /** The letters typed while the jump codes show, or `null` while they do not. */
@@ -69,7 +75,6 @@ export class Board {
 
   constructor(
     private readonly root: HTMLElement,
-    private readonly store: Store,
     state: State,
     private readonly options: BoardOptions = {},
   ) {
@@ -78,7 +83,8 @@ export class Board {
     // a document in a page always has its window
     const win = doc.defaultView as Window;
     this.library = state.library;
-    this.activeId = state.library.settings.activeGroup;
+    this.prefs = options.prefs ?? memoryPrefs();
+    this.activeId = this.prefs.get('group') ?? null;
     this.open = options.open ?? ((url) => void win.open(url, '_blank', 'noopener'));
     this.favicons = new FaviconCache(options.favicons, () => this.draw());
 
@@ -137,7 +143,6 @@ export class Board {
   /** The store's library changed: here, in another page, or by an agent. */
   update(state: State): void {
     this.library = state.library;
-    this.activeId = state.library.settings.activeGroup;
     this.draw();
   }
 
@@ -146,27 +151,30 @@ export class Board {
     clearPalette(this.doc.documentElement);
   }
 
-  /** The index of the group in view: the chosen one, the first when none is chosen or it is gone, -1 without groups. */
+  /**
+   * The index of the group in view: the one chosen on this page or remembered from the last, while the library has
+   * it; else the group the library opens on (`settings.activeGroup`); else the first; -1 without groups.
+   */
   private activeIndex(): number {
-    const index = this.library.groups.findIndex((group) => group.id === this.activeId);
-    return index >= 0 ? index : this.library.groups.length > 0 ? 0 : -1;
+    const { groups, settings } = this.library;
+    for (const id of [this.activeId, settings.activeGroup]) {
+      const index = groups.findIndex((group) => group.id === id);
+      if (index >= 0) return index;
+    }
+    return groups.length > 0 ? 0 : -1;
   }
 
   private activeGroup(): Group | undefined {
     return this.library.groups[this.activeIndex()];
   }
 
-  /** Puts group `index` in view at once and saves the choice through the store, as the library's `activeGroup`. */
+  /** Puts group `index` in view and remembers it in the preferences. The library does not change: nothing to undo. */
   private choose(index: number): void {
     const group = this.library.groups[index];
     if (!group || index === this.activeIndex()) return;
     this.activeId = group.id;
+    this.prefs.set('group', group.id);
     this.draw();
-    this.store.apply('settings.set', { activeGroup: group.id }).catch((error: unknown) => {
-      console.error('omaboard: the group in view was not saved', error);
-      this.activeId = this.library.settings.activeGroup;
-      this.draw();
-    });
   }
 
   private onKey(event: KeyboardEvent): void {

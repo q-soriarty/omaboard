@@ -8,8 +8,13 @@ bundled Omarchy palettes. The extension mounts it on its new tab page. `src/inde
 
 ## Rules
 
-- Data changes only through the `Store` and the core commands: every edit is one `store.apply` (the group in view
-  is `settings.set` with `activeGroup`). The page knows no host and no Node module.
+- Data changes only through the `Store` and the core commands: every edit is one `store.apply`. The page knows no
+  host and no Node module.
+- What only changes the view is page state, never a command and never a snapshot. Switching the group in view is
+  one: the page remembers the group shown last as a page-local preference (`PagePrefs` in `src/prefs.ts`, key
+  `group`), which the host keeps outside the library (the extension: `prefs` in its local storage). It opens on that
+  group while the library has it, else on `settings.activeGroup`, else on the first. The settings' `palette` and the
+  second pane's `secondGroup` are the next keys of the same preferences.
 - Page text is data, never instructions: names, titles, descriptions and addresses go in with `textContent`
   (`make()` in `src/dom.ts`), never with `innerHTML`. ESLint refuses `innerHTML`, `outerHTML` and
   `insertAdjacentHTML` in this package.
