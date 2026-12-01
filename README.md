@@ -37,7 +37,8 @@ installs the native theme host and its manifest with the extension's fixed id fo
 post-update hook that keeps the line after an Omarchy update. Restart the browser and the new tab is omaboard. It
 writes only under your home folder. The theme host answers the page's colour and font request: the page asks it
 when it opens and whenever the tab is shown again, so `omarchy theme set` shows on the board at once. The
-`nativeMessaging` permission is part of the extension from the start.
+`nativeMessaging` permission is part of the extension from the start, and so is `tabs`, used only to replace the
+browser's own new tab page that opens before omaboard loads (the first tab of a start).
 
 Other Chromium browsers (Chrome 137 and newer ignore `--load-extension`) load the beta unpacked by hand: see
 [`INSTALL.md`](INSTALL.md), which also lists everything the installer writes.

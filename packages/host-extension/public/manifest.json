@@ -21,7 +21,7 @@
   "omnibox": {
     "keyword": "h"
   },
-  "permissions": ["storage", "nativeMessaging"],
+  "permissions": ["storage", "nativeMessaging", "tabs"],
   "optional_permissions": ["bookmarks", "favicon"],
   "action": {
     "default_title": "omaboard settings",

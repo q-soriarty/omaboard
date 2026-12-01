@@ -138,6 +138,7 @@ Native host:
 
 - `host-native` writes only under the user's home, and its installer too. The one read outside the home is the
   themes Omarchy itself ships, read only.
+- The extension holds `tabs` as a required permission for one use: `src/startup.ts` finds the browser's own new tab page at start and replaces it. No other code reads a tab's address or title, and none stores, logs or sends one.
 - The extension holds `nativeMessaging` as a required permission. Its fixed id comes from the `key` in
   `packages/host-extension/public/manifest.json` (the public key only; the private key was thrown away, as
   unpacked loading does not need it); `OMABOARD_EXTENSION_ID` in `bin/lib.sh` is that id, and a test derives it from
