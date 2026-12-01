@@ -11,7 +11,6 @@ export default defineConfig({
       reportsDirectory: 'coverage',
       include: ['packages/*/src/**/*.ts'],
       // Entry points: wiring only, run by the e2e smoke test and the image job, not by unit tests.
-      // The same list is in codecov.yml.
       exclude: [
         'packages/host-extension/src/background.ts',
         'packages/host-extension/src/board.ts',
@@ -23,7 +22,8 @@ export default defineConfig({
         'packages/host-server/src/main.ts',
         'packages/ui/src/dev.ts',
       ],
-      thresholds: { lines: 80 },
+      // The gate: `npm run test:coverage` (and so `just ci`) fails when any of the four is below 80%.
+      thresholds: { lines: 80, branches: 80, functions: 80, statements: 80 },
     },
   },
 });
