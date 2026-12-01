@@ -114,6 +114,8 @@ body {
 .ob-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  /* rows as high as their tiles: a pane of many sites scrolls, it does not squeeze its tiles into each other */
+  grid-auto-rows: max-content;
   align-content: start;
   gap: 12px;
   padding: calc(30px - var(--line)) calc(24px - var(--line)) calc(24px - var(--line));
