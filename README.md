@@ -7,17 +7,19 @@ first, in the colours and font of the active Omarchy theme. Without Omarchy it f
 
 ## Status
 
-Beta in progress. The extension (`0.1.0-beta.1`) works and the self-hosted server is a skeleton; the Omarchy-style page is being
-built under the epic [#1](https://github.com/q-soriarty/omaboard/issues/1), and until it lands the new tab still shows
-the page inherited from h-board. There is no release yet.
+Beta in progress. The extension (`0.1.0-beta.1`) works; the Omarchy-style page is being built under the epic
+[#1](https://github.com/q-soriarty/omaboard/issues/1), and until it lands the new tab still shows the page inherited
+from h-board. There is no release yet.
 
-## Three ways to use it
+## One mode
 
-| | Web | Extension | Self-hosted server + extension |
-|---|---|---|---|
-| Runs from | a page you host yourself | the extension | the extension, connected to your own container |
-| Your data | in the browser | in the browser | on your server, one library per user |
-| Status | later | beta | beta (server skeleton) |
+omaboard is one local extension for Chromium browsers. There is no server, no account and no web version.
+
+- **Your library** (groups, sites, to-dos, settings and their snapshots) lives in the browser profile, in the
+  extension's local storage. Nothing is sent anywhere.
+- **Between machines**, use Export and Import in the settings: the JSON file carries the whole library.
+- **Agents**: a local MCP bridge, so your own AI can manage the library, is planned
+  ([#29](https://github.com/q-soriarty/omaboard/issues/29)) and not built yet.
 
 The plan is in [`ideas/ARCHITECTURE.md`](ideas/ARCHITECTURE.md) (in Hungarian).
 
@@ -50,11 +52,10 @@ npx playwright install chromium     # once, for the smoke test
 just ci                             # the gate CI runs: asset pins, lint, typecheck, tests with coverage, build, smoke test
 just dev                            # the page with hot reload
 just e2e                            # build, then the Playwright smoke test
-just image                          # build the server image and ask its health route
 ```
 
 `just build` writes the unpacked extension into `packages/host-extension/dist/` and the same files as a zip next to
-it. `docker compose up --build` runs the server on `127.0.0.1:8787`.
+it.
 
 ## Licence
 
