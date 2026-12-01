@@ -371,3 +371,38 @@ describe('a deleted group', () => {
     expect(names(main)).toHaveLength(30);
   });
 });
+
+describe('the groups pane', () => {
+  const rows = (main: HTMLElement): HTMLElement[] => [...part(main, 'group-list').querySelectorAll<HTMLElement>('.ob-grow')];
+  const marked = (main: HTMLElement): boolean[] => rows(main).map((row) => row.hasAttribute('data-second'));
+
+  it('marks the group of the second pane apart from the group in view, only while the pane shows', async () => {
+    const { main, wide } = await wideBoard();
+    // Work is in view (data-active, the bar), Start is in the second pane (data-second, the mark)
+    expect(rows(main).map((row) => row.hasAttribute('data-active'))).toEqual([false, true, false]);
+    expect(marked(main)).toEqual([true, false, false]);
+    expect(rows(main).map((row) => row.querySelector('.ob-grow-mark')?.textContent ?? null)).toEqual(['◨', null, null]);
+    expect(rows(main)[0]?.querySelector('.ob-grow-count')?.textContent).toBe('3 ◨');
+    wide.set(false);
+    expect(marked(main)).toEqual([false, false, false]);
+    wide.set(true);
+    expect(marked(main)).toEqual([true, false, false]);
+  });
+
+  it('follows the group the second pane is given, and marks none while it has none', async () => {
+    const { main } = await wideBoard(null);
+    expect(marked(main)).toEqual([false, false, false]);
+    shiftDigit(3);
+    expect(marked(main)).toEqual([false, false, true]);
+    expect(rows(main)[2]?.querySelector('.ob-grow-count')?.textContent).toBe('empty ◨');
+  });
+
+  it('marks the group in view too when both panes show it', async () => {
+    const { main } = await wideBoard('g2');
+    expect(rows(main).map((row) => [row.hasAttribute('data-active'), row.hasAttribute('data-second')])).toEqual([
+      [false, false],
+      [true, true],
+      [false, false],
+    ]);
+  });
+});

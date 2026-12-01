@@ -1,5 +1,5 @@
 /*
- * The restore panel (shift r), the content of a floating window (floating.css): the snapshot list on the left and
+ * The restore panel (shift r), the content of a large window (window.css): the snapshot list on the left and
  * the preview of the one under the cursor on the right. No drawing frame exists for it; it takes the Settings
  * frame's visual language. Colours are the palette's roles only. Nothing moves: no transition and no animation
  * (motion.test.ts).

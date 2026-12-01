@@ -31,6 +31,8 @@ export interface GroupHost {
   /** The group in view, or `undefined` without groups. */
   readonly group: () => Group | undefined;
   readonly activeIndex: () => number;
+  /** The id of the group the second pane shows, or `null` while the page is too narrow for it or the pane has none. */
+  readonly secondGroup: () => string | null;
   /** Puts the group at `index` in view. */
   readonly choose: (index: number) => void;
   /** Reads the browser's bookmarks; the import is off without it. Called in the click or the key that starts the import. */
@@ -170,10 +172,8 @@ export class GroupEditor {
    * focus in edit mode, and the keys of the groups are theirs while the groups have the focus.
    */
   onKey(event: KeyboardEvent, press: KeyPress): boolean {
-    if (this.window) {
-      this.window.keydown(event);
-      return true;
-    }
+    // the window hears the keys itself (window-frame.ts); the page behind it hears none
+    if (this.window) return true;
     if (press.typing || press.altKey || press.ctrlKey || press.metaKey || this.host.siteWindow()) return false;
     const { key, repeat } = press;
     // the import: the key is a user gesture, so the browser may ask for its permission here
@@ -425,6 +425,7 @@ export class GroupEditor {
     const groups = this.groups;
     const onGroups = this.onGroups;
     const view = this.host.activeIndex();
+    const second = this.host.secondGroup();
     page.toggleAttribute('data-groups-focus', onGroups);
     this.element.toggleAttribute('data-edit', editing);
     this.element.toggleAttribute('data-focus', onGroups);
@@ -449,11 +450,15 @@ export class GroupEditor {
       if (i === view) state('active');
       if (i === view && onGroups) state('cursor');
       const count = group.sites.length;
-      row.append(
-        make(doc, 'span', 'ob-num', String(place + 1)),
-        make(doc, 'span', 'ob-grow-name', group.name),
-        make(doc, 'span', 'ob-grow-count', count === 0 ? 'empty' : String(count)),
-      );
+      const size = make(doc, 'span', 'ob-grow-count', count === 0 ? 'empty' : String(count));
+      if (group.id === second) {
+        // the group of the second pane: its number in the accent and a half-filled box after the count, as the two-group frame has it
+        state('second');
+        const mark = make(doc, 'span', 'ob-grow-mark', '◨');
+        mark.title = 'in the second pane';
+        size.append(' ', mark);
+      }
+      row.append(make(doc, 'span', 'ob-num', String(place + 1)), make(doc, 'span', 'ob-grow-name', group.name), size);
       let note: string | undefined;
       if (grab?.group === group.id) {
         state('grab');

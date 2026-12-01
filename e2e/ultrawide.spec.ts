@@ -22,8 +22,12 @@ test('shows two groups side by side at 3440 x 1440, as the two-group frame has i
   await expect(page.locator('[data-part="empty-second"]')).toHaveText('Shift and a number key puts a group here.');
   await page.keyboard.press('Shift+Digit4');
   await expect(second(page).locator('.ob-tile').first()).toBeVisible();
-  const groups = await page.locator('[data-part="groups"] .ob-group-name').allTextContents();
+  const groups = await page.locator('[data-part="group-list"] .ob-grow-name').allTextContents();
   await expect(secondName(page)).toHaveText(groups[3] as string);
+  // the groups pane marks the second pane's group as well, apart from the group in view
+  await expect(page.locator('[data-part="group-list"] [data-second] .ob-grow-name')).toHaveText(groups[3] as string);
+  await expect(page.locator('[data-part="group-list"] [data-active] .ob-grow-name')).toHaveText((await page.locator('[data-part="pane-title"] .ob-title-name').textContent()) ?? '');
+  expect(await page.locator('[data-part="group-list"] [data-second] .ob-grow-mark').count()).toBe(1);
   await page.mouse.move(0, 1439);
   await page.screenshot({ path: 'test-results/screens/omarchy-two-groups-3440x1440.png' });
 

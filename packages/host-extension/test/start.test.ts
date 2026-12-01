@@ -93,7 +93,7 @@ describe('startBoard', () => {
 
   it('runs on a store in memory outside the extension', async () => {
     const root = await start(undefined);
-    expect(part(root, 'groups').querySelectorAll('button')).toHaveLength(sample.groups.length);
+    expect(part(root, 'group-list').querySelectorAll('.ob-grow')).toHaveLength(sample.groups.length);
     expect(part(root, 'grid').querySelectorAll('.ob-tile').length).toBeGreaterThan(0);
   });
 

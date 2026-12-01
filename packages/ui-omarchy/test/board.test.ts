@@ -21,11 +21,12 @@ describe('the grid pane', () => {
     expect(names(main).slice(0, 2)).toEqual(['Site 1', 'Site 2']);
   });
 
-  it('lists the groups with their numbers and marks the one in view', async () => {
+  it('lists the groups once, in the groups pane, and marks the one in view', async () => {
     const { main } = await mount(library());
-    const groups = [...part(main, 'groups').querySelectorAll('button')];
-    expect(groups.map((button) => button.textContent)).toEqual(['1Start', '2Work', '3Empty']);
-    expect(groups.map((button) => button.getAttribute('aria-current'))).toEqual([null, 'true', null]);
+    const groups = [...part(main, 'group-list').querySelectorAll('.ob-grow')];
+    expect(groups.map((row) => row.textContent)).toEqual(['1Start3', '2Work30', '3Emptyempty']);
+    expect(groups.map((row) => row.hasAttribute('data-active'))).toEqual([false, true, false]);
+    expect(part(main, 'status').querySelector('nav, button, [data-part="groups"]')).toBeNull();
     expect(hints(main)).toBe('/ search · 1-3 group · f jump · e edit · n new site · t to-do · u undo');
   });
 
@@ -113,7 +114,7 @@ describe('the number keys', () => {
     expect(press('1').defaultPrevented).toBe(true);
     expect(title(main)).toBe('1 Start 3 sites');
     expect(names(main)).toEqual(['Mail', 'News', 'Note']);
-    click(part(main, 'groups').querySelectorAll('button')[2]);
+    click(part(main, 'group-list').querySelectorAll('.ob-grow')[2] as HTMLElement);
     expect(title(main)).toBe('3 Empty 0 sites');
     await flush();
     expect(calls).toEqual([]);

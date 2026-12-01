@@ -2,8 +2,7 @@ import { ENGINES, ICON_MODES, LAYOUTS, SEARCH_ENGINES, checkLibraryFile } from '
 import type { Engine, Group, IconMode, Layout, Library } from '@omaboard/core';
 import type { Store } from '@omaboard/store';
 import { make } from './dom';
-import { floatingWindow } from './floating';
-import type { Floating } from './floating';
+import { WindowFrame } from './window-frame';
 import { PALETTES, PALETTE_IDS } from './palettes';
 import type { Painting, Palette } from './palettes';
 import type { PaletteChoice, PagePrefs } from './prefs';
@@ -155,7 +154,7 @@ export function saveFile(doc: Document, filename: string, text: string): void {
 }
 
 export class SettingsWindow {
-  private readonly window: Floating;
+  private readonly window: WindowFrame;
   /** What the last action of a section said, by section; shown until the next action or the next opening. */
   private readonly notes = new Map<string, Note>();
 
@@ -163,16 +162,18 @@ export class SettingsWindow {
     private readonly doc: Document,
     private readonly host: SettingsHost,
   ) {
-    this.window = floatingWindow(doc, {
+    this.window = new WindowFrame(doc, {
       title: 'settings',
       part: 'settings',
-      note: 'saved at once',
+      size: 'large',
+      close: true,
+      aside: 'saved at once',
       keys: [
         ['tab', 'next field'],
         ['←→', 'change'],
         ['esc', 'close'],
       ],
-      onClose: () => this.close(),
+      cancel: () => this.close(),
     });
   }
 
@@ -226,7 +227,7 @@ export class SettingsWindow {
   private draw(): void {
     const doc = this.doc;
     const { library, group, snapshots, shown, theme } = this.host.state();
-    const frame = this.window.frame;
+    const frame = this.window.win;
     const focus = frame.contains(doc.activeElement) ? ((doc.activeElement as HTMLElement).dataset['focus'] ?? null) : null;
 
     const left = make(doc, 'div', 'ob-set-column');

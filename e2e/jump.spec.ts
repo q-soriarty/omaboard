@@ -34,7 +34,7 @@ const keys = (page: Page) => page.locator('[data-part="keys"] .ob-key');
 
 /** Goes to the first group with 3 to 25 tiles: one-letter codes, and m, the last letter, left over. */
 async function smallGroup(page: Page): Promise<void> {
-  const count = await page.locator('[data-part="groups"] button').count();
+  const count = await page.locator('[data-part="group-list"] .ob-grow').count();
   for (let i = 0; i < count; i += 1) {
     await page.keyboard.press(String(i + 1));
     const tiles = await page.locator('[data-part="grid"] .ob-tile').count();
@@ -62,7 +62,7 @@ test('f and a letter open a tile of the group in view', async ({ page }) => {
 
 test('f and two letters open a tile of a group with more tiles than letters', async ({ page }) => {
   await open(page);
-  const count = await page.locator('[data-part="groups"] button').count();
+  const count = await page.locator('[data-part="group-list"] .ob-grow').count();
   let found = false;
   for (let i = 0; i < count && !found; i += 1) {
     await page.keyboard.press(String(i + 1));

@@ -1,0 +1,143 @@
+/*
+ * The floating window (window-frame.ts), after the drawing's frames: a scrim over the page, a frame with a 2 px accent
+ * border and its title cut into the top border 12 px in from the left, what the window is for in dim text in the top
+ * right, and, as a window has them, a close button and the window's keys in a line at the bottom. Two sizes: the form
+ * windows (New site, New group) are 720 px wide and as tall as their fields; the large windows (Settings, Restore)
+ * are fixed and their body scrolls. Colours are roles only; nothing moves.
+ */
+
+.ob-window-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  overflow: auto;
+  padding: 24px 10px;
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+  color: var(--text);
+  font-family: var(--font, "JetBrains Mono"), ui-monospace, monospace;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.ob-window-scrim[data-size="large"] {
+  display: grid;
+  place-items: center;
+  overflow: visible;
+  /* 20 px more below than above: the drawing's window sits 10 px above the centre */
+  padding: 10px 10px 30px;
+}
+
+.ob-window-scrim *,
+.ob-window-scrim *::before,
+.ob-window-scrim *::after {
+  box-sizing: border-box;
+  border-radius: 0;
+}
+
+.ob-window {
+  position: relative;
+  width: min(720px, 100%);
+  margin: auto;
+  padding: 28px;
+  border: 2px solid var(--accent);
+  background: var(--bg);
+  color: var(--text);
+  outline: none;
+}
+
+.ob-window[data-size="large"] {
+  display: flex;
+  flex-direction: column;
+  width: min(1160px, 100%);
+  height: min(760px, 100%);
+  margin: 0;
+  padding: 0;
+}
+
+/* the title is cut into the top border, as a pane's is; what the window is for sits in the top right */
+.ob-window-title,
+.ob-window-in {
+  position: absolute;
+  top: -11px;
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0 6px;
+  background: var(--bg);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.ob-window-title {
+  left: 12px;
+  color: var(--accent);
+}
+
+.ob-window-in {
+  right: 12px;
+  color: var(--text-dim);
+}
+
+.ob-window-in[hidden] {
+  display: none;
+}
+
+.ob-window-close {
+  position: absolute;
+  top: 16px;
+  right: 24px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ob-window-close .ob-glyph {
+  font-size: 16px;
+}
+
+.ob-window-close:hover,
+.ob-window-close:focus-visible {
+  color: var(--text);
+  outline: none;
+}
+
+.ob-window[data-size="large"] .ob-window-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.ob-window-keys {
+  display: flex;
+  gap: 22px;
+  padding: 0 32px 22px;
+  color: var(--text-dim);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.ob-window-keys[hidden] {
+  display: none;
+}
+
+.ob-window-keys .ob-hint {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.ob-window-keys .ob-key {
+  color: var(--accent);
+}

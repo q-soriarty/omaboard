@@ -55,7 +55,6 @@ export class SiteWindow {
   private readonly modes = new Map<IconMode, HTMLButtonElement>();
   private readonly note: HTMLElement;
   private readonly preview: HTMLElement;
-  private readonly before: Element | null;
   private icon: IconMode | null;
   private favicon: Favicon | undefined;
   private refused = false;
@@ -67,13 +66,16 @@ export class SiteWindow {
     const doc = options.doc;
     this.doc = doc;
     this.editing = options.site;
-    this.before = doc.activeElement;
     this.icon = options.site?.icon ?? null;
     const groups = options.library.groups;
 
-    const frame = new WindowFrame(doc, options.parent, this.editing ? 'edit site' : 'new site', () => this.close(null));
+    const frame = new WindowFrame(doc, {
+      title: this.editing ? 'edit site' : 'new site',
+      cancel: () => this.close(null),
+      submit: () => void this.save(),
+    });
     this.frame = frame;
-    const win = frame.win;
+    const win = frame.body;
 
     this.address = make(doc, 'input', 'ob-input');
     this.address.type = 'text';
@@ -135,7 +137,7 @@ export class SiteWindow {
     this.preview.dataset['part'] = 'preview';
     win.append(previewLabel, this.preview);
 
-    frame.actions(this.editing ? 'save' : 'add site', () => this.close(null), () => void this.save());
+    frame.actions(this.editing ? 'save' : 'add site');
 
     this.address.addEventListener('change', () => this.lookup());
     for (const input of [this.address, this.name, this.description]) input.addEventListener('input', () => this.refresh());
@@ -143,7 +145,7 @@ export class SiteWindow {
 
     this.refresh();
     this.lookup();
-    this.address.focus();
+    frame.open(options.parent, this.address);
   }
 
   /** The id of the group `id`, or of the first when the library no longer has it. */
@@ -177,7 +179,7 @@ export class SiteWindow {
     const doc = this.doc;
     const groups = this.options.library.groups;
     const at = groups.findIndex((group) => group.id === this.group.value);
-    this.frame.aside.replaceChildren(make(doc, 'span', 'ob-dim', 'in'), make(doc, 'span', '', at >= 0 ? `${at + 1} ${groups[at]?.name ?? ''}` : ''));
+    this.frame.setAside(make(doc, 'span', 'ob-dim', 'in'), make(doc, 'span', '', at >= 0 ? `${at + 1} ${groups[at]?.name ?? ''}` : ''));
     this.jump.value = this.code();
 
     const mode = this.mode();
@@ -275,11 +277,6 @@ export class SiteWindow {
     this.note.textContent = 'the browser did not allow favicons. nothing changed.';
   }
 
-  /** Handles a key while the window is open. Every key is the window's: the page behind it does not hear them. */
-  key(event: KeyboardEvent): void {
-    this.frame.key(event, () => this.close(null), () => void this.save());
-  }
-
   /** The commands a save runs; the first is `alone`, so one undo takes the whole edit back. */
   private async run(): Promise<Saved> {
     const { store } = this.options;
@@ -326,8 +323,7 @@ export class SiteWindow {
   close(saved: Saved | null): void {
     if (this.closed) return;
     this.closed = true;
-    this.frame.remove();
-    if (this.before instanceof HTMLElement && this.before.isConnected) this.before.focus();
+    this.frame.close();
     this.options.done(saved);
   }
 }

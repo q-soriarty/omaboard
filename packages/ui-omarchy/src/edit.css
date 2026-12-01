@@ -1,5 +1,5 @@
 /*
- * Editing sites: edit mode drawn in the theme's yellow, the new site tile, and the floating window that adds or
+ * Editing sites: edit mode drawn in the theme's yellow, the new site tile, and the form window that adds or
  * edits a site (the drawing's Edit and New site frames). Colours are the palette's roles only. Nothing moves: no
  * transition and no animation (motion.test.ts).
  */
@@ -107,65 +107,7 @@
   outline: none;
 }
 
-/* ------------------------------------------------------------------ the window */
-
-.ob-window-scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-  display: flex;
-  overflow: auto;
-  padding: 24px 10px;
-  box-sizing: border-box;
-  background: color-mix(in srgb, var(--bg) 60%, transparent);
-  color: var(--text);
-  font-family: var(--font, "JetBrains Mono"), ui-monospace, monospace;
-  font-size: 14px;
-  line-height: 1.4;
-}
-
-.ob-window-scrim *,
-.ob-window-scrim *::before,
-.ob-window-scrim *::after {
-  box-sizing: border-box;
-  border-radius: 0;
-}
-
-.ob-window {
-  position: relative;
-  width: min(720px, 100%);
-  margin: auto;
-  padding: 28px;
-  border: 2px solid var(--accent);
-  background: var(--bg);
-}
-
-/* the title is cut into the top border, as a pane's is; what the window is for sits in the top right */
-.ob-window-title,
-.ob-window-in {
-  position: absolute;
-  top: -11px;
-  display: flex;
-  gap: 8px;
-  margin: 0;
-  padding: 0 6px;
-  background: var(--bg);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 18px;
-  white-space: nowrap;
-}
-
-.ob-window-title {
-  left: 12px;
-  color: var(--accent);
-}
-
-.ob-window-in {
-  right: 12px;
-  color: var(--text-dim);
-}
+/* ------------------------------------------------------------------ the window's fields and buttons (the frame is window.css) */
 
 .ob-dim {
   color: var(--text-dim);

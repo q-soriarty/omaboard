@@ -243,36 +243,6 @@ a.ob-tile:focus-visible {
   font-size: 12px;
 }
 
-.ob-groups {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2ch;
-  min-width: 0;
-}
-
-.ob-group {
-  display: inline-flex;
-  gap: 1ch;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--text-dim);
-  font: inherit;
-  cursor: pointer;
-}
-
-.ob-group:hover,
-.ob-group:focus-visible {
-  color: var(--text);
-  outline: none;
-}
-
-.ob-group[aria-current] {
-  color: var(--accent);
-  font-weight: 700;
-}
-
 /* each hint is its key in the accent and what it does, dim; 22 px between hints (the Start frame) */
 .ob-keys {
   display: flex;

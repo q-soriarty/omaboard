@@ -67,14 +67,14 @@ describe('opening and closing', () => {
     const dialog = win(main);
     expect(dialog.getAttribute('role')).toBe('dialog');
     expect(dialog.getAttribute('aria-modal')).toBe('true');
-    expect(dialog.querySelector('.ob-float-title')?.textContent).toBe('settings');
-    expect(dialog.querySelector('.ob-float-note')?.textContent).toBe('saved at once');
+    expect(dialog.querySelector('.ob-window-title')?.textContent).toBe('settings');
+    expect(dialog.querySelector('.ob-window-in')?.textContent).toBe('saved at once');
     const columns = [...dialog.querySelectorAll('.ob-set-column')];
     expect(columns.map((column) => texts(column.querySelectorAll('.ob-set-section-title')))).toEqual([
       ['view', 'icons · Work', 'search'],
       ['library', 'appearance'],
     ]);
-    expect(texts(dialog.querySelectorAll('.ob-float-keys .ob-hint'))).toEqual(['tabnext field', '←→change', 'escclose']);
+    expect(texts(dialog.querySelectorAll('.ob-window-keys .ob-hint'))).toEqual(['tabnext field', '←→change', 'escclose']);
     press('Escape');
     expect(isOpen(main)).toBe(false);
   });
@@ -413,7 +413,7 @@ describe('export and import of the library', () => {
     expect(part(second.main, 'settings-library-notes').textContent).toBe('imported 3 groups, 33 sites, 0 to-dos');
     expect(part(second.main, 'settings-library-notes').dataset['kind']).toBe('ok');
     // the page shows the imported library, and one undo takes the import back
-    expect(texts(second.main.querySelectorAll('.ob-group .ob-group-name'))).toEqual(['Start', 'Work', 'Empty']);
+    expect(texts(second.main.querySelectorAll('.ob-grow .ob-grow-name'))).toEqual(['Start', 'Work', 'Empty']);
     await second.store.undo();
     await flush();
     expect((await held(second.store)).groups).toEqual([]);
