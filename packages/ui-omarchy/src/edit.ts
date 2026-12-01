@@ -2,7 +2,8 @@ import type { Group, Library, Site } from '@omaboard/core';
 import type { Store } from '@omaboard/store';
 import './edit.css';
 import { make } from './dom';
-import { markDrop } from './drag';
+import { markPane, overOf, placeOf } from './drag';
+import type { Place } from './drag';
 import type { Drag } from './drag';
 import type { FaviconSource } from './favicons';
 import type { KeyPress } from './keys';
@@ -36,6 +37,8 @@ export interface EditHost {
   readonly drag: Drag;
   /** The editing keys act on the sites again (a click on a site while they acted on the groups). */
   readonly focusSites: () => void;
+  /** The group of the other pane while two panes show and it is not the group in view; `undefined` otherwise. */
+  readonly other: () => Group | undefined;
 }
 
 /**
@@ -93,8 +96,10 @@ export class SiteEditor {
     listen<MouseEvent>(host.grid, 'click', (event) => this.onClick(event));
     listen<MouseEvent>(this.done, 'click', () => this.toggle(false));
     listen<DragEvent>(host.grid, 'dragstart', (event) => this.onDragStart(event));
-    listen<DragEvent>(host.grid, 'dragover', (event) => this.onDragOver(event));
-    listen<DragEvent>(host.grid, 'drop', (event) => this.onDrop(event));
+    // the pane, not the grid only: a site dropped on its free space goes to the end of its group
+    listen<DragEvent>(host.pane, 'dragover', (event) => this.onDragOver(event));
+    listen<DragEvent>(host.pane, 'drop', (event) => this.onDrop(event));
+    listen<DragEvent>(host.pane, 'dragleave', (event) => this.onDragLeave(event));
     listen<DragEvent>(host.grid, 'dragend', () => this.endDrag());
   }
 
@@ -108,9 +113,19 @@ export class SiteEditor {
     if (on !== this.on) this.toggle(on);
   }
 
+  /** Whether `m` waits for the group the site goes to: `tab` names the other pane's group then, not the groups pane. */
+  get picking(): boolean {
+    return this.moving;
+  }
+
   /** Whether the site window is open: it takes every key. */
   get busy(): boolean {
     return this.window !== null;
+  }
+
+  /** Whether no tile may be dragged: the window is open, or a tile is in the keyboard's hand. */
+  get holding(): boolean {
+    return this.window !== null || this.grab !== null;
   }
 
   /** Opens the new site window in the group in view. */
@@ -159,6 +174,7 @@ export class SiteEditor {
       const count = Math.min(9, this.host.library().groups.length);
       return [
         [count > 1 ? `1-${count}` : '1', 'to group'],
+        ...(this.host.other() ? [['tab', 'other pane', press('Tab')] as Hint] : []),
         ['esc', 'cancel', press('Escape')],
       ];
     }
@@ -222,7 +238,8 @@ export class SiteEditor {
     const site = this.sites()[this.cursorIndex()];
     if (this.moving) {
       if (key === 'Escape') this.moving = false;
-      else if (/^[1-9]$/.test(key) && site) this.moveToGroup(site, Number(key) - 1);
+      else if (/^[1-9]$/.test(key) && site) this.moveToGroup(site, this.host.library().groups[Number(key) - 1]);
+      else if (key === 'Tab' && site && this.host.other()) this.moveToGroup(site, this.host.other());
       else return false;
       this.host.redraw();
       return true;
@@ -285,9 +302,9 @@ export class SiteEditor {
     this.run('site.move', { site: grab.site, to: grab.to });
   }
 
-  private moveToGroup(site: Site, index: number): void {
+  /** Sends the site to the end of `target`, as `m` and the group's number do; the group in view is no target. */
+  private moveToGroup(site: Site, target: Group | undefined): void {
     this.moving = false;
-    const target = this.host.library().groups[index];
     if (!target || target.id === this.host.group()?.id) return;
     this.run('site.move', { site: site.id, group: target.id, to: target.sites.length });
   }
@@ -386,35 +403,53 @@ export class SiteEditor {
     tile.dataset['dragging'] = '';
   }
 
-  /** A tile or the new site tile under a tile in hand is where it would drop. */
+  /**
+   * A tile or the new site tile under a site in hand is where it would drop; so is the free space of the pane, for a site
+   * of the other pane (it goes to the end of this group). A site over its own group's free space has no place to go.
+   */
   private onDragOver(event: DragEvent): void {
-    if (this.host.drag.site === null) return;
-    const over = (event.target as Element).closest('.ob-tile, .ob-add');
-    if (!over) return;
+    const id = this.host.drag.site;
+    if (id === null) return;
+    const { node } = overOf(event.target);
+    if (!node && !placeOf(this.host.library(), id, this.host.group(), null)) return;
     event.preventDefault();
     if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
-    markDrop(this.host.grid, over);
+    markPane(this.host.pane, node ?? this.host.pane);
   }
 
-  /** The drop: one `site.move` to the place of the tile it fell on (the end for the new site tile), one snapshot. */
+  /**
+   * The drop: one `site.move` to the place of the tile it fell on (the end for the new site tile or, for a site of the
+   * other pane, the free space), one snapshot.
+   */
   private onDrop(event: DragEvent): void {
     const id = this.host.drag.site;
     if (id === null) return;
     event.preventDefault();
-    const over = (event.target as Element).closest<HTMLElement>('.ob-tile, .ob-add');
+    const { over } = overOf(event.target);
     this.endDrag();
-    const sites = this.sites();
-    const from = sites.findIndex((site) => site.id === id);
-    const to = !over ? -1 : over.classList.contains('ob-add') ? sites.length - 1 : Number(over.dataset['index']);
-    if (from < 0 || to < 0 || to === from) return;
-    this.cursor = id;
-    this.cursorAt = to;
-    this.run('site.move', { site: id, to });
+    const place = placeOf(this.host.library(), id, this.host.group(), over);
+    if (place) this.moveSite(id, place);
+  }
+
+  private onDragLeave(event: DragEvent): void {
+    if (!this.host.pane.contains(event.relatedTarget as Node | null)) markPane(this.host.pane, null);
+  }
+
+  /**
+   * Moves a site to `place`: within its group, or to another group (`site.move`), one snapshot. The second pane drops
+   * its sites here too. The cursor follows a site that lands in the group in view.
+   */
+  moveSite(id: string, place: Place): void {
+    if (place.group === null || place.group === this.host.group()?.id) {
+      this.cursor = id;
+      this.cursorAt = place.to;
+    }
+    this.run('site.move', place.group === null ? { site: id, to: place.to } : { site: id, group: place.group, to: place.to });
   }
 
   private endDrag(): void {
     this.host.drag.end();
-    markDrop(this.host.grid, null);
+    markPane(this.host.pane, null);
     for (const tile of this.host.grid.querySelectorAll('[data-dragging]')) tile.removeAttribute('data-dragging');
   }
 

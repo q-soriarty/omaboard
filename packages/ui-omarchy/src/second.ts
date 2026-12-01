@@ -1,15 +1,18 @@
 import type { Group, Layout, Library } from '@omaboard/core';
 import './second.css';
 import { make } from './dom';
-import type { Drag } from './drag';
+import { markPane, overOf, placeOf } from './drag';
+import type { Drag, Place } from './drag';
 import type { FaviconCache } from './favicons';
 import type { KeyPress } from './keys';
-import type { PagePrefs } from './prefs';
+import { SPLIT_CHOICES } from './prefs';
+import type { PagePrefs, SplitChoice } from './prefs';
 import { siteTiles } from './sites';
 
 /**
- * The second sites pane of an ultrawide screen: from 2800 CSS px up the page shows two groups side by side, the
- * group in view (board.ts) and the one the page-local preference `secondGroup` names. It draws through the same
+ * The second sites pane, the split view: the page shows two groups side by side, the group in view (board.ts) and
+ * the one the page-local preference `secondGroup` names. The preference `split` decides whether it does: `auto`
+ * (the default) from 2800 CSS px up, `on` at any width (the two panes share the space), `off` never. It draws through the same
  * tile and view code as the first pane, so both show the view the library holds. Which pane has the focus is page
  * state only: it is neither a library field nor a preference, and a reload starts on the first pane.
  *
@@ -42,7 +45,13 @@ export interface SecondHost {
   readonly library: () => Library;
   /** Has the board draw itself again, which calls `draw()` here. */
   readonly redraw: () => void;
-  /** The drag the mouse has in hand (drag.ts): a group dropped on the pane is the group it shows. */
+  /** Whether a site window is open or a tile is in the keyboard's hand: no tile is dragged then. */
+  readonly busy: () => boolean;
+  /** Moves a site to the place in the group of this pane: one command, one snapshot (the site editor's). */
+  readonly move: (site: string, place: Place) => void;
+  /** Shows the group in the first pane: page state, as a click on the group or its number does. */
+  readonly show: (group: string) => void;
+  /** The drag the mouse has in hand (drag.ts): a group dropped on a pane is the group it shows, a site goes to its group. */
   readonly drag: Drag;
 }
 
@@ -80,28 +89,83 @@ export class SecondPane {
     };
     listen<MouseEvent>(this.element, 'click', (event) => this.focus(true, event));
     listen<MouseEvent>(host.first, 'click', (event) => this.focus(false, event));
-    // the mouse's `shift 1-8`: a group dropped on this pane is the group it shows
-    listen<DragEvent>(this.element, 'dragover', (event) => {
-      if (host.drag.group === null) return;
-      event.preventDefault();
-      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
-      this.element.toggleAttribute('data-drop', true);
+    // in edit mode a tile of this pane is dragged, not followed (the first pane's tiles are the site window's there)
+    listen<MouseEvent>(this.grid, 'click', (event) => {
+      if (this.editing() && (event.target as Element).closest('.ob-tile')) event.preventDefault();
     });
-    listen<DragEvent>(this.element, 'drop', (event) => {
-      const id = host.drag.group;
-      if (id === null) return;
-      event.preventDefault();
-      host.drag.end();
-      this.element.removeAttribute('data-drop');
-      this.put(id);
-    });
-    listen<DragEvent>(this.element, 'dragleave', (event) => {
-      if (!this.element.contains(event.relatedTarget as Node | null)) this.element.removeAttribute('data-drop');
-    });
+    // the mouse's `shift 1-8` and `1-8`: a group dropped on a pane is the group it shows
+    listen<DragEvent>(this.element, 'dragstart', (event) => this.onDragStart(event));
+    for (const pane of [this.element, host.first]) {
+      const second = pane === this.element;
+      listen<DragEvent>(pane, 'dragover', (event) => this.onDragOver(event, pane, second));
+      listen<DragEvent>(pane, 'drop', (event) => this.onDrop(event, pane, second));
+      listen<DragEvent>(pane, 'dragleave', (event) => {
+        if (!pane.contains(event.relatedTarget as Node | null)) markPane(pane, null);
+      });
+    }
     listen<DragEvent>(host.page, 'dragend', () => {
       host.drag.end();
-      this.element.removeAttribute('data-drop');
+      this.clearDrag();
     });
+  }
+
+  /** A tile of this pane is taken in hand: edit mode only, as in the first pane, and not while a window is open or a tile is in the keyboard's hand. */
+  private onDragStart(event: DragEvent): void {
+    const tile = (event.target as Element).closest<HTMLElement>('.ob-tile');
+    if (!tile || !this.editing()) return;
+    const site = this.group()?.sites[Number(tile.dataset['index'])];
+    if (!site || this.host.busy()) {
+      // an anchor drags its address by itself: in edit mode a tile that cannot be moved is not dragged at all
+      event.preventDefault();
+      return;
+    }
+    this.host.drag.start(event, { site: site.id }, site.name);
+    tile.dataset['dragging'] = '';
+  }
+
+  /**
+   * Over a pane (the first one or this): a group dragged here would be the group it shows; a site dragged here would
+   * go to this pane's group, before the tile it is over, or to the end over the free space. Both panes take both.
+   */
+  private onDragOver(event: DragEvent, pane: HTMLElement, second: boolean): void {
+    const { drag } = this.host;
+    if (!this.shown()) return;
+    let node: Element | null = pane;
+    if (drag.site !== null) {
+      // a site dropped on the first pane is the site editor's (edit.ts)
+      if (!second) return;
+      const found = overOf(event.target);
+      if (!found.node && !placeOf(this.host.library(), drag.site, this.group(), null)) return;
+      node = found.node ?? pane;
+    } else if (drag.group === null) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+    markPane(pane, node);
+  }
+
+  private onDrop(event: DragEvent, pane: HTMLElement, second: boolean): void {
+    const { drag } = this.host;
+    const { site, group } = drag;
+    if (!this.shown() || (site === null && group === null)) return;
+    // a site dropped on the first pane is the site editor's (edit.ts): leave the drag in hand for it
+    if (site !== null && !second) return;
+    event.preventDefault();
+    const { over } = overOf(event.target);
+    drag.end();
+    this.clearDrag();
+    if (group !== null) {
+      if (second) this.put(group);
+      else this.host.show(group);
+    } else if (site !== null && second) {
+      const place = placeOf(this.host.library(), site, this.group(), over);
+      if (place) this.host.move(site, place);
+    }
+  }
+
+  private clearDrag(): void {
+    markPane(this.element, null);
+    markPane(this.host.first, null);
+    for (const tile of this.element.querySelectorAll('[data-dragging]')) tile.removeAttribute('data-dragging');
   }
 
   /** Puts the group in this pane: the page-local preference, never the library. */
@@ -122,9 +186,27 @@ export class SecondPane {
     for (const stop of this.stops.splice(0)) stop();
   }
 
-  /** Whether the page is wide enough for the second pane. */
+  /** The split view the page keeps: `auto` until the preference says `on` or `off`. */
+  split(): SplitChoice {
+    return this.host.prefs.get('split') ?? 'auto';
+  }
+
+  /** Sets the split view: the page-local preference, never the library. */
+  setSplit(choice: SplitChoice): void {
+    if (choice === this.split()) return;
+    this.host.prefs.set('split', choice);
+    this.host.redraw();
+  }
+
+  /** The next split view: auto, on, off, auto (the `p` key). */
+  cycleSplit(): void {
+    this.setSplit(SPLIT_CHOICES[(SPLIT_CHOICES.indexOf(this.split()) + 1) % SPLIT_CHOICES.length] as SplitChoice);
+  }
+
+  /** Whether the second pane shows: `on` always, `off` never, `auto` from 2800 CSS px. */
   shown(): boolean {
-    return this.host.wide.matches;
+    const split = this.split();
+    return split === 'auto' ? this.host.wide.matches : split === 'on';
   }
 
   /** Whether the focus is on the second pane: only while it shows. */
@@ -144,7 +226,7 @@ export class SecondPane {
   }
 
   /**
-   * Draws the pane, or takes it from the page below 2800 px. Called after every drawing of the board. A group that
+   * Draws the pane, or takes it from the page while the split view is off. Called after every drawing of the board. A group that
    * is gone from the library is dropped from the preference here, whether the pane shows or not.
    */
   draw(layout: Layout): void {
@@ -180,10 +262,13 @@ export class SecondPane {
         make(doc, 'span', 'ob-count', `${sites.length} ${sites.length === 1 ? 'site' : 'sites'}`),
       );
     } else this.title.replaceChildren(make(doc, 'span', 'ob-title-name', 'no group'));
-    this.grid.replaceChildren(...siteTiles(doc, group, layout, this.host.favicons));
+    const tiles = siteTiles(doc, group, layout, this.host.favicons);
+    // the mouse's way to move a tile, as in the first pane: edit mode only
+    for (const tile of tiles) if (tile.classList.contains('ob-tile')) tile.draggable = editing;
+    this.grid.replaceChildren(...tiles);
     this.grid.hidden = sites.length === 0;
     this.empty.hidden = sites.length > 0;
-    this.empty.textContent = group ? 'No sites in this group yet.' : 'Shift and a number key, or a group dragged here, puts a group here.';
+    this.empty.textContent = group ? 'No sites in this group yet.' : 'Shift and a number key, a shift-click on a group, or a group dragged here, puts a group here.';
 
     // the pane without the focus says how to get it, as the drawing's second pane does
     if (!editing) {

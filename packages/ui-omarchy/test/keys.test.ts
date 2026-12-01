@@ -32,7 +32,7 @@ describe('the key table', () => {
       }
     }
     // and every kind of action there is has a key: nothing in the table is dead
-    expect([...answered].sort()).toEqual(['codes', 'group', 'history', 'redo', 'search', 'settings', 'todos', 'undo', 'view']);
+    expect([...answered].sort()).toEqual(['codes', 'group', 'history', 'redo', 'search', 'settings', 'split', 'todos', 'undo', 'view']);
     for (const row of KEY_ROWS.filter((entry) => entry.page)) {
       expect(action(row.page?.key ?? '', row.page?.shift ?? false)?.kind, row.keys).toBe(row.page?.kind);
     }
@@ -64,7 +64,7 @@ describe('the key table', () => {
   });
 
   it('knows the labels the status line and the footers use, and none it has no row for', () => {
-    for (const label of ['/', '1', '1-3', '1-9', 'f', 'e', 'n', 't', 'v', 'u', 'shift u', 'shift r', 's', 'tab', 'esc', '↵', '↑↓', '←↑↓→', '←→', 'ctrl ↵', 'x', 'm', 'r', 'i', 'a-z', 'letter', 'ab…', 'shift']) {
+    for (const label of ['/', '1', '1-3', '1-9', 'f', 'e', 'n', 't', 'v', 'p', 'u', 'shift u', 'shift r', 's', 'tab', 'esc', '↵', '↑↓', '←↑↓→', '←→', 'ctrl ↵', 'x', 'm', 'r', 'i', 'a-z', 'letter', 'ab…', 'shift']) {
       expect(isKnownKey(label), label).toBe(true);
     }
     for (const label of ['q', 'w', 'ctrl x', 'f1', '10-12']) expect(isKnownKey(label), label).toBe(false);

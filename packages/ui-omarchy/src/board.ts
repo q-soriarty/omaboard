@@ -59,7 +59,7 @@ export interface BoardOptions {
   readonly save?: (filename: string, text: string) => void;
   /** Where this browser remembers the page-local preferences (prefs.ts). The page's memory when left out. */
   readonly prefs?: PagePrefs;
-  /** Whether the page is 2800 CSS px wide or more, and when that changes: the second pane shows then. `(min-width: 2800px)` when left out. */
+  /** Whether the page is 2800 CSS px wide or more, and when that changes: the second pane shows then while the split preference is `auto`. `(min-width: 2800px)` when left out. */
   readonly wide?: SchemeQuery;
   /** The time source of the clock pane, for tests. The system clock when left out. */
   readonly now?: () => Date;
@@ -196,6 +196,7 @@ export class Board {
       bookmarks: options.bookmarks,
       editing: () => this.editor.editing,
       siteWindow: () => this.editor.busy,
+      movingSite: () => this.editor.picking,
       addSite: () => this.editor.addSite(),
       redraw: () => this.draw(),
       drag: this.drag,
@@ -216,6 +217,7 @@ export class Board {
         theme: this.themeLink.state(),
       }),
       setLayout: (layout) => this.setLayout(layout),
+      setSplit: (split) => this.second.setSplit(split),
       repaint: () => {
         this.themeLink.ask();
         this.repaint();
@@ -234,6 +236,9 @@ export class Board {
       wide: options.wide ?? win.matchMedia(ULTRAWIDE_QUERY),
       library: () => this.library,
       redraw: () => this.draw(),
+      busy: () => this.editor.holding,
+      move: (site, place) => this.editor.moveSite(site, place),
+      show: (id) => this.choose(this.library.groups.findIndex((group) => group.id === id)),
       drag: this.drag,
     });
     // the grid puts the search pane at the top; in the page's order it comes after the panes, so Tab reaches the
@@ -254,6 +259,7 @@ export class Board {
       redraw: () => this.draw(),
       drag: this.drag,
       focusSites: () => this.groupEditor.focusSites(),
+      other: () => this.otherGroup(),
     });
 
     this.scheme = options.colorScheme ?? win.matchMedia('(prefers-color-scheme: dark)');
@@ -328,6 +334,12 @@ export class Board {
     return this.second.focused() ? this.second.group() : this.activeGroup();
   }
 
+  /** The group of the second pane while two panes show, unless it is the group in view: where `m` and `tab` send a site. */
+  private otherGroup(): Group | undefined {
+    const group = this.second.shown() ? this.second.group() : undefined;
+    return group && group.id !== this.activeGroup()?.id ? group : undefined;
+  }
+
   /** Puts group `index` in view and remembers it in the preferences. The library does not change: nothing to undo. */
   private choose(index: number): void {
     const group = this.library.groups[index];
@@ -397,6 +409,7 @@ export class Board {
     else if (action.kind === 'settings') this.settings.open(this.root);
     else if (action.kind === 'search') this.launcher.open();
     else if (action.kind === 'view') this.setLayout(nextLayout(this.library.settings.layout));
+    else if (action.kind === 'split') this.second.cycleSplit();
     else if (action.kind === 'undo') this.step(this.store.undo());
     else if (action.kind === 'redo') this.step(this.store.redo());
     else if (action.kind === 'history') this.openHistory();
@@ -563,6 +576,7 @@ export class Board {
       ['n', 'new site', () => this.editor.addSite()],
       todos,
       ['v', 'view', () => this.setLayout(nextLayout(this.library.settings.layout))],
+      ['p', `split ${this.second.split()}`, () => this.second.cycleSplit()],
       ...history,
     ];
   }

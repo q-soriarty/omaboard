@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
+import { writeLibraryFile } from '@omaboard/core';
 import type { Layout, Library } from '@omaboard/core';
+import type { ApplyOptions } from '@omaboard/store';
 import { afterEach, describe, expect, it } from 'vitest';
 import { memoryPrefs } from '../src/index';
 import type { PagePrefs, PrefValues } from '../src/index';
 import { library } from './library';
-import { PAGE_HINTS, PAGE_HINTS_WIDE, fakeScheme, flush, hints, mount, names, part, press, title } from './mount';
+import { PAGE_HINTS, PAGE_HINTS_WIDE, click, fakeScheme, flush, hint, hints, mount, names, part, press, title } from './mount';
 
 // The second pane on ultrawide screens: shown from 2800 CSS px, `secondGroup` its group, `shift+1-8` puts a group in
 // it, `tab` moves the focus between the panes, the jump codes act on the pane with the focus.
@@ -104,7 +106,7 @@ describe('the second pane', () => {
   it('says how to put a group in it while the preference names none', async () => {
     const { main } = await wideBoard(null);
     expect(secondTitle(main)).toBe('no group');
-    expect(part(main, 'empty-second').textContent).toBe('Shift and a number key, or a group dragged here, puts a group here.');
+    expect(part(main, 'empty-second').textContent).toBe('Shift and a number key, a shift-click on a group, or a group dragged here, puts a group here.');
     expect(part(main, 'grid-second').hidden).toBe(true);
   });
 
@@ -404,5 +406,159 @@ describe('the groups pane', () => {
       [true, true],
       [false, false],
     ]);
+  });
+});
+
+describe('the split preference', () => {
+  /** A page of this width, the preference as given. */
+  async function board(width: boolean, split?: 'auto' | 'on' | 'off', lib: Library = library()) {
+    const wide = fakeScheme(width);
+    const values: PrefValues[] = [];
+    const prefs: PagePrefs = memoryPrefs({ secondGroup: SECOND, ...(split && { split }) }, (kept) => values.push(kept));
+    const mounted = await mount(lib, { wide, prefs });
+    return { ...mounted, wide, prefs, values };
+  }
+
+  it('is auto at first: two panes only while the page is wide', async () => {
+    const { main, wide, prefs } = await board(false);
+    expect(prefs.get('split')).toBeUndefined();
+    expect(panes(main)).toBe(1);
+    wide.set(true);
+    expect(panes(main)).toBe(2);
+  });
+
+  it('on shows two panes at any width, off shows one at any width', async () => {
+    const narrow = await board(false, 'on');
+    expect(panes(narrow.main)).toBe(2);
+    expect(part(narrow.main, 'page').hasAttribute('data-second')).toBe(true);
+    expect(secondNames(narrow.main)).toEqual(['Mail', 'News', 'Note']);
+    expect(hints(narrow.main)).toBe(PAGE_HINTS_WIDE.replace('split auto', 'split on'));
+    narrow.wide.set(true);
+    expect(panes(narrow.main)).toBe(2);
+    narrow.stop();
+    const wide = await board(true, 'off');
+    expect(panes(wide.main)).toBe(1);
+    expect(hints(wide.main)).toBe(PAGE_HINTS.replace('split auto', 'split off'));
+    expect(press('Tab').defaultPrevented).toBe(false);
+    expect(shiftDigit(2).defaultPrevented).toBe(false);
+    wide.wide.set(false);
+    expect(panes(wide.main)).toBe(1);
+  });
+
+  it('goes round auto, on, off with the p key, and keeps each in the preferences only', async () => {
+    const { main, prefs, values, store } = await board(false);
+    const before = (await store.load()).history.snapshots.length;
+    expect(press('p').defaultPrevented).toBe(true);
+    expect(prefs.get('split')).toBe('on');
+    expect(panes(main)).toBe(2);
+    press('p');
+    expect(prefs.get('split')).toBe('off');
+    expect(panes(main)).toBe(1);
+    press('p');
+    expect(prefs.get('split')).toBe('auto');
+    expect(values.map((kept) => kept.split)).toEqual(['on', 'off', 'auto']);
+    // no held repeat, no modifier
+    press('p', { repeat: true });
+    press('p', { ctrlKey: true });
+    expect(prefs.get('split')).toBe('auto');
+    expect((await store.load()).history.snapshots.length).toBe(before);
+  });
+
+  it('is a button in the status line, which does what the key does', async () => {
+    const { main, prefs } = await board(false);
+    click(hint(main, 'p'));
+    expect(prefs.get('split')).toBe('on');
+    expect(hint(main, 'p').textContent).toBe('psplit on');
+    expect(panes(main)).toBe(2);
+  });
+
+  it('never reaches the library, a snapshot or an export', async () => {
+    const { main, store, prefs } = await board(false);
+    const before = (await store.load()).history.snapshots.length;
+    press('p');
+    await flush();
+    const state = await store.load();
+    expect(prefs.get('split')).toBe('on');
+    expect(state.history.snapshots).toHaveLength(before);
+    expect(JSON.stringify(state)).not.toContain('"split"');
+    expect(writeLibraryFile(state.library)).not.toContain('split');
+    expect(panes(main)).toBe(2);
+  });
+});
+
+describe('m and tab: the keyboard way to the other pane', () => {
+  const watchApply = (store: { apply: (id: string, params?: unknown, options?: ApplyOptions) => Promise<unknown> }): unknown[][] => {
+    const calls: unknown[][] = [];
+    const apply = store.apply.bind(store);
+    store.apply = (id, params, options) => {
+      calls.push([id, params, options]);
+      return apply(id, params, options);
+    };
+    return calls;
+  };
+
+  it('sends the cursor\'s site to the end of the other pane\'s group: one command, one snapshot, one undo', async () => {
+    const { main, store } = await wideBoard();
+    const calls = watchApply(store);
+    const before = (await store.load()).history.snapshots.length;
+    press('e');
+    press('m');
+    expect(hints(main)).toBe('1-3 to group · tab other pane · esc cancel');
+    expect(press('Tab').defaultPrevented).toBe(true);
+    await flush();
+    expect(calls).toEqual([['site.move', { site: 's10', group: 'g1', to: 3 }, { alone: true }]]);
+    expect(secondNames(main)).toEqual(['Mail', 'News', 'Note', 'Site 1']);
+    expect(names(main)).toHaveLength(29);
+    expect((await store.load()).history.snapshots.length).toBe(before + 1);
+    // `m` is over, and tab is the group editor's again
+    expect(hints(main)).toContain('↵ grab');
+    press('u');
+    await flush();
+    expect(secondNames(main)).toEqual(['Mail', 'News', 'Note']);
+    expect(names(main)).toHaveLength(30);
+  });
+
+  it('is a button in the status line, and shows only while another group is in the other pane', async () => {
+    const { main, store } = await wideBoard();
+    const calls = watchApply(store);
+    press('e');
+    press('m');
+    click(hint(main, 'tab'));
+    await flush();
+    expect(calls).toHaveLength(1);
+    // the group in view in both panes: nowhere to go
+    press('e');
+    press('Escape');
+    shiftDigit(2);
+    press('e');
+    press('m');
+    expect(hints(main)).toBe('1-3 to group · esc cancel');
+    press('Tab');
+    await flush();
+    expect(calls).toHaveLength(1);
+  });
+
+  it('leaves tab to the group editor when m is not waiting, and the number keys working as before', async () => {
+    const { main, store } = await wideBoard();
+    const calls = watchApply(store);
+    press('e');
+    expect(press('Tab').defaultPrevented).toBe(true);
+    expect(part(main, 'page').hasAttribute('data-groups-focus')).toBe(true);
+    press('Tab');
+    press('m');
+    press('1');
+    await flush();
+    expect(calls).toEqual([['site.move', { site: 's10', group: 'g1', to: 3 }, { alone: true }]]);
+  });
+
+  it('works at a narrow width with the split on', async () => {
+    const wide = fakeScheme(false);
+    const prefs: PagePrefs = memoryPrefs({ secondGroup: SECOND, split: 'on' });
+    const { main } = await mount(library(), { wide, prefs });
+    press('e');
+    press('m');
+    press('Tab');
+    await flush();
+    expect(secondNames(main)).toEqual(['Mail', 'News', 'Note', 'Site 1']);
   });
 });

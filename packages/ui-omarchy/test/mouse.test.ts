@@ -78,6 +78,7 @@ describe('the hints of the status line', () => {
       ['n', 'BUTTON'],
       ['t', 'BUTTON'],
       ['v', 'BUTTON'],
+      ['p', 'BUTTON'],
       ['u', 'BUTTON'],
       ['shift u', 'BUTTON'],
       ['shift r', 'BUTTON'],
@@ -544,5 +545,274 @@ describe('the second pane by mouse', () => {
     part(main, 'pane-second').dispatchEvent(over);
     expect(over.defaultPrevented).toBe(false);
     tile(main, 0).dispatchEvent(dragEvent('dragend'));
+  });
+});
+
+describe('shift-click on a group, as shift and a number key', () => {
+  const shiftClick = (node: Element | undefined): void => {
+    node?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true }));
+  };
+
+  it('shows the group in the second pane, never a change of the library, and leaves the first pane alone', async () => {
+    const query = fakeScheme(true);
+    const prefs: PagePrefs = memoryPrefs({ secondGroup: 'g1' });
+    const { main, store } = await mount(library(), { wide: query, prefs });
+    const calls = watch(store);
+    shiftClick(groupRows(main)[2]);
+    expect(prefs.get('secondGroup')).toBe('g3');
+    expect(part(main, 'pane-title-second').textContent).toContain('Empty');
+    expect(title(main).startsWith('2 Work')).toBe(true);
+    expect(prefs.get('group')).toBeUndefined();
+    expect(calls).toEqual([]);
+    // a plain click still shows the group in the first pane
+    click(groupRows(main)[0]);
+    expect(title(main).startsWith('1 Start')).toBe(true);
+    expect(prefs.get('secondGroup')).toBe('g3');
+  });
+
+  it('does nothing while the second pane is not there, as shift and a number key does nothing', async () => {
+    const query = fakeScheme(false);
+    const prefs: PagePrefs = memoryPrefs({ secondGroup: 'g1' });
+    const { main } = await mount(library(), { wide: query, prefs });
+    shiftClick(groupRows(main)[2]);
+    expect(prefs.get('secondGroup')).toBe('g1');
+    expect(title(main).startsWith('2 Work')).toBe(true);
+    expect(prefs.get('group')).toBeUndefined();
+  });
+
+  it('works in edit mode too, where shift and a number key does', async () => {
+    const query = fakeScheme(true);
+    const prefs: PagePrefs = memoryPrefs({ secondGroup: 'g1' });
+    const { main } = await mount(library(), { wide: query, prefs });
+    click(hint(main, 'e'));
+    shiftClick(groupRows(main)[2]);
+    expect(prefs.get('secondGroup')).toBe('g3');
+    expect(title(main).startsWith('2 Work')).toBe(true);
+  });
+});
+
+describe('dragging between the two panes', () => {
+  /** Two panes: Work (30 sites) in the first, `group` in the second; edit mode on unless `edit` is false. */
+  async function split(group = 'g1', edit = true) {
+    const query = fakeScheme(true);
+    const prefs: PagePrefs = memoryPrefs({ secondGroup: group });
+    const mounted = await mount(library(), { wide: query, prefs });
+    if (edit) click(hint(mounted.main, 'e'));
+    return { ...mounted, prefs, query };
+  }
+  const other = (main: HTMLElement, index: number): HTMLElement => {
+    const found = part(main, 'grid-second').querySelector<HTMLElement>(`.ob-tile[data-index="${index}"]`);
+    if (!found) throw new Error(`no second tile ${index}`);
+    return found;
+  };
+  const otherNames = (main: HTMLElement): string[] =>
+    [...part(main, 'grid-second').querySelectorAll('.ob-tile .ob-name')].map((node) => node.textContent ?? '');
+
+  it('moves a site from the first pane to the tile it is dropped on in the second: one site.move, one snapshot, one undo', async () => {
+    const { main, store } = await split();
+    const calls = watch(store);
+    const before = (await store.load()).history.snapshots.length;
+    expect(drag(tile(main, 0), other(main, 1))).toBe(true);
+    await flush();
+    expect(calls).toEqual([['site.move', { site: 's10', group: 'g1', to: 1 }, { alone: true }]]);
+    expect(otherNames(main)).toEqual(['Mail', 'Site 1', 'News', 'Note']);
+    expect(names(main)).toHaveLength(29);
+    expect(names(main)[0]).toBe('Site 2');
+    expect((await store.load()).history.snapshots.length).toBe(before + 1);
+    click(hint(main, 'u'));
+    await flush();
+    expect(otherNames(main)).toEqual(['Mail', 'News', 'Note']);
+    expect(names(main)[0]).toBe('Site 1');
+    expect(names(main)).toHaveLength(30);
+  });
+
+  it('moves it to the end of the other pane\'s group when it falls on the pane or its grid instead of a tile', async () => {
+    const { main, store } = await split();
+    const calls = watch(store);
+    expect(drag(tile(main, 0), part(main, 'pane-second'))).toBe(true);
+    await flush();
+    expect(calls).toEqual([['site.move', { site: 's10', group: 'g1', to: 3 }, { alone: true }]]);
+    expect(otherNames(main)).toEqual(['Mail', 'News', 'Note', 'Site 1']);
+    expect(drag(tile(main, 0), part(main, 'grid-second'))).toBe(true);
+    await flush();
+    expect(otherNames(main)).toEqual(['Mail', 'News', 'Note', 'Site 1', 'Site 2']);
+  });
+
+  it('moves a site the other way: onto a tile of the first pane before it, and onto its free space to the end', async () => {
+    const { main, store } = await split();
+    const calls = watch(store);
+    expect(drag(other(main, 0), tile(main, 2))).toBe(true);
+    await flush();
+    expect(calls).toEqual([['site.move', { site: 's1', group: 'g2', to: 2 }, { alone: true }]]);
+    expect(names(main).slice(0, 4)).toEqual(['Site 1', 'Site 2', 'Mail', 'Site 3']);
+    expect(otherNames(main)).toEqual(['News', 'Note']);
+    expect(cursor(main)).toBe('Mail');
+    expect(drag(other(main, 0), part(main, 'pane'))).toBe(true);
+    await flush();
+    expect(names(main).slice(-2)).toEqual(['Site 30', 'News']);
+    expect(drag(other(main, 0), part(main, 'add-site'))).toBe(true);
+    await flush();
+    expect(names(main).slice(-2)).toEqual(['News', 'Note']);
+    expect(otherNames(main)).toEqual([]);
+  });
+
+  it('reorders the sites of the second pane among themselves', async () => {
+    const { main, store } = await split();
+    const calls = watch(store);
+    expect(drag(other(main, 0), other(main, 2))).toBe(true);
+    await flush();
+    expect(calls).toEqual([['site.move', { site: 's1', to: 2 }, { alone: true }]]);
+    expect(otherNames(main)).toEqual(['News', 'Note', 'Mail']);
+    // a site on itself, or on the free space of its own pane, is no move
+    calls.length = 0;
+    drag(other(main, 1), other(main, 1));
+    const over = dragEvent('dragover');
+    other(main, 0).dispatchEvent(dragEvent('dragstart'));
+    part(main, 'pane-second').dispatchEvent(over);
+    other(main, 0).dispatchEvent(dragEvent('dragend'));
+    expect(over.defaultPrevented).toBe(false);
+    expect(calls).toEqual([]);
+  });
+
+  it('puts a site in an empty group of the second pane', async () => {
+    const { main, store } = await split('g3');
+    const calls = watch(store);
+    expect(drag(tile(main, 1), part(main, 'pane-second'))).toBe(true);
+    await flush();
+    expect(calls).toEqual([['site.move', { site: 's11', group: 'g3', to: 0 }, { alone: true }]]);
+    expect(otherNames(main)).toEqual(['Site 2']);
+  });
+
+  it('allows no drop on a second pane that has no group', async () => {
+    const query = fakeScheme(true);
+    const { main } = await mount(library(), { wide: query, prefs: memoryPrefs() });
+    click(hint(main, 'e'));
+    const over = dragEvent('dragover');
+    tile(main, 0).dispatchEvent(dragEvent('dragstart'));
+    part(main, 'pane-second').dispatchEvent(over);
+    expect(over.defaultPrevented).toBe(false);
+    tile(main, 0).dispatchEvent(dragEvent('dragend'));
+  });
+
+  it('drags in edit mode only, as the first pane does: out of it the tiles of both panes are links', async () => {
+    const { main, store } = await split('g1', false);
+    const calls = watch(store);
+    expect(other(main, 0).draggable).not.toBe(true);
+    const start = dragEvent('dragstart');
+    other(main, 0).dispatchEvent(start);
+    expect(start.defaultPrevented).toBe(false);
+    expect(other(main, 0).hasAttribute('data-dragging')).toBe(false);
+    expect(drag(tile(main, 0), part(main, 'pane-second'))).toBe(false);
+    expect(drag(other(main, 0), part(main, 'pane'))).toBe(false);
+    await flush();
+    expect(calls).toEqual([]);
+    click(hint(main, 'e'));
+    expect(other(main, 0).draggable).toBe(true);
+    click(hint(main, 'esc'));
+    expect(other(main, 0).draggable).not.toBe(true);
+  });
+
+  it('marks the pane or the tile a drag is over, the same outline on both panes, and takes it off at the end', async () => {
+    const { main } = await split();
+    tile(main, 0).dispatchEvent(dragEvent('dragstart'));
+    other(main, 1).dispatchEvent(dragEvent('dragover'));
+    expect(other(main, 1).hasAttribute('data-drop')).toBe(true);
+    expect(part(main, 'pane-second').hasAttribute('data-drop')).toBe(false);
+    part(main, 'pane-second').dispatchEvent(dragEvent('dragover'));
+    expect(part(main, 'pane-second').hasAttribute('data-drop')).toBe(true);
+    expect(other(main, 1).hasAttribute('data-drop')).toBe(false);
+    tile(main, 0).dispatchEvent(dragEvent('dragend'));
+    expect(main.querySelector('[data-drop], [data-dragging]')).toBeNull();
+    other(main, 0).dispatchEvent(dragEvent('dragstart'));
+    part(main, 'pane').dispatchEvent(dragEvent('dragover'));
+    expect(part(main, 'pane').hasAttribute('data-drop')).toBe(true);
+    other(main, 0).dispatchEvent(dragEvent('dragend'));
+    expect(main.querySelector('[data-drop], [data-dragging]')).toBeNull();
+  });
+
+  it('follows no link of the second pane in edit mode, and follows it out of edit mode', async () => {
+    const { main } = await split('g1', false);
+    const free = new MouseEvent('click', { bubbles: true, cancelable: true });
+    other(main, 0).dispatchEvent(free);
+    expect(free.defaultPrevented).toBe(false);
+    click(hint(main, 'e'));
+    const held = new MouseEvent('click', { bubbles: true, cancelable: true });
+    other(main, 0).dispatchEvent(held);
+    expect(held.defaultPrevented).toBe(true);
+  });
+
+  it('does not drag a tile of the second pane while a window is open', async () => {
+    const { main } = await split();
+    click(tile(main, 0));
+    const during = dragEvent('dragstart');
+    other(main, 1).dispatchEvent(during);
+    expect(during.defaultPrevented).toBe(true);
+    expect(other(main, 1).hasAttribute('data-dragging')).toBe(false);
+  });
+
+  it('does it at a narrow width as well, with the split on', async () => {
+    const query = fakeScheme(false);
+    const prefs: PagePrefs = memoryPrefs({ secondGroup: 'g1', split: 'on' });
+    const { main, store } = await mount(library(), { wide: query, prefs });
+    click(hint(main, 'e'));
+    expect(drag(tile(main, 0), part(main, 'pane-second'))).toBe(true);
+    await flush();
+    expect(await siteNames(store, 'g1')).toEqual(['Mail', 'News', 'Note', 'Site 1']);
+  });
+});
+
+describe('dragging a group onto either pane', () => {
+  async function split() {
+    const query = fakeScheme(true);
+    const prefs: PagePrefs = memoryPrefs({ secondGroup: 'g3' });
+    const mounted = await mount(library(), { wide: query, prefs });
+    return { ...mounted, prefs, query };
+  }
+
+  it('shows the group in the first pane when it is dropped there: page state, no command, no snapshot', async () => {
+    const { main, store, prefs } = await split();
+    const calls = watch(store);
+    const before = (await store.load()).history.snapshots.length;
+    expect(title(main).startsWith('2 Work')).toBe(true);
+    expect(drag(groupRows(main)[0] as HTMLElement, part(main, 'pane'))).toBe(true);
+    await flush();
+    expect(title(main).startsWith('1 Start')).toBe(true);
+    expect(prefs.get('group')).toBe('g1');
+    expect(prefs.get('secondGroup')).toBe('g3');
+    expect(calls).toEqual([]);
+    expect((await store.load()).history.snapshots.length).toBe(before);
+  });
+
+  it('shows it in the second pane when it is dropped there, and on a tile or the grid of either pane', async () => {
+    const { main, prefs } = await split();
+    expect(drag(groupRows(main)[0] as HTMLElement, tile(main, 3))).toBe(true);
+    expect(title(main).startsWith('1 Start')).toBe(true);
+    expect(drag(groupRows(main)[1] as HTMLElement, part(main, 'grid-second'))).toBe(true);
+    expect(prefs.get('secondGroup')).toBe('g2');
+    expect(part(main, 'pane-title-second').textContent).toContain('Work');
+  });
+
+  it('draws the same accent outline on the pane it is over, either one', async () => {
+    const { main } = await split();
+    groupRows(main)[0]?.dispatchEvent(dragEvent('dragstart'));
+    part(main, 'pane').dispatchEvent(dragEvent('dragover'));
+    expect(part(main, 'pane').hasAttribute('data-drop')).toBe(true);
+    expect(part(main, 'pane-second').hasAttribute('data-drop')).toBe(false);
+    part(main, 'pane-second').dispatchEvent(dragEvent('dragover'));
+    expect(part(main, 'pane-second').hasAttribute('data-drop')).toBe(true);
+    groupRows(main)[0]?.dispatchEvent(dragEvent('dragend'));
+    expect(main.querySelector('[data-drop]')).toBeNull();
+  });
+
+  it('allows no drop on the first pane without the split view', async () => {
+    const query = fakeScheme(false);
+    const prefs: PagePrefs = memoryPrefs();
+    const { main } = await mount(library(), { wide: query, prefs });
+    const over = dragEvent('dragover');
+    groupRows(main)[0]?.dispatchEvent(dragEvent('dragstart'));
+    part(main, 'pane').dispatchEvent(over);
+    expect(over.defaultPrevented).toBe(false);
+    groupRows(main)[0]?.dispatchEvent(dragEvent('dragend'));
+    expect(prefs.get('group')).toBeUndefined();
   });
 });

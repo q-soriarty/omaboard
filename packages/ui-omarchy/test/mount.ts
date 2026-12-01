@@ -79,9 +79,9 @@ export const hints = (main: HTMLElement): string =>
 
 /** The status line of a page on a library with groups, and without them: every key that names an action, in order. */
 export const PAGE_HINTS =
-  '/ search · 1-3 group · f jump · e edit · n new site · t to-do · v view · u undo · shift u redo · shift r restore · s settings';
+  '/ search · 1-3 group · f jump · e edit · n new site · t to-do · v view · p split auto · u undo · shift u redo · shift r restore · s settings';
 export const PAGE_HINTS_WIDE =
-  '/ search · 1-3 group · f jump · e edit · tab other pane · n new site · t to-do · v view · u undo · shift u redo · shift r restore · s settings';
+  '/ search · 1-3 group · f jump · e edit · tab other pane · n new site · t to-do · v view · p split auto · u undo · shift u redo · shift r restore · s settings';
 export const BARE_HINTS = '/ search · t to-do · u undo · shift u redo · shift r restore · s settings';
 
 /** The status line's hint whose key is `key`, a button when it names an action. */

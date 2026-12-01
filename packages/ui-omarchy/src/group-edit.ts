@@ -43,6 +43,8 @@ export interface GroupHost {
   readonly editing: () => boolean;
   /** Whether the site window is open: it takes every key. */
   readonly siteWindow: () => boolean;
+  /** `m` waits for the group a site goes to: `tab` is the other pane's group then, not the focus switch. */
+  readonly movingSite: () => boolean;
   /** Opens the new site window. */
   readonly addSite: () => void;
   /** Has the board draw itself again, which calls `draw()` here. */
@@ -235,7 +237,7 @@ export class GroupEditor {
     }
     if (!this.host.editing()) return false;
     if (key === 'Tab') {
-      if (this.groups.length === 0) return false;
+      if (this.groups.length === 0 || this.host.movingSite()) return false;
       event.preventDefault();
       this.switchFocus();
       return true;
@@ -451,7 +453,7 @@ export class GroupEditor {
   /**
    * A click on a group row or on one of its controls. The row shows the group (with the groups in edit mode's focus);
    * while the sites of a group wait to be moved, it is the group they go to. The controls are the mouse's keys:
-   * `rename` is `r`, the × is `x`, `delete` and `cancel` answer it, `move the sites…` is `m`, `◨` is `shift 1-8`.
+   * `rename` is `r`, the × is `x`, `delete` and `cancel` answer it, `move the sites…` is `m`, `◨` and a shift-click are `shift 1-8`.
    */
   private onRowAct(event: MouseEvent, act: string): void {
     const target = event.target as Element;
@@ -462,6 +464,11 @@ export class GroupEditor {
     event.preventDefault();
     if (act === 'second') {
       this.host.setSecond(group.id);
+      return;
+    }
+    // `shift 1-8`: a shift-click shows the group in the second pane, and does nothing while that pane is not there
+    if (act === 'group' && event.shiftKey && !this.relocating) {
+      if (this.host.secondShown()) this.host.setSecond(group.id);
       return;
     }
     if (act === 'group' && this.relocating) {

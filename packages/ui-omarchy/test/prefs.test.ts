@@ -31,3 +31,22 @@ describe('the page-local preferences', () => {
     expect(memoryPrefs().get('group')).toBeUndefined();
   });
 });
+
+describe('the split preference', () => {
+  it('keeps auto, on and off, and reads anything else as none', () => {
+    for (const split of ['auto', 'on', 'off'] as const) expect(readPrefs({ group: 'g1', split })).toEqual({ group: 'g1', split });
+    expect(readPrefs({ split: 'always' })).toEqual({});
+    expect(readPrefs({ split: true })).toEqual({});
+    expect(readPrefs({ split: null })).toEqual({});
+    expect(readPrefs({})).toEqual({});
+  });
+
+  it('lives in memory beside the others and tells a listener', () => {
+    const heard: unknown[] = [];
+    const prefs = memoryPrefs({ split: 'on' }, (values) => heard.push(values));
+    expect(prefs.get('split')).toBe('on');
+    prefs.set('split', 'off');
+    expect(prefs.get('split')).toBe('off');
+    expect(heard).toEqual([{ split: 'off' }]);
+  });
+});
