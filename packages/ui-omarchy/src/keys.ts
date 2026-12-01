@@ -20,6 +20,11 @@ export type KeyAction =
   | { readonly kind: 'view' }
   /** The search launcher. */
   | { readonly kind: 'search' }
+  /** Takes the last change back (`u`), or brings back what the last undo took (`shift u`). */
+  | { readonly kind: 'undo' }
+  | { readonly kind: 'redo' }
+  /** The restore panel (`shift r`). */
+  | { readonly kind: 'history' }
   /** The settings window. */
   | { readonly kind: 'settings' }
   /** The focus goes to the to-do pane. */
@@ -33,6 +38,9 @@ export function keyAction(press: KeyPress, groups: number): KeyAction | null {
   if (key === '/') return press.repeat ? null : { kind: 'search' };
   if (key === 's' || key === 'S') return press.repeat ? null : { kind: 'settings' };
   if (key === 'v' || key === 'V') return press.repeat ? null : { kind: 'view' };
+  if (key === 'u' || key === 'U') return press.repeat ? null : { kind: press.shiftKey ? 'redo' : 'undo' };
+  // plain `r` is the editor's (edit mode)
+  if ((key === 'r' || key === 'R') && press.shiftKey) return press.repeat ? null : { kind: 'history' };
   if (key === 't' || key === 'T') return press.repeat ? null : { kind: 'todos' };
   if (/^[1-9]$/.test(key) && Number(key) <= groups) return { kind: 'group', index: Number(key) - 1 };
   return null;
