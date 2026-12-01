@@ -50,17 +50,26 @@ async function faviconArea(): Promise<FakeArea> {
 }
 
 describe('startBoard', () => {
-  it('keeps the library in the local area, starting from the sample library', async () => {
+  it('starts on the sample library, and keeps the group shown last as a preference, not in the library', async () => {
     const area = new FakeArea();
     const root = await start({ storage: { local: area } });
-    expect(area.read('library')).toBeUndefined();
     expect(groupName(root)).toBe(sample.groups.find((group) => group.id === sample.settings.activeGroup)?.name);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: '3', bubbles: true }));
     await flush();
+    expect(area.read('prefs')).toEqual({ group: sample.groups[2]?.id });
+    // a switch is no change of the library: nothing is written for it
+    expect(area.read('library')).toBeUndefined();
+    for (const stop of stops.splice(0)) stop();
+    const again = await start({ storage: { local: area } });
+    expect(groupName(again)).toBe(sample.groups[2]?.name);
+  });
+
+  it('keeps the library in the local area', async () => {
+    const area = await faviconArea();
+    const root = await start({ storage: { local: area } });
     expect(area.read('schema')).toBe(SCHEMA);
-    const library = area.read('library') as Library;
-    expect(library.groups).toEqual(sample.groups);
-    expect(library.settings.activeGroup).toBe(sample.groups[2]?.id);
+    expect((area.read('library') as Library).groups.map((group) => group.name)).toEqual(sample.groups.map((group) => group.name));
+    expect(part(root, 'grid').querySelectorAll('.ob-tile').length).toBeGreaterThan(0);
   });
 
   it('keeps the group in view in the local area, for the codes of the address bar', async () => {
@@ -71,13 +80,14 @@ describe('startBoard', () => {
     expect(area.read('group')).toBe(sample.groups[2]?.id);
   });
 
-  it('goes on when the local area refuses the group in view', async () => {
+  it('goes on when the local area refuses the group in view and the preferences', async () => {
     const area = new FakeArea();
-    area.set = (items) => ('group' in items ? Promise.reject(new Error('QUOTA_BYTES quota exceeded')) : FakeArea.prototype.set.call(area, items));
+    area.set = () => Promise.reject(new Error('QUOTA_BYTES quota exceeded'));
     const root = await start({ storage: { local: area } });
     document.dispatchEvent(new KeyboardEvent('keydown', { key: '3', bubbles: true }));
     await flush();
     expect(area.read('group')).toBeUndefined();
+    expect(area.read('prefs')).toBeUndefined();
     expect(groupName(root)).toBe(sample.groups[2]?.name);
   });
 

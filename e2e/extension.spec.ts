@@ -92,15 +92,15 @@ test('titles the new tab in Hungarian when the browser speaks Hungarian', async 
   }
 });
 
-test('keeps the library in the extension storage across pages', async () => {
+test('remembers the group shown last across pages, as a preference beside the library, not in it', async () => {
   const page = await context.newPage();
   await page.goto(`${base()}board.html`);
   const third = await page.locator('[data-part="groups"] .ob-group-name').nth(2).textContent();
   await page.keyboard.press('3');
   await expect(groupName(page)).toHaveText(third ?? '');
-  await expect
-    .poll(() => worker.evaluate('chrome.storage.local.get("library").then((items) => items.library.settings.activeGroup)'))
-    .toBe('g3');
+  await expect.poll(() => worker.evaluate('chrome.storage.local.get("prefs").then((items) => items.prefs?.group ?? null)')).toBe('g3');
+  // a switch is no change of the library: the store has written nothing for it
+  expect(await worker.evaluate('chrome.storage.local.get("library").then((items) => items.library ?? null)')).toBeNull();
   const again = await context.newPage();
   await again.goto(`${base()}board.html`);
   await expect(groupName(again)).toHaveText(third ?? '');

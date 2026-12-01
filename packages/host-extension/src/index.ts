@@ -8,6 +8,7 @@ export { describeRoute, lastGroup, routeTyped, watchOmnibox } from './omnibox';
 export type { Disposition, OmniboxApi, OmniboxOptions, OmniboxTabs } from './omnibox';
 export { followScheme, reportScheme, toolbarIcon, watchScheme } from './toolbar';
 export type { ActionApi, OffscreenApi, SchemeMessage } from './toolbar';
+export { storedPrefs } from './prefs';
 export { storedSearches } from './searches';
 export { localiseTitle } from './title';
 export type { I18nApi } from './title';

@@ -8,6 +8,7 @@ import type { BookmarkNode } from './bookmarks';
 import { browserFavicons } from './favicons';
 import { imagePixels } from './pixels';
 import { lastGroup } from './omnibox';
+import { storedPrefs } from './prefs';
 import { storedSearches } from './searches';
 
 /**
@@ -51,7 +52,11 @@ export async function startBoard(
   const runtime = chrome?.runtime;
   const store = area ? new ExtStore(area, { initial: sampleLibrary }) : new MemoryStore({ initial: sampleLibrary });
   return mountBoard(root, store, {
-    ...(area && { searchHistory: await storedSearches(area), onGroup: (id: string) => void lastGroup(area)(id).catch(() => undefined) }),
+    ...(area && {
+      searchHistory: await storedSearches(area),
+      prefs: await storedPrefs(area),
+      onGroup: (id: string) => void lastGroup(area)(id).catch(() => undefined),
+    }),
     ...(tabs && { openBehind: (url: string) => void tabs.create({ url, active: false }) }),
     ...(permissions && {
       bookmarks: () =>

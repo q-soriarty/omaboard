@@ -4,6 +4,8 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sampleLibrary } from '../packages/core/src/index';
+import { SCHEMA } from '../packages/store/src/index';
 
 // The favicon mode in the unpacked build, with the optional favicon permission given. The browser's prompt cannot
 // be clicked in headless Chromium, so this copy of the build lists `favicon` as a permission it has from the start;
@@ -44,14 +46,14 @@ test('shows favicon mode with no request leaving the browser, and the Phosphor i
   const tiles = page.locator('[data-part="grid"] .ob-tile');
   await expect(tiles.first()).toBeVisible();
   const count = await tiles.count();
-  // the page has no switch for the icon mode yet: a group key makes the store keep the library, and the test
-  // puts the group in view in the favicon mode in the stored library, as the settings will
-  await page.keyboard.press('1');
-  await page.keyboard.press('2');
-  await expect.poll(() => worker.evaluate('chrome.storage.local.get("library").then((items) => items.library?.settings.activeGroup ?? null)')).toBe('g2');
-  await worker.evaluate(`chrome.storage.local.get('library').then(({ library }) => chrome.storage.local.set({
-    library: { ...library, groups: library.groups.map((group) => group.id === 'g2' ? { ...group, iconMode: 'favicon' } : group) },
-  }))`);
+  // the page has no switch for the icon mode yet: the test keeps the sample library with the group in view in the
+  // favicon mode, as the settings will
+  const library = sampleLibrary();
+  const stored = {
+    ...library,
+    groups: library.groups.map((group) => (group.id === library.settings.activeGroup ? { ...group, iconMode: 'favicon' } : group)),
+  };
+  await worker.evaluate(`chrome.storage.local.set(${JSON.stringify({ schema: SCHEMA, library: stored })})`);
 
   // from here on, every request the browser makes, of any page or worker
   const requests: string[] = [];
