@@ -31,7 +31,7 @@ Read first, in this order:
 | `packages/ui-omarchy` | Planned (#7 and later): the page in Omarchy's visual language | See Rules, ui-omarchy. |
 | `packages/ui` | Legacy page of h-board's design (`@omaboard/ui`) | Legacy: the extension still imports it until ui-omarchy covers its features, then #19 deletes it. No new feature goes into it. |
 | `packages/host-extension` | The Manifest V3 extension (`@omaboard/host-extension`) | `npm run build` writes the unpacked extension into its `dist/` and the same files as `omaboard-<version_name>.zip` next to it (`src/pack.ts`, Node only, never bundled). The version is `version_name` in `public/manifest.json` and the package's `version`; the manifest's `version` is its numeric form (`0.1.0-beta.1` is `0.1.0.1`), and `INSTALL.md` names it too. A test holds the four together. |
-| `packages/host-native` | The native messaging host (`@omaboard/host-native`): a dependency-free bash script that reports the active Omarchy theme's colours and font, and its installer | Needs bash and coreutils only. Vitest runs it through its native-messaging framing with a fake `HOME`. |
+| `packages/host-native` | The native messaging host (`@omaboard/host-native`): a dependency-free bash script that reports the active Omarchy theme's colours and font, and the installer (`install.sh`, `uninstall.sh` and their shared `lib.sh`, all in `bin/`) | Needs bash and coreutils only. Vitest runs the host through its native-messaging framing and the installer through the scripts, both with a fake `HOME` and a fake `PATH`. |
 | `e2e/` | Playwright tests (headless Chromium) against the built extension | `start.spec.ts`, `search.spec.ts` and `edit.spec.ts` write screenshots of the page to `test-results/screens/`. |
 | `docs/design/omaboard.figcraft` | The design: the FigCraft file (a zip archive with `document.json`) | The Designer's. Developers and reviewers read and render it and never change it; a new drawing replaces the file whole, made with `scripts/clean-drawing.mjs` from the working drawing (kept outside the repository; run by hand, never in CI). |
 | `ideas/` | Architecture, requirements, ideas, research (in Hungarian) | The owner's. |
@@ -53,7 +53,8 @@ just ci                             # the gate, exactly what CI runs
 just test                           # unit tests (Vitest)
 just e2e                            # build, then the Playwright smoke test
 just dev                            # the page with hot reload
-just native-install <extension-id>  # install the native theme host for this user
+just install [folder]               # install the extension and the theme host the Omarchy way (builds first if needed)
+just uninstall                      # take away exactly what install added
 ```
 
 `just ci` is these npm scripts in this order: `npm run assets`, `lint`, `typecheck`, `test:coverage`, `build`,
@@ -131,8 +132,16 @@ Native host:
 
 - `host-native` writes only under the user's home, and its installer too. The one read outside the home is the
   themes Omarchy itself ships, read only.
-- The extension asks it through the optional `nativeMessaging` permission, switched on from settings, never
-  requested at install.
+- The extension holds `nativeMessaging` as a required permission. Its fixed id comes from the `key` in
+  `packages/host-extension/public/manifest.json` (the public key only; the private key was thrown away, as
+  unpacked loading does not need it); `OMABOARD_EXTENSION_ID` in `bin/lib.sh` is that id, and a test derives it from
+  the key. Never change the key without changing the id there.
+- The installer follows Omarchy's own pattern: the extension goes into a fixed folder under
+  `~/.local/share/omaboard/`, onto the `--load-extension=` line of the flags file of each browser that looks
+  installed (its binary on the PATH or its profile folder there), with `sed` as Omarchy's migrations do; a hook in
+  `~/.config/omarchy/hooks/post-update.d/` puts it back after an update. `uninstall.sh` takes away exactly what was
+  added and, with the `created` list `install.sh` keeps, the folders and files it made. A new browser is one entry in
+  each array of `lib.sh` and a row in `BROWSERS` in `test/installer.ts`.
 
 Secrets:
 
