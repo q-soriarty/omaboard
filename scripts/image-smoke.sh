@@ -5,7 +5,7 @@ set -euo pipefail
 
 engine="${1:?engine}"
 image="${2:?image}"
-name="h-board-smoke-$$"
+name="omaboard-smoke-$$"
 
 "$engine" run --detach --rm --name "$name" "$image" >/dev/null
 trap '"$engine" stop "$name" >/dev/null 2>&1 || true' EXIT

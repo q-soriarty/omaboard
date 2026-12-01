@@ -16,12 +16,12 @@ let dist: string;
 let profile: string;
 
 test.beforeAll(async () => {
-  dist = mkdtempSync(join(tmpdir(), 'h-board-dist-'));
+  dist = mkdtempSync(join(tmpdir(), 'omaboard-dist-'));
   cpSync(built, dist, { recursive: true });
   const manifest = JSON.parse(readFileSync(join(dist, 'manifest.json'), 'utf8')) as { permissions: string[] };
   manifest.permissions.push('favicon');
   writeFileSync(join(dist, 'manifest.json'), JSON.stringify(manifest));
-  profile = mkdtempSync(join(tmpdir(), 'h-board-'));
+  profile = mkdtempSync(join(tmpdir(), 'omaboard-'));
   context = await chromium.launchPersistentContext(profile, {
     channel: 'chromium',
     headless: true,

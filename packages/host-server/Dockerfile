@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
-# H-Board's self-hosted server. Build from the repository root:
-#   docker build --file packages/host-server/Dockerfile --tag h-board-server .
+# omaboard's self-hosted server. Build from the repository root:
+#   docker build --file packages/host-server/Dockerfile --tag omaboard-server .
 
 FROM node:24-slim AS build
 WORKDIR /app
@@ -15,7 +15,7 @@ RUN npm ci --ignore-scripts
 COPY tsconfig.base.json vite.shared.ts ./
 COPY packages/core packages/core
 COPY packages/host-server packages/host-server
-RUN npm run build --workspace @h-board/host-server
+RUN npm run build --workspace @omaboard/host-server
 
 # The packages the built server imports at run time, without the development tools.
 FROM node:24-slim AS deps
@@ -26,12 +26,12 @@ COPY packages/store/package.json packages/store/
 COPY packages/ui/package.json packages/ui/
 COPY packages/host-extension/package.json packages/host-extension/
 COPY packages/host-server/package.json packages/host-server/
-RUN npm ci --ignore-scripts --omit=dev --workspace @h-board/host-server
+RUN npm ci --ignore-scripts --omit=dev --workspace @omaboard/host-server
 
 FROM node:24-slim
 ENV NODE_ENV=production \
     PORT=8787 \
-    HBOARD_DATA_DIR=/data
+    OMABOARD_DATA_DIR=/data
 WORKDIR /app
 COPY --from=deps /app/node_modules node_modules
 COPY --from=build /app/packages/host-server/package.json packages/host-server/package.json
