@@ -44,7 +44,7 @@ export const KEYMAP: readonly KeyBinding[] = [
   { id: 'codes', keys: 'f', does: 'jump code' },
   { id: 'undo', keys: 'z', does: 'undo' },
   { id: 'density', keys: '[ ]', does: 'density' },
-  // the status bar's sign opens the panel too, so the hints leave it out, as the mock does
+  // the status bar's sign opens the panel too, so the hints leave it out
   { id: 'restore', keys: 'v', does: 'restore', quiet: true },
 ];
 

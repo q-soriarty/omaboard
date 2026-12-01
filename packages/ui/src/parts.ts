@@ -159,7 +159,7 @@ function ruler(doc: Document, groups: readonly Group[], active: number, w: numbe
 // ------------------------------------------------------------------ cards
 
 /**
- * The size a card is drawn in, from its height: build.py's card(). Its roomy size (150 to 175 px tall) does not
+ * The size a card is drawn in, from its height, as the drawing draws it. Its roomy size (150 to 175 px tall) does not
  * occur, as a spacious card is 148 px tall, or 192 px on a tall screen.
  */
 export function cardSize(L: PageLayout): 'dense' | 'normal' | 'compact' | 'large' {

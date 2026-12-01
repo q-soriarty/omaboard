@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-// The search line of the start page, as the mock's search behaves. The page opens what the user chooses in a new
+// The search line of the start page. The page opens what the user chooses in a new
 // tab; here `window.open` only writes the address down, so no test leaves the computer.
 
 const DRAWN_AT = new Date(2026, 10, 23, 14, 32, 7);

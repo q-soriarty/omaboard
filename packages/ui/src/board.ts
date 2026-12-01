@@ -860,7 +860,7 @@ export class Board {
   private jump(index: number): void {
     const group = this.library.groups[index];
     if (!group) return;
-    // as in the mock, another group ends edit mode
+    // another group ends edit mode
     if (index !== this.active) this.editing = false;
     // the codes stay for the next group, with nothing typed
     if (this.codes !== null) this.codes = '';
@@ -1353,7 +1353,7 @@ export class Board {
     system.type = 'button';
     system.dataset['part'] = 'theme-system';
     system.disabled = theme === 'system';
-    // the keys drawn as keys, as the mock's kbd: a bare `[ ]` reads like a checkbox
+    // the keys drawn as keys: a bare `[ ]` reads like a checkbox
     const hint = make(doc, 'div', 'hint');
     hint.dataset['part'] = 'density-keys';
     keysOf('density')
