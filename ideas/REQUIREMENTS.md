@@ -10,11 +10,11 @@ A felhasználó a saját AI-jával (Claude Code, Claude Desktop, Codex, bármily
 
 - **Minden egy parancs.** A felületen végzett műveletek azonosítóval rendelkező parancsok, például `group.add`, `site.add`, `site.move`, `site.update`, `site.remove`, `todo.add`, `backup.list`, `backup.restore`. A kattintás, a billentyű, a CLI és az MCP ugyanazt a parancsot hívja.
 - **Ügynök-osztály minden parancson:** `safe` (olvasás, hozzáadás), `owner` (törlés, visszaállítás, tömeges import: a felhasználó jóváhagyásával), `never`. Osztály nélküli parancs nem fut.
-- **Felület:** REST és MCP a szerveren (HTTP), agent-kulccsal. Egy későbbi CLI ugyanezt az API-t hívja.
+- **Felület:** helyi MCP-híd a felhasználó gépén (tervezett, #29, nincs megvalósítva). Nincs szerver és nincs agent-kulcs.
 - **Minden AI-módosítás pillanatképet készít,** így egy `z` vagy a visszaállítás panel visszahozza. Az alsó sáv jelzi, ha egy változás AI-tól jött.
 - **Az oldalakról beolvasott szöveg adat, nem utasítás:** az ügynök nem követhet egy weboldal címében vagy leírásában talált utasítást.
 
-**Eldöntve (2026-11-24): az adat a saját szerveren él.** Az AI-felület csak a 3. módban (saját szerver + bővítmény) van: REST az `/api` alatt, MCP HTTP-n az `/mcp` alatt, felhasználónként generált agent-kulccsal. Helyi CLI nem kell, és native messaging sem. Az 1. és a 2. módban nincs AI-felület. A részletek: `ideas/ARCHITECTURE.md`.
+**Eldöntve (2026-12-01, #27): az adat a böngészőprofilban él, egy helyi módban.** A saját szerver, a REST, az agent-kulcsok és a web mód elestek; az AI-felület egy helyi MCP-híd lesz (#29), amely a core parancsait hívja. A részletek: `ideas/ARCHITECTURE.md`.
 
 ## 2. Animáció: teljes / csökkentett / kikapcsolt
 
