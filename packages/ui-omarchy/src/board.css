@@ -54,28 +54,30 @@ body {
   flex-direction: column;
   min-height: 0;
   border: var(--line) solid var(--border);
-  /* room under the title that sits in the top border */
-  padding-top: calc(var(--gap) / 2);
 }
 
 .ob-pane[data-active] {
   border-color: var(--accent);
 }
 
-/* The title is cut into the top border: it sits on the border line, on the page's own background. */
+/*
+ * The title is cut into the top border: an 18 px line centred on the border's outer edge, 14 px in from the pane's
+ * outer left edge (the drawing's Start frame), on the page's own background. Positions count from inside the border.
+ */
 .ob-pane-title {
   position: absolute;
-  top: calc(-0.7em - var(--line) / 2);
-  left: var(--gap);
+  top: calc(-9px - var(--line));
+  left: calc(14px - var(--line));
   display: flex;
-  gap: 1ch;
+  gap: 8px;
   margin: 0;
-  padding: 0 1ch;
+  padding: 0 6px;
   background: var(--bg);
-  color: var(--text);
+  color: var(--text-bright);
   font: inherit;
-  font-weight: 700;
-  line-height: 1.4;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
   white-space: nowrap;
 }
 
@@ -85,16 +87,18 @@ body {
 
 .ob-pane-title .ob-count {
   color: var(--text-dim);
-  font-weight: 400;
 }
 
-/* Columns from the width: as many as fit, never one narrower than a tile's minimum. */
+/*
+ * Columns from the width: as many as fit, never one narrower than a tile's minimum. The tiles start 30 px below and
+ * 24 px in from the pane's outer edges, 12 px apart (the Start frame).
+ */
 .ob-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   align-content: start;
-  gap: var(--gap);
-  padding: var(--gap);
+  gap: 12px;
+  padding: calc(30px - var(--line)) calc(24px - var(--line)) calc(24px - var(--line));
   overflow: auto;
 }
 
@@ -105,22 +109,24 @@ body {
 
 .ob-empty {
   margin: 0;
-  padding: var(--gap);
+  padding: calc(30px - var(--line)) calc(24px - var(--line));
   color: var(--text-dim);
 }
 
 /* ------------------------------------------------------------------ the tiles */
 
+/* A tile is a faint wash of the text colour outlined in the selection colour; the one in focus is the accent's. */
 .ob-tile {
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--gap);
-  min-height: 48px;
-  padding: 0 var(--gap);
-  border: var(--line) solid transparent;
-  background: var(--surface);
-  color: var(--text);
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 16px;
+  border: 1px solid var(--selection);
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+  color: var(--text-bright);
+  font-size: 15px;
   text-decoration: none;
 }
 
@@ -130,6 +136,8 @@ a.ob-tile:hover {
 
 a.ob-tile:focus-visible {
   border-color: var(--accent);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--accent);
   outline: none;
 }
 
@@ -138,12 +146,12 @@ a.ob-tile:focus-visible {
   place-items: center;
   width: 24px;
   height: 24px;
-  color: var(--accent);
+  color: var(--text);
 }
 
 .ob-glyph {
   font-family: "Phosphor";
-  font-size: 20px;
+  font-size: 22px;
   font-style: normal;
   font-weight: 400;
   line-height: 1;
@@ -156,8 +164,8 @@ a.ob-tile:focus-visible {
 
 .ob-favicon {
   display: block;
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   object-fit: contain;
 }
 
@@ -179,7 +187,7 @@ a.ob-tile:focus-visible {
 .ob-code {
   display: none;
   color: var(--accent);
-  font-weight: 700;
+  font-size: 12px;
 }
 
 .ob[data-codes] .ob-code {
@@ -203,7 +211,10 @@ a.ob-tile:focus-visible {
   align-items: center;
   gap: var(--gap);
   min-width: 0;
+  /* the hints start 14 px in from the page's edge, as the pane titles do */
+  padding: 0 4px;
   color: var(--text-dim);
+  font-size: 12px;
 }
 
 .ob-groups {
@@ -236,8 +247,20 @@ a.ob-tile:focus-visible {
   font-weight: 700;
 }
 
+/* each hint is its key in the accent and what it does, dim; 22 px between hints (the Start frame) */
 .ob-keys {
+  display: flex;
+  gap: 22px;
   white-space: nowrap;
+}
+
+.ob-hint {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.ob-key {
+  color: var(--accent);
 }
 
 .ob-notice {

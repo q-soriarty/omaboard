@@ -28,7 +28,8 @@ async function open(page: Page): Promise<string[]> {
 const opened = (page: Page): Promise<string[]> => page.evaluate('window.__opened') as Promise<string[]>;
 const codes = (page: Page) => page.locator('[data-part="grid"] .ob-tile .ob-code');
 const tile = (page: Page, index: number) => page.locator(`[data-part="grid"] .ob-tile[data-index="${index}"]`);
-const keys = (page: Page) => page.locator('[data-part="keys"]');
+/** The keys the status line names, in order. */
+const keys = (page: Page) => page.locator('[data-part="keys"] .ob-key');
 
 /** Goes to the first group with 3 to 25 tiles: one-letter codes, and m, the last letter, left over. */
 async function smallGroup(page: Page): Promise<void> {
@@ -48,13 +49,13 @@ test('f and a letter open a tile of the group in view', async ({ page }) => {
   await page.keyboard.press('f');
   await expect(codes(page).first()).toHaveText('a');
   await expect(codes(page).first()).toBeVisible();
-  await expect(keys(page)).toHaveText('letter open · shift behind · esc cancel');
+  await expect(keys(page)).toHaveText(['letter', 'shift', 'esc']);
   await page.evaluate('document.fonts.ready');
   await page.screenshot({ path: 'test-results/screens/omarchy-jump-codes.png' });
   await page.keyboard.press('s');
   expect(await opened(page)).toEqual([`front ${await tile(page, 1).getAttribute('href')}`]);
   await expect(codes(page).first()).toBeHidden();
-  await expect(keys(page)).toContainText('f jump');
+  await expect(keys(page)).toHaveText([/^1-[2-9]$/, 'f']);
   expect(away).toEqual([]);
 });
 
@@ -70,7 +71,7 @@ test('f and two letters open a tile of a group with more tiles than letters', as
   await page.keyboard.press('f');
   await expect(codes(page).first()).toHaveText('aa');
   await page.keyboard.press('s');
-  await expect(keys(page)).toContainText('s…');
+  await expect(keys(page).first()).toHaveText('s…');
   await expect(page.locator('[data-part="grid"] .ob-tile.off')).toHaveCount(26);
   await page.keyboard.press('d');
   expect(await opened(page)).toEqual([`front ${await tile(page, 28).getAttribute('href')}`]);

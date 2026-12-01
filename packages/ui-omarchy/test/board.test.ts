@@ -6,12 +6,12 @@ import type { ApplyOptions } from '@omaboard/store';
 import { describe, expect, it } from 'vitest';
 import { mountBoard } from '../src/index';
 import { library, site } from './library';
-import { click, fakeScheme, flush, mount, names, part, press, title } from './mount';
+import { click, fakeScheme, flush, hints, mount, names, part, press, title } from './mount';
 
 describe('the grid pane', () => {
   it('shows the active group as a pane of tiles, its title in the border', async () => {
     const { main } = await mount(library());
-    expect(title(main)).toBe('2 Work 30');
+    expect(title(main)).toBe('2 Work 30 sites');
     expect(part(main, 'pane').hasAttribute('data-active')).toBe(true);
     const tiles = part(main, 'grid').querySelectorAll<HTMLAnchorElement>('a.ob-tile');
     expect(tiles).toHaveLength(30);
@@ -26,14 +26,14 @@ describe('the grid pane', () => {
     const groups = [...part(main, 'groups').querySelectorAll('button')];
     expect(groups.map((button) => button.textContent)).toEqual(['1Start', '2Work', '3Empty']);
     expect(groups.map((button) => button.getAttribute('aria-current'))).toEqual([null, 'true', null]);
-    expect(part(main, 'keys').textContent).toBe('1–3 group · f jump');
+    expect(hints(main)).toBe('1-3 group · f jump');
   });
 
   it('opens on the first group when the library names none, or one it does not have', async () => {
     const none = await mount({ ...library(), settings: { ...library().settings, activeGroup: null } });
-    expect(title(none.main)).toBe('1 Start 3');
+    expect(title(none.main)).toBe('1 Start 3 sites');
     const gone = await mount({ ...library(), settings: { ...library().settings, activeGroup: 'g9' } });
-    expect(title(gone.main)).toBe('1 Start 3');
+    expect(title(gone.main)).toBe('1 Start 3 sites');
   });
 
   it('shows a site that is no web address as a plain tile, never as a link', async () => {
@@ -56,7 +56,7 @@ describe('the grid pane', () => {
     const bare = await mount(emptyLibrary());
     expect(title(bare.main)).toBe('no groups');
     expect(part(bare.main, 'empty').textContent).toBe('No groups yet.');
-    expect(part(bare.main, 'keys').textContent).toBe('');
+    expect(hints(bare.main)).toBe('');
   });
 
   it('shows names and addresses as text, never as markup', async () => {
@@ -70,7 +70,7 @@ describe('the grid pane', () => {
     const { main } = await mount(marked);
     expect(main.querySelector('b, img[src="x"]')).toBeNull();
     expect(names(main)).toEqual(['<img src=x onerror=alert(1)>']);
-    expect(title(main)).toBe('2 <b>Work</b> 1');
+    expect(title(main)).toBe('2 <b>Work</b> 1 site');
   });
 });
 
@@ -105,11 +105,11 @@ describe('the number keys', () => {
     const event = press('1');
     expect(event.defaultPrevented).toBe(true);
     // the pane follows the key at once, before the store answers
-    expect(title(main)).toBe('1 Start 3');
+    expect(title(main)).toBe('1 Start 3 sites');
     await flush();
     expect(calls).toEqual([['settings.set', { activeGroup: 'g1' }]]);
     expect((await store.load()).library.settings.activeGroup).toBe('g1');
-    expect(title(main)).toBe('1 Start 3');
+    expect(title(main)).toBe('1 Start 3 sites');
     expect(names(main)).toEqual(['Mail', 'News', 'Note']);
   });
 
@@ -124,7 +124,7 @@ describe('the number keys', () => {
     expect(press('1', {}, input).defaultPrevented).toBe(false);
     expect(press('x').defaultPrevented).toBe(false);
     await flush();
-    expect(title(main)).toBe('2 Work 30');
+    expect(title(main)).toBe('2 Work 30 sites');
     expect((await store.load()).history.snapshots).toHaveLength(before);
   });
 
@@ -132,7 +132,7 @@ describe('the number keys', () => {
     const { main, store } = await mount(library());
     click(part(main, 'groups').querySelectorAll('button')[0]);
     await flush();
-    expect(title(main)).toBe('1 Start 3');
+    expect(title(main)).toBe('1 Start 3 sites');
     expect((await store.load()).library.settings.activeGroup).toBe('g1');
   });
 
@@ -152,9 +152,9 @@ describe('the number keys', () => {
     console.error = (...args: unknown[]) => errors.push(args);
     try {
       press('1');
-      expect(title(main)).toBe('1 Start 3');
+      expect(title(main)).toBe('1 Start 3 sites');
       await flush();
-      expect(title(main)).toBe('2 Work 30');
+      expect(title(main)).toBe('2 Work 30 sites');
       expect(errors).toHaveLength(1);
     } finally {
       console.error = original;
@@ -165,7 +165,7 @@ describe('the number keys', () => {
     const { main, store } = await mount(library());
     await store.apply('settings.set', { activeGroup: 'g3' });
     await flush();
-    expect(title(main)).toBe('3 Empty 0');
+    expect(title(main)).toBe('3 Empty 0 sites');
   });
 
   it('tell the host the group in view, once per change', async () => {
@@ -177,7 +177,7 @@ describe('the number keys', () => {
     press('3');
     await flush();
     expect(told).toEqual(['g2', 'g1', 'g3']);
-    expect(title(main)).toBe('3 Empty 0');
+    expect(title(main)).toBe('3 Empty 0 sites');
   });
 });
 
@@ -202,11 +202,11 @@ describe('the jump codes', () => {
     expect(shown(main)).toBe(true);
     const codes = [...part(main, 'grid').querySelectorAll('.ob-code')].map((node) => node.textContent);
     expect(codes).toEqual(['a', 's', 'd']);
-    expect(part(main, 'keys').textContent).toBe('letter open · shift behind · esc cancel');
+    expect(hints(main)).toBe('letter open · shift behind · esc cancel');
     press('s');
     expect(opened).toEqual(['front https://news.example.org/']);
     expect(shown(main)).toBe(false);
-    expect(part(main, 'keys').textContent).toBe('1–3 group · f jump');
+    expect(hints(main)).toBe('1-3 group · f jump');
   });
 
   it('take two letters in a group with more tiles than letters, and dim the tiles the first leaves out', async () => {
@@ -215,7 +215,7 @@ describe('the jump codes', () => {
     expect(part(main, 'grid').querySelector('[data-index="0"] .ob-code')?.textContent).toBe('aa');
     press('s');
     expect(part(main, 'grid').querySelectorAll('.ob-tile.off')).toHaveLength(26);
-    expect(part(main, 'keys').textContent).toBe('s… · shift behind · esc cancel');
+    expect(hints(main)).toBe('s… open · shift behind · esc cancel');
     press('d');
     expect(opened).toEqual(['front https://site29.example.com/']);
     expect(part(main, 'grid').querySelectorAll('.ob-tile.off')).toHaveLength(0);
@@ -226,7 +226,7 @@ describe('the jump codes', () => {
     press('f');
     press('1');
     expect(shown(main)).toBe(true);
-    expect(title(main)).toBe('1 Start 3');
+    expect(title(main)).toBe('1 Start 3 sites');
     press('a');
     expect(opened).toEqual(['front https://mail.example.com/']);
   });

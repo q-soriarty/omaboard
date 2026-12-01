@@ -46,12 +46,12 @@ test('draws the active group as a grid pane at 1920 x 1080, the size of the Star
   await expect(pane).toHaveAttribute('data-active', '');
   await expect(page.locator('[data-part="pane-title"]')).toBeVisible();
   expect(await page.locator('[data-part="page"]').boundingBox()).toEqual({ x: 0, y: 0, width: 1920, height: 1080 });
-  // square corners, 2 px borders in the accent of the active pane, 10 px gaps
+  // square corners, 2 px borders in the accent of the active pane, tiles 12 px apart (the Start frame)
   const style = await page.evaluate(PANE_STYLE);
-  expect(style).toEqual({ width: '2px', radius: '0px', colour: 'rgb(122, 162, 247)', gap: '10px', font: '"JetBrains Mono", ui-monospace, monospace' });
-  // the title sits on the top border, cut into it
+  expect(style).toEqual({ width: '2px', radius: '0px', colour: 'rgb(122, 162, 247)', gap: '12px', font: '"JetBrains Mono", ui-monospace, monospace' });
+  // the title is cut into the top border: an 18 px line centred on its outer edge, 14 px in (the Start frame)
   const [paneBox, titleBox] = await Promise.all([pane.boundingBox(), page.locator('[data-part="pane-title"]').boundingBox()]);
-  expect(titleBox && paneBox && titleBox.y < paneBox.y && titleBox.y + titleBox.height > paneBox.y).toBe(true);
+  expect(paneBox && titleBox && [titleBox.x - paneBox.x, titleBox.y - paneBox.y, titleBox.height]).toEqual([14, -9, 18]);
 });
 
 test('takes the number of columns from the width, with no horizontal scroll', async ({ page }) => {

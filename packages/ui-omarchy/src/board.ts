@@ -103,7 +103,8 @@ export class Board {
     this.groups.setAttribute('aria-label', 'Groups');
     this.keys = make(doc, 'span', 'ob-keys');
     this.keys.dataset['part'] = 'keys';
-    status.append(this.groups, this.keys);
+    // as the drawing has it: the key hints on the left, the rest of the status on the right
+    status.append(this.keys, this.groups);
     if (state.notice) {
       // the store had to recover the library on this load: say what happened, as text
       const notice = make(doc, 'p', 'ob-notice', state.notice);
@@ -224,7 +225,7 @@ export class Board {
       this.title.replaceChildren(
         make(doc, 'span', 'ob-num', String(index + 1)),
         make(doc, 'span', 'ob-title-name', group.name),
-        make(doc, 'span', 'ob-count', String(group.sites.length)),
+        make(doc, 'span', 'ob-count', `${group.sites.length} ${group.sites.length === 1 ? 'site' : 'sites'}`),
       );
     } else this.title.replaceChildren(make(doc, 'span', 'ob-title-name', 'no groups'));
     const sites = group?.sites ?? [];
@@ -268,12 +269,25 @@ export class Board {
       node.classList.toggle('off', typed !== null && !(node.dataset['code'] ?? '').startsWith(typed));
     }
     const count = this.library.groups.length;
-    const hints =
+    const hints: (readonly [key: string, does: string])[] =
       typed === null
         ? count > 0
-          ? [`${count > 1 ? `1–${Math.min(9, count)}` : '1'} group`, 'f jump']
+          ? [
+              [count > 1 ? `1-${Math.min(9, count)}` : '1', 'group'],
+              ['f', 'jump'],
+            ]
           : []
-        : [typed ? `${typed}…` : 'letter open', 'shift behind', 'esc cancel'];
-    this.keys.textContent = hints.join(' · ');
+        : [
+            [typed ? `${typed}…` : 'letter', 'open'],
+            ['shift', 'behind'],
+            ['esc', 'cancel'],
+          ];
+    this.keys.replaceChildren(
+      ...hints.map(([key, does]) => {
+        const hint = make(this.doc, 'span', 'ob-hint');
+        hint.append(make(this.doc, 'span', 'ob-key', key), make(this.doc, 'span', 'ob-does', does));
+        return hint;
+      }),
+    );
   }
 }
