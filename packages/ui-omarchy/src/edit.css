@@ -15,23 +15,12 @@
   color: var(--yellow);
 }
 
-/* "esc done" in the top right of the border, as the title is in the top left */
+/* "esc done" in the top right of the border, in front of the view switch */
 .ob-pane-right {
-  position: absolute;
-  top: calc(-9px - var(--line));
-  right: calc(14px - var(--line));
   display: flex;
   gap: 8px;
-  padding: 0 6px;
-  background: var(--bg);
+  margin-right: 12px;
   color: var(--text-dim);
-  font-size: 13px;
-  line-height: 18px;
-  white-space: nowrap;
-}
-
-.ob-pane-right[hidden] {
-  display: none;
 }
 
 .ob[data-edit] .ob-key {
@@ -47,17 +36,17 @@
   border-color: var(--border);
 }
 
-.ob-tile[data-cursor] {
+.ob[data-edit] .ob-tile[data-cursor] {
   border-color: var(--yellow);
   background: color-mix(in srgb, var(--text) 12%, transparent);
   box-shadow: inset 0 0 0 1px var(--yellow);
 }
 
-.ob-tile[data-cursor] .ob-name {
+.ob[data-edit] .ob-tile[data-cursor] .ob-name {
   color: var(--accent);
 }
 
-.ob-tile[data-confirm] {
+.ob[data-edit] .ob-tile[data-confirm] {
   border-color: var(--red);
   box-shadow: inset 0 0 0 1px var(--red);
 }
@@ -69,7 +58,7 @@
   font-size: 12px;
 }
 
-.ob-tile[data-confirm] .ob-tile-note {
+.ob[data-edit] .ob-tile[data-confirm] .ob-tile-note {
   color: var(--red);
 }
 
@@ -371,4 +360,18 @@ textarea.ob-input {
 .ob-button:focus-visible {
   outline: 2px solid var(--text-bright);
   outline-offset: -4px;
+}
+
+/* the new site tile takes the height of the tiles of the view, so it does not stretch their last row */
+.ob-grid[data-layout="compact"] .ob-add {
+  min-height: 52px;
+  padding: 0 12px 0 14px;
+  font-size: 14px;
+}
+
+.ob-grid[data-layout="list"] .ob-add {
+  min-height: 29px;
+  padding: 0 14px;
+  border: 0;
+  font-size: 13px;
 }

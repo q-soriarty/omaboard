@@ -19,6 +19,8 @@ export interface EditHost {
   readonly page: HTMLElement;
   readonly pane: HTMLElement;
   readonly grid: HTMLElement;
+  /** The names in the pane's top right (the view switch); "esc done" goes in front of them in edit mode. */
+  readonly views: HTMLElement;
   readonly store: Store;
   readonly favicons: FaviconSource | undefined;
   readonly library: () => Library;
@@ -67,13 +69,12 @@ export class SiteEditor {
     const doc = host.doc;
     this.done = make(doc, 'span', 'ob-pane-right');
     this.done.dataset['part'] = 'edit-done';
-    this.done.hidden = true;
     this.done.append(make(doc, 'span', 'ob-key', 'esc'), make(doc, 'span', '', 'done'));
     this.problem = make(doc, 'p', 'ob-edit-problem');
     this.problem.dataset['part'] = 'edit-problem';
     this.problem.setAttribute('role', 'alert');
     this.problem.hidden = true;
-    host.pane.append(this.done, this.problem);
+    host.pane.append(this.problem);
     const onClick = (event: MouseEvent): void => this.onClick(event);
     host.grid.addEventListener('click', onClick);
     this.stops.push(() => host.grid.removeEventListener('click', onClick));
@@ -315,12 +316,13 @@ export class SiteEditor {
 
   /** Draws edit mode on what the board just drew: the pane, the tiles, the new site tile. Called after every drawing. */
   draw(): void {
-    const { page, pane, grid } = this.host;
+    const { page, pane, grid, views } = this.host;
     const sites = this.sites();
     if (this.on && sites.length > 0) this.setCursor(this.cursorIndex());
     page.toggleAttribute('data-edit', this.on);
     pane.toggleAttribute('data-edit', this.on);
-    this.done.hidden = !this.on;
+    if (this.on) views.prepend(this.done);
+    else this.done.remove();
     const count = pane.querySelector('.ob-count');
     if (this.on && count) count.textContent = `${count.textContent ?? ''} · edit mode`;
 
@@ -342,8 +344,9 @@ export class SiteEditor {
       if (grab) {
         const held = tiles.find((tile) => tile.dataset['grab'] !== undefined);
         const others = tiles.filter((tile) => tile !== held);
-        if (held) others.splice(grab.to, 0, held);
-        grid.replaceChildren(...others);
+        const before = others[grab.to];
+        if (held && before) before.before(held);
+        else if (held) others.at(-1)?.after(held);
       }
     }
     if (sites.length > 0) grid.append(this.addTile());

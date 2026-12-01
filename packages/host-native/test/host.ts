@@ -7,7 +7,6 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 
 export const HOST = join(here, '..', 'bin', 'omaboard-theme-host');
-export const INSTALL = join(here, '..', 'bin', 'install.sh');
 
 /** The tools the host may use, and nothing else: a test that needs more fails, as it would on a bare machine. */
 const TOOLS = ['dd', 'od', 'timeout', 'head', 'readlink'];

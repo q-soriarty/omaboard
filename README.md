@@ -25,21 +25,23 @@ The plan is in [`ideas/ARCHITECTURE.md`](ideas/ARCHITECTURE.md) (in Hungarian).
 
 ## Install
 
-Load the beta unpacked in Chrome, Brave, Edge or Helium: see [`INSTALL.md`](INSTALL.md).
-
-### The native host (Omarchy only)
-
-The extension will follow the active Omarchy theme through a small native messaging host (the extension side is
-planned, [#17](https://github.com/q-soriarty/omaboard/issues/17)). The host itself installs today. Load the extension
-first, copy its id from the extensions page, then run:
+On Omarchy, from a clone of this repository:
 
 ```bash
-just native-install <extension-id>
+just install        # or: bash packages/host-native/bin/install.sh
+just uninstall      # takes away exactly what install added
 ```
 
-It writes the host under `~/.local/share/omaboard/` and its manifest for Chromium, Chrome and Brave under `~/.config/`;
-nothing outside your home is touched. The extension will ask for the `nativeMessaging` permission only when you
-switch the theme on in its settings.
+It copies the built extension to `~/.local/share/omaboard/extension`, adds it to the `--load-extension=` line of the
+flags file of each installed browser (Chromium, Helium, Brave, Brave Origin) in the way Omarchy's own migrations do,
+installs the native theme host and its manifest with the extension's fixed id for each of them, and adds a
+post-update hook that keeps the line after an Omarchy update. Restart the browser and the new tab is omaboard. It
+writes only under your home folder. The theme host answers the page's colour and font request; the page side is
+planned, [#17](https://github.com/q-soriarty/omaboard/issues/17). The `nativeMessaging` permission is part of the
+extension from the start.
+
+Other Chromium browsers (Chrome 137 and newer ignore `--load-extension`) load the beta unpacked by hand: see
+[`INSTALL.md`](INSTALL.md), which also lists everything the installer writes.
 
 ## Develop
 

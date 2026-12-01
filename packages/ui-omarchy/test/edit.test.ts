@@ -10,7 +10,7 @@ import { click, flush, hints, mount, names, part, press, title } from './mount';
 // Editing sites, seen as a user does: keys and clicks on the page, then what the library holds and what undo takes
 // back. Every command goes through the store; the tests read the library from it.
 
-type Applier = { apply: (id: string, params?: unknown, options?: ApplyOptions) => Promise<unknown> };
+interface Applier { apply: (id: string, params?: unknown, options?: ApplyOptions) => Promise<unknown> }
 
 /** The commands the page runs through the store, with their options. */
 function watch(store: Applier): unknown[][] {
@@ -52,7 +52,7 @@ const submit = async (from: Element): Promise<void> => {
   await flush();
 };
 
-type Loads = { load(): Promise<{ library: Library; history: { snapshots: readonly unknown[] } }> };
+interface Loads { load(): Promise<{ library: Library; history: { snapshots: readonly unknown[] } }> }
 
 const sites = async (store: Loads, group: string): Promise<string[]> =>
   ((await store.load()).library.groups.find((entry) => entry.id === group)?.sites ?? []).map((site) => site.name);
@@ -75,7 +75,6 @@ describe('edit mode', () => {
     expect(part(main, 'page').hasAttribute('data-edit')).toBe(true);
     expect(part(main, 'pane').hasAttribute('data-edit')).toBe(true);
     expect(title(main)).toBe('1 Start 3 sites · edit mode');
-    expect(part(main, 'edit-done').hidden).toBe(false);
     expect(part(main, 'edit-done').textContent).toBe('escdone');
     expect(hints(main)).toBe('↵ grab · ←↑↓→ move · m to group · r edit site · x delete · esc done');
     expect(cursor(main)).toBe('Mail');
@@ -87,7 +86,7 @@ describe('edit mode', () => {
     press('e');
     expect(part(main, 'page').hasAttribute('data-edit')).toBe(false);
     expect(title(main)).toBe('1 Start 3 sites');
-    expect(part(main, 'edit-done').hidden).toBe(true);
+    expect(main.querySelector('[data-part="edit-done"]')).toBeNull();
     expect(hints(main)).toBe('1-3 group · f jump · e edit · n new site');
     press('e');
     press('Escape');
@@ -607,6 +606,18 @@ describe('moving a site', () => {
     await store.undo();
     await flush();
     expect(names(main)).toEqual(['Mail', 'News', 'Note']);
+  });
+
+  it('keeps the list view\u2019s header and the new site tile where they are while a tile is in hand', async () => {
+    const lib = library();
+    const { main } = await mount({ ...lib, settings: { ...lib.settings, layout: 'list' } });
+    press('1');
+    press('e');
+    press('Enter');
+    press('ArrowRight');
+    const children = [...part(main, 'grid').children].map((node) => node.getAttribute('data-part') ?? node.querySelector('.ob-name')?.textContent);
+    expect(children).toEqual(['list-header', 'News', 'Mail', 'Note', 'add-site']);
+    expect(part(main, 'views').firstElementChild?.getAttribute('data-part')).toBe('edit-done');
   });
 
   it('stops at the ends of the group, and drops where it started without a command', async () => {
