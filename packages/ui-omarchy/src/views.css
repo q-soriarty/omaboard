@@ -41,6 +41,57 @@
   color: var(--accent);
 }
 
+/* ------------------------------------------------------------------ grid: the tile's address and description (Start frame) */
+
+/*
+ * The grid view's tile (the base is board.css) holds the icon and the name on one row, the address under the name in
+ * the dim role, and the description under both, 12 px on an 18 px line, two lines at most, cut with an ellipsis. With
+ * a two-line description the tile is 136 px high as in the drawing (1 + 12 + 15 + 6 + 15 + 27 + 36 + 23 + 1); without one it ends
+ * after the address. In a row the tiles are as high as the highest.
+ */
+.ob-grid[data-layout="grid"] .ob-tile {
+  grid-template-areas:
+    "icon name code"
+    ". address address"
+    "description description description";
+  grid-template-rows: 15px 15px auto;
+  align-items: start;
+  align-content: start;
+  gap: 6px 12px;
+  padding: 12px 15px 9px;
+}
+
+.ob-grid[data-layout="grid"] .ob-icon {
+  grid-area: icon;
+  margin-top: 3px;
+}
+
+.ob-grid[data-layout="grid"] .ob-name {
+  grid-area: name;
+  line-height: 15px;
+}
+
+.ob-grid[data-layout="grid"] .ob-code {
+  grid-area: code;
+  line-height: 15px;
+}
+
+.ob-grid[data-layout="grid"] .ob-address {
+  grid-area: address;
+  line-height: 15px;
+}
+
+.ob-grid[data-layout="grid"] .ob-description {
+  display: -webkit-box;
+  grid-area: description;
+  margin-top: 21px;
+  margin-bottom: 14px;
+  line-height: 18px;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 /* ------------------------------------------------------------------ compact: small tiles, 52 px high, 10 px apart */
 
 .ob-grid[data-layout="compact"] {

@@ -91,15 +91,35 @@ describe('the views', () => {
     expect(grid(main).querySelector('.ob-description')?.textContent).toBe(mark);
   });
 
-  it('draw the grid and the compact view without the list header, the address and the description', async () => {
-    for (const layout of ['grid', 'compact'] as const) {
-      const { main } = await mount(viewing(layout));
-      expect(main.querySelector('[data-part="list-header"]')).toBeNull();
-      expect(grid(main).querySelector('.ob-address, .ob-description')).toBeNull();
-      expect(rows(main).map((tile) => [...tile.children].map((cell) => cell.className))).toEqual(
-        Array(3).fill(['ob-icon', 'ob-name', 'ob-code']),
-      );
-    }
+  it('draw the compact view with the name only, and no list header', async () => {
+    const { main } = await mount(viewing('compact'));
+    expect(main.querySelector('[data-part="list-header"]')).toBeNull();
+    expect(grid(main).querySelector('.ob-address, .ob-description')).toBeNull();
+    expect(rows(main).map((tile) => [...tile.children].map((cell) => cell.className))).toEqual(
+      Array(3).fill(['ob-icon', 'ob-name', 'ob-code']),
+    );
+    // the description is still the tile's tooltip
+    expect(rows(main)[0]?.title).toBe('Mail description');
+  });
+
+  it('draw the grid tile with the address and the description under the name, and no list header', async () => {
+    const { main } = await mount(viewing('grid'));
+    expect(main.querySelector('[data-part="list-header"]')).toBeNull();
+    const [mail] = rows(main) as [HTMLElement];
+    expect([...mail.children].map((cell) => cell.className)).toEqual(['ob-icon', 'ob-name', 'ob-address', 'ob-description', 'ob-code']);
+    expect(mail.querySelector('.ob-address')?.textContent).toBe('mail.example.com');
+    expect(mail.querySelector('.ob-description')?.textContent).toBe('Mail description');
+  });
+
+  it('give a grid tile with no description no description line', async () => {
+    const lib = viewing('grid');
+    const [start] = lib.groups;
+    const sites = [{ ...site('a', 'A', 'https://a.example.com/'), description: '' }, site('b', 'B', 'https://b.example.com/')];
+    const { main } = await mount({ ...lib, groups: [{ ...(start as Library['groups'][0]), sites }] });
+    const [bare, described] = rows(main) as [HTMLElement, HTMLElement];
+    expect([...bare.children].map((cell) => cell.className)).toEqual(['ob-icon', 'ob-name', 'ob-address', 'ob-code']);
+    expect(bare.title).toBe('');
+    expect(described.querySelector('.ob-description')?.textContent).toBe('B description');
   });
 
   it('draw no header over a group without sites', async () => {
