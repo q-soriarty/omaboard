@@ -14,6 +14,7 @@ import { memoryPrefs } from './prefs';
 import type { PagePrefs } from './prefs';
 import { memoryHistory } from './search';
 import type { SearchHistory } from './search';
+import { Side } from './side';
 import { isWebAddress, siteIcon, tile } from './tiles';
 import { listDetails, listHeader, nextLayout, viewSwitch } from './views';
 
@@ -46,6 +47,8 @@ export interface BoardOptions {
   readonly openSettings?: boolean;
   /** Where this browser remembers the page-local preferences (prefs.ts). The page's memory when left out. */
   readonly prefs?: PagePrefs;
+  /** The time source of the clock pane, for tests. The system clock when left out. */
+  readonly now?: () => Date;
 }
 
 /**
@@ -77,6 +80,7 @@ export class Board {
   private readonly empty: HTMLElement;
   private readonly groups: HTMLElement;
   private readonly keys: HTMLElement;
+  private readonly side: Side;
 
   constructor(
     private readonly root: HTMLElement,
@@ -138,7 +142,8 @@ export class Board {
       openBehind: options.openBehind ?? this.open,
       history: options.searchHistory ?? memoryHistory(),
     });
-    this.page.append(this.pane, status, this.launcher.root);
+    this.side = new Side(doc, store, options.now ?? (() => new Date()));
+    this.page.append(this.pane, this.side.element, status, this.launcher.root);
     root.replaceChildren(this.page);
 
     this.scheme = options.colorScheme ?? win.matchMedia('(prefers-color-scheme: dark)');
@@ -162,6 +167,7 @@ export class Board {
     };
     this.views.addEventListener('click', onView);
     this.stops.push(() => this.views.removeEventListener('click', onView));
+    this.stops.push(() => this.side.stop());
 
     this.draw();
   }
@@ -228,6 +234,7 @@ export class Board {
     if (action.kind === 'group') this.choose(action.index);
     else if (action.kind === 'search') this.launcher.open();
     else if (action.kind === 'view') this.setLayout(nextLayout(this.library.settings.layout));
+    else if (action.kind === 'todos') this.side.focusTodos();
     else if (this.activeGroup()?.sites.length) this.setCodes('');
   }
 
@@ -302,6 +309,7 @@ export class Board {
       }),
     );
     this.drawCodes();
+    this.side.draw(this.library);
 
     if (group && group.id !== this.toldGroup) {
       this.toldGroup = group.id;
@@ -325,8 +333,12 @@ export class Board {
               ['/', 'search'],
               [count > 1 ? `1-${Math.min(9, count)}` : '1', 'group'],
               ['f', 'jump'],
+              ['t', 'to-do'],
             ]
-          : [['/', 'search']]
+          : [
+              ['/', 'search'],
+              ['t', 'to-do'],
+            ]
         : [
             [typed ? `${typed}…` : 'letter', 'open'],
             ['shift', 'behind'],

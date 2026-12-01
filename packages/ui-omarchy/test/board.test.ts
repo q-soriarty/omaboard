@@ -26,7 +26,7 @@ describe('the grid pane', () => {
     const groups = [...part(main, 'groups').querySelectorAll('button')];
     expect(groups.map((button) => button.textContent)).toEqual(['1Start', '2Work', '3Empty']);
     expect(groups.map((button) => button.getAttribute('aria-current'))).toEqual([null, 'true', null]);
-    expect(hints(main)).toBe('/ search · 1-3 group · f jump');
+    expect(hints(main)).toBe('/ search · 1-3 group · f jump · t to-do');
   });
 
   it('opens on the first group when the library names none, or one it does not have', async () => {
@@ -56,7 +56,7 @@ describe('the grid pane', () => {
     const bare = await mount(emptyLibrary());
     expect(title(bare.main)).toBe('no groups');
     expect(part(bare.main, 'empty').textContent).toBe('No groups yet.');
-    expect(hints(bare.main)).toBe('/ search');
+    expect(hints(bare.main)).toBe('/ search · t to-do');
   });
 
   it('shows names and addresses as text, never as markup', async () => {
@@ -217,7 +217,7 @@ describe('the jump codes', () => {
     press('s');
     expect(opened).toEqual(['front https://news.example.org/']);
     expect(shown(main)).toBe(false);
-    expect(hints(main)).toBe('/ search · 1-3 group · f jump');
+    expect(hints(main)).toBe('/ search · 1-3 group · f jump · t to-do');
   });
 
   it('take two letters in a group with more tiles than letters, and dim the tiles the first leaves out', async () => {

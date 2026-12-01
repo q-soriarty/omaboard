@@ -61,6 +61,12 @@ custom property on the root:
 | `f`, then the letters | opens the tile with that jump code (core's `jumpCode`); with Shift, in a tab behind this one |
 | `Escape` | puts the jump codes away |
 | `v` | the next view: grid, list, compact, grid; runs `settings.set` with the new `layout` (one snapshot, one undo) |
+| `t` | the focus to the to-do pane: its first to-do, or the new to-do line when there is none |
+
+With the focus in the to-do pane: `Up`, `Down`, `Home` and `End` move between the to-dos and the new to-do line;
+`Enter` or `Space` toggles a to-do (`todo.toggle`); `Delete` or `Backspace` removes it (`todo.remove`); `Escape`
+leaves the pane. On the new to-do line `Enter` opens the entry; there `Enter` adds the to-do (`todo.add`) and keeps
+the entry open, `Escape` closes it.
 
 ## Views
 
@@ -68,3 +74,11 @@ custom property on the root:
 pane's grid carries it as `data-layout`, and each view is its own CSS grid (`src/views.css`): `grid` tiles, `list`
 a row per site (icon, name, address, description, key) under a header, `compact` smaller tiles. The three names sit
 in the pane's top border, the one in view in the accent; a click on one is the same change as `v`.
+
+## The clock and the to-dos
+
+The column at the right (`src/side.ts`, `src/side.css`) holds the clock pane above the to-do pane, as the drawing's
+Start frame does. The clock (`src/clock.ts`) shows the time, the day, the date and the ISO week from a time source
+the page is given (`BoardOptions.now`, the system clock when left out). It has no seconds, no weather and no
+network call: it draws once a minute and again when the page becomes visible. The to-dos (`src/todos.ts`) are the
+library's `todos`, changed only by `todo.add`, `todo.toggle` and `todo.remove` through the store.
