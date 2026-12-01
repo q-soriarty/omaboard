@@ -116,9 +116,9 @@ describe('the second pane', () => {
 
   it('adds the tab hint to the status line only while it shows', async () => {
     const { main, wide } = await wideBoard();
-    expect(hints(main)).toBe('/ search · 1-3 group · f jump · e edit · tab other pane · n new site · t to-do');
+    expect(hints(main)).toBe('/ search · 1-3 group · f jump · e edit · tab other pane · n new site · t to-do · u undo');
     wide.set(false);
-    expect(hints(main)).toBe('/ search · 1-3 group · f jump · e edit · n new site · t to-do');
+    expect(hints(main)).toBe('/ search · 1-3 group · f jump · e edit · n new site · t to-do · u undo');
   });
 });
 

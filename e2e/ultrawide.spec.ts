@@ -41,7 +41,7 @@ test('draws the pane without the focus in the quiet colours, and tab moves the f
   await open(page, 3440, 1440);
   await page.keyboard.press('Shift+Digit2');
   const border = (selector: string): Promise<string> =>
-    page.evaluate((s) => getComputedStyle(document.querySelector(s) as Element).borderTopColor, selector);
+    page.evaluate(`getComputedStyle(document.querySelector('${selector}')).borderTopColor`) as Promise<string>;
   const accent = await border('[data-part="pane"]');
   expect(await border('[data-part="pane-second"]')).not.toBe(accent);
   await expect(page.locator('[data-part="pane-title-second"] .ob-count')).toContainText('tab to focus');
