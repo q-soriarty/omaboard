@@ -1,6 +1,6 @@
-import { SEARCH_ENGINES, hostOf, route } from '@h-board/core';
-import type { Library, Route } from '@h-board/core';
-import type { LocalArea } from '@h-board/store';
+import { SEARCH_ENGINES, hostOf, route } from '@omaboard/core';
+import type { Library, Route } from '@omaboard/core';
+import type { LocalArea } from '@omaboard/store';
 
 /** Where the board keeps the group in view, for the codes typed into the address bar. */
 const GROUP_KEY = 'group';
@@ -49,7 +49,7 @@ const escape = (text: string): string =>
 
 /** The first row under the address bar: where Enter goes. */
 export function describeRoute(to: Route | null): string {
-  if (!to) return 'Open H-Board';
+  if (!to) return 'Open omaboard';
   switch (to.kind) {
     case 'site':
       return `Open <match>${escape(to.site.name)}</match> <url>${escape(to.url)}</url>`;

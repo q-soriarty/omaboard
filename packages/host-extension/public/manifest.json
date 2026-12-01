@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "H-Board",
-  "short_name": "H-Board",
+  "name": "omaboard",
+  "short_name": "omaboard",
   "version": "0.1.0.1",
   "version_name": "0.1.0-beta.1",
   "description": "A start page for the new tab: your sites in groups, kept on your own computer.",
@@ -22,7 +22,7 @@
   "permissions": ["storage", "offscreen"],
   "optional_permissions": ["bookmarks", "favicon"],
   "action": {
-    "default_title": "H-Board settings",
+    "default_title": "omaboard settings",
     "default_icon": {
       "16": "icons/toolbar-on-light-16.png",
       "24": "icons/toolbar-on-light-24.png",

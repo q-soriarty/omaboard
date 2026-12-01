@@ -1,8 +1,8 @@
 {
-  "name": "@h-board/host-server",
+  "name": "@omaboard/host-server",
   "version": "0.0.0",
   "private": true,
-  "description": "H-Board's self-hosted server.",
+  "description": "omaboard's self-hosted server.",
   "license": "Apache-2.0",
   "type": "module",
   "exports": {
@@ -14,7 +14,7 @@
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "@h-board/core": "0.0.0",
+    "@omaboard/core": "0.0.0",
     "@hono/node-server": "2.1.11",
     "better-sqlite3": "13.2.0",
     "hono": "4.13.21"

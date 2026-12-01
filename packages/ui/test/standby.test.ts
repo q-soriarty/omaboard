@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { sampleLibrary } from '@h-board/core';
-import type { Motion } from '@h-board/core';
+import { sampleLibrary } from '@omaboard/core';
+import type { Motion } from '@omaboard/core';
 import { describe, expect, it, vi } from 'vitest';
 import type { FieldView } from '../src/field-view';
 import { Standby } from '../src/standby';

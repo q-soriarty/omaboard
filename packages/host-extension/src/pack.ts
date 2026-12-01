@@ -67,7 +67,7 @@ export function zip(files: readonly ZipFile[]): Uint8Array {
 
 /** The file name of the zip of one version. */
 export function zipName(version: string): string {
-  return `h-board-${version}.zip`;
+  return `omaboard-${version}.zip`;
 }
 
 /** Zips every file under `dir` into `out`, in name order, and returns the names it packed. */
@@ -81,11 +81,11 @@ export function packDir(dir: string, out: string): string[] {
   return names;
 }
 
-/** The Vite plugin that zips the written build into `h-board-<version>.zip` in the package folder. */
+/** The Vite plugin that zips the written build into `omaboard-<version>.zip` in the package folder. */
 export function zipBuild(version: string): Plugin & { version: string } {
   let config: ResolvedConfig;
   return {
-    name: 'h-board-zip',
+    name: 'omaboard-zip',
     version,
     apply: 'build',
     configResolved(resolved) {

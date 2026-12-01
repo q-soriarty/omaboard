@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { sampleLibrary } from '@h-board/core';
+import { sampleLibrary } from '@omaboard/core';
 import { describe, expect, it } from 'vitest';
 import { MOVEMENTS, motionLevel } from '../src/motion';
 import { flush, mount, part } from './mount';

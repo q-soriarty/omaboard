@@ -47,7 +47,7 @@ export default tseslint.config(
         {
           patterns: [
             { group: ['node:*'], message: 'core does no I/O: no node modules.' },
-            { group: ['@h-board/*'], message: 'core depends on no other package.' },
+            { group: ['@omaboard/*'], message: 'core depends on no other package.' },
             { regex: '^[^.]', message: 'core has no dependencies: import only its own files.' },
           ],
         },
@@ -64,7 +64,7 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [{ group: ['node:*', '@h-board/host-*'], message: 'ui knows no host and no node module.' }] },
+        { patterns: [{ group: ['node:*', '@omaboard/host-*'], message: 'ui knows no host and no node module.' }] },
       ],
     },
   },

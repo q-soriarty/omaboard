@@ -38,8 +38,8 @@ over 80 px. A flipped cell stays hot for 80 to 200 ms, flickering, then turns ba
 glyphs are cyan. The header and the status bar do not quiet the field. The rules are those of the anatomy sheet
 (`docs/design/png/06-anatomy.png`) and of the mock.
 
-**M2, the mark.** Home · standby draws the Qubernetic mark as characters of the same field
-(`docs/design/gen/mark.json`). Now and then one of its cells blinks on its own, and under the pointer its cells
+**M2, the mark.** Home · standby draws the placeholder mark as characters of the same field
+(`assets/mark.json`). Now and then one of its cells blinks on its own, and under the pointer its cells
 flip more readily than the dots around it.
 
 **M3, home · standby.** After five minutes without a key, a click, the wheel or a pointer movement, or at once with

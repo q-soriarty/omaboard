@@ -1,5 +1,5 @@
-import { FILE_APP, emptyHistory, readLibraryFile } from '@h-board/core';
-import type { History, Library, Snapshot, SnapshotCause, SnapshotSource } from '@h-board/core';
+import { FILE_APP, emptyHistory, readLibraryFile } from '@omaboard/core';
+import type { History, Library, Snapshot, SnapshotCause, SnapshotSource } from '@omaboard/core';
 
 type Fields = Record<string, unknown>;
 

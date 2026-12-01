@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { emptyHistory, emptyLibrary, record } from '@h-board/core';
-import type { History } from '@h-board/core';
+import { emptyHistory, emptyLibrary, record } from '@omaboard/core';
+import type { History } from '@omaboard/core';
 import { describe, expect, it } from 'vitest';
 import { RestorePanel } from '../src/restore';
 import { click, flush, mount, names, part, press } from './mount';

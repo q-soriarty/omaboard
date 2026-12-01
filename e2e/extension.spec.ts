@@ -13,7 +13,7 @@ let worker: Worker;
 let profile: string;
 
 test.beforeAll(async () => {
-  profile = mkdtempSync(join(tmpdir(), 'h-board-'));
+  profile = mkdtempSync(join(tmpdir(), 'omaboard-'));
   context = await chromium.launchPersistentContext(profile, {
     channel: 'chromium',
     headless: true,

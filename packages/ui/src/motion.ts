@@ -1,4 +1,4 @@
-import type { Motion } from '@h-board/core';
+import type { Motion } from '@omaboard/core';
 
 /**
  * The one motion flag every movement reads: the level in the settings, except that a system asking for less

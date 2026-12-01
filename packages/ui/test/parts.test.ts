@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { drum, sampleLibrary } from '@h-board/core';
+import { drum, sampleLibrary } from '@omaboard/core';
 import { describe, expect, it } from 'vitest';
 import { wheel } from '../src/parts';
 

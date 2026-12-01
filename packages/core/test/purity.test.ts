@@ -19,7 +19,7 @@ describe('the lint rule that keeps core pure', () => {
   it.each([
     "import { readFileSync } from 'node:fs';\nexport const x = readFileSync;\n",
     "import { readFileSync } from 'fs';\nexport const x = readFileSync;\n",
-    "import { Store } from '@h-board/store';\nexport type X = Store;\n",
+    "import { Store } from '@omaboard/store';\nexport type X = Store;\n",
   ])('refuses an import that is not its own: %s', async (code) => {
     expect(await rulesFor(code)).toContain('no-restricted-imports');
   });

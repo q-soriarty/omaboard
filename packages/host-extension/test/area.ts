@@ -1,4 +1,4 @@
-import type { LocalArea } from '@h-board/store';
+import type { LocalArea } from '@omaboard/store';
 
 /** A stand-in for `chrome.storage.local`: values go in and come out as JSON, as in the browser. */
 export class FakeArea implements LocalArea {

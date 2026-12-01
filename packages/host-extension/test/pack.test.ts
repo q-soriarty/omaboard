@@ -87,12 +87,12 @@ it('gives the same bytes for the same files, with the date fixed at 1980-01-01',
 });
 
 it('names the zip after the version', () => {
-  expect(zipName('0.1.0-beta.1')).toBe('h-board-0.1.0-beta.1.zip');
+  expect(zipName('0.1.0-beta.1')).toBe('omaboard-0.1.0-beta.1.zip');
 });
 
 let dir = '';
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'h-board-pack-'));
+  dir = mkdtempSync(join(tmpdir(), 'omaboard-pack-'));
 });
 afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
@@ -103,7 +103,7 @@ it('packs a folder with its subfolders, in name order, with forward slashes', ()
   writeFileSync(join(dir, 'dist/manifest.json'), '{}');
   writeFileSync(join(dir, 'dist/icons/16.png'), 'png');
   writeFileSync(join(dir, 'dist/background.js'), 'js');
-  const out = join(dir, 'out/h-board.zip');
+  const out = join(dir, 'out/omaboard.zip');
   expect(packDir(join(dir, 'dist'), out)).toEqual(['background.js', 'icons/16.png', 'manifest.json']);
   const entries = unzip(readFileSync(out));
   expect(entries.map((entry) => [entry.name, entry.data.toString('utf8')])).toEqual([
@@ -123,11 +123,11 @@ it('zips the build output next to it once the build is written, and says where',
   const closeBundle = plugin.closeBundle as () => void;
   configResolved({ root: dir, build: { outDir: 'dist' }, logger: { info: (line: string) => said.push(line) } });
   closeBundle();
-  expect(unzip(readFileSync(join(dir, 'h-board-0.1.0-beta.1.zip'))).map((entry) => entry.name)).toEqual(['manifest.json']);
+  expect(unzip(readFileSync(join(dir, 'omaboard-0.1.0-beta.1.zip'))).map((entry) => entry.name)).toEqual(['manifest.json']);
   writeFileSync(join(dir, 'dist/background.js'), 'js');
   closeBundle();
   expect(said).toEqual([
-    `zipped 1 file into ${join(dir, 'h-board-0.1.0-beta.1.zip')}`,
-    `zipped 2 files into ${join(dir, 'h-board-0.1.0-beta.1.zip')}`,
+    `zipped 1 file into ${join(dir, 'omaboard-0.1.0-beta.1.zip')}`,
+    `zipped 2 files into ${join(dir, 'omaboard-0.1.0-beta.1.zip')}`,
   ]);
 });

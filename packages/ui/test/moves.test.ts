@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { sampleLibrary } from '@h-board/core';
-import type { Motion } from '@h-board/core';
+import { sampleLibrary } from '@omaboard/core';
+import type { Motion } from '@omaboard/core';
 import { describe, expect, it } from 'vitest';
 import { Moves, spring } from '../src/moves';
 import { click, fakeFrames, flush, mount, names, part, press } from './mount';

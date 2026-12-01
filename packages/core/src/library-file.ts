@@ -3,8 +3,8 @@ import type { Fields } from './check';
 import { ICON_MODES, emptyLibrary } from './model';
 import type { Group, Library, Settings, Site, Todo } from './model';
 
-/** The `app` field that marks an exported file as H-Board's. */
-export const FILE_APP = 'h-board';
+/** The `app` field that marks an exported file as omaboard's. */
+export const FILE_APP = 'omaboard';
 
 /** The library as a readable JSON file. */
 export function writeLibraryFile(library: Library): string {

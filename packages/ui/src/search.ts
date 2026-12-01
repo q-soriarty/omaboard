@@ -1,5 +1,5 @@
-import { hostOf, nextEngine, remember, scopeByWord, scopedSuggestions, searchTarget, suggestions } from '@h-board/core';
-import type { Engine, Library, Site, Suggestion } from '@h-board/core';
+import { hostOf, nextEngine, remember, scopeByWord, scopedSuggestions, searchTarget, suggestions } from '@omaboard/core';
+import type { Engine, Library, Site, Suggestion } from '@omaboard/core';
 import { make, place } from './dom';
 import { keysOf } from './keys';
 import { icon } from './parts';

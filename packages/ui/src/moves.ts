@@ -1,4 +1,4 @@
-import type { Motion } from '@h-board/core';
+import type { Motion } from '@omaboard/core';
 import { MS, Tween } from './motion';
 import type { Frames } from './motion';
 

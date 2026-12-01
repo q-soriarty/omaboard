@@ -1,5 +1,5 @@
-import { createCommands, emptyHistory, emptyLibrary, record, redo, restore, undo } from '@h-board/core';
-import type { CommandRegistry, History, Library, Outcome, SnapshotSource, Step, StepOptions } from '@h-board/core';
+import { createCommands, emptyHistory, emptyLibrary, record, redo, restore, undo } from '@omaboard/core';
+import type { CommandRegistry, History, Library, Outcome, SnapshotSource, Step, StepOptions } from '@omaboard/core';
 import type { ApplyOptions, By, State, Store, StoreOptions } from './store';
 
 /** What a keeper reads back: the library, unless none of it was usable, and the snapshots. */

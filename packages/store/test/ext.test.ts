@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { emptyLibrary, sampleLibrary } from '@h-board/core';
-import type { Library } from '@h-board/core';
+import { emptyLibrary, sampleLibrary } from '@omaboard/core';
+import type { Library } from '@omaboard/core';
 import { describe, expect, it, vi } from 'vitest';
 import { ExtStore, SCHEMA, peekLibrary } from '../src/index';
 import type { Migration, State } from '../src/index';

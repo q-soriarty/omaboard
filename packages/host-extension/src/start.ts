@@ -1,8 +1,8 @@
-import { sampleLibrary } from '@h-board/core';
-import { ExtStore, MemoryStore } from '@h-board/store';
-import type { LocalArea } from '@h-board/store';
-import { mountBoard } from '@h-board/ui';
-import type { BoardOptions } from '@h-board/ui';
+import { sampleLibrary } from '@omaboard/core';
+import { ExtStore, MemoryStore } from '@omaboard/store';
+import type { LocalArea } from '@omaboard/store';
+import { mountBoard } from '@omaboard/ui';
+import type { BoardOptions } from '@omaboard/ui';
 import { readBookmarks } from './bookmarks';
 import type { BookmarkNode } from './bookmarks';
 import { browserFavicons } from './favicons';

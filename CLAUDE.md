@@ -4,7 +4,7 @@ Guidance for AI agents and people working in this repository. `AGENTS.md` is a l
 
 ## What this is
 
-H-Board is a start page for the browser's new tab: your sites in groups, a category wheel, quick search, and later
+omaboard is a start page for the browser's new tab: your sites in groups, a category wheel, quick search, and later
 a self-hosted server that AI agents can reach through an API and MCP. It is one TypeScript code base used three
 ways: as a web page, as a browser extension, and as the extension connected to your own server. The beta covers the
 extension (mode 2) and the self-hosted server (mode 3).
@@ -19,11 +19,11 @@ Read first, in this order:
 
 | Path | What it is | Rule |
 |---|---|---|
-| `packages/core` | The model and the commands (`@h-board/core`) | Pure: no DOM, no I/O, no dependency. Runs in the browser and on the server. |
-| `packages/store` | The `Store` interface and its implementations (`@h-board/store`) | The hosts choose the implementation. |
-| `packages/ui` | The page (`@h-board/ui`); its fonts, icon font and logo in `assets/`; every movement in `MOTION.md` | Changes data only through `Store` and the core commands. Knows no host. Positions come from `layout()` in core. Every movement reads the one motion flag (`data-motion`) and has its row in `MOTION.md` and in `MOVEMENTS` (a test holds the two together). |
-| `packages/host-extension` | The Manifest V3 extension (`@h-board/host-extension`) | `npm run build` writes the unpacked extension into its `dist/` and the same files as `h-board-<version_name>.zip` next to it (`src/pack.ts`, Node only, never bundled). The version is `version_name` in `public/manifest.json` and the package's `version`; the manifest's `version` is its numeric form (`0.1.0-beta.1` is `0.1.0.1`), and `INSTALL.md` names it too. A test holds the four together. |
-| `packages/host-server` | The self-hosted server (`@h-board/host-server`): Hono on Node, SQLite on the `/data` volume, REST under `/api` | SQLite only through `src/db.ts`. Its `Dockerfile` builds from the repository root. |
+| `packages/core` | The model and the commands (`@omaboard/core`) | Pure: no DOM, no I/O, no dependency. Runs in the browser and on the server. |
+| `packages/store` | The `Store` interface and its implementations (`@omaboard/store`) | The hosts choose the implementation. |
+| `packages/ui` | The page (`@omaboard/ui`); its fonts, icon font and logo in `assets/`; every movement in `MOTION.md` | Changes data only through `Store` and the core commands. Knows no host. Positions come from `layout()` in core. Every movement reads the one motion flag (`data-motion`) and has its row in `MOTION.md` and in `MOVEMENTS` (a test holds the two together). |
+| `packages/host-extension` | The Manifest V3 extension (`@omaboard/host-extension`) | `npm run build` writes the unpacked extension into its `dist/` and the same files as `omaboard-<version_name>.zip` next to it (`src/pack.ts`, Node only, never bundled). The version is `version_name` in `public/manifest.json` and the package's `version`; the manifest's `version` is its numeric form (`0.1.0-beta.1` is `0.1.0.1`), and `INSTALL.md` names it too. A test holds the four together. |
+| `packages/host-server` | The self-hosted server (`@omaboard/host-server`): Hono on Node, SQLite on the `/data` volume, REST under `/api` | SQLite only through `src/db.ts`. Its `Dockerfile` builds from the repository root. |
 | `e2e/` | Playwright tests (headless Chromium) against the built extension | `start.spec.ts`, `search.spec.ts` and `edit.spec.ts` write the screenshots for `ui-compare` to `test-results/screens/`. |
 | `mock/` | The approved interactive concept | Reference only. Do not edit. |
 | `extension/` | The dev prototype of the extension | Reference only. The product is `packages/host-extension`. |
@@ -50,7 +50,7 @@ just image                          # build the server image and ask /api/health
 ```
 
 `just ci` runs, in this order: `assets`, `lint`, `typecheck`, `coverage`, `build`, `smoke`. One package at a time:
-`npm run typecheck --workspace @h-board/core`, `npm run build --workspace @h-board/host-extension`,
+`npm run typecheck --workspace @omaboard/core`, `npm run build --workspace @omaboard/host-extension`,
 `npx vitest run packages/core`. Coverage goes to `coverage/lcov.info`, the JUnit report to
 `test-results/junit.xml`.
 

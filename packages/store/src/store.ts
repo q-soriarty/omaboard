@@ -1,4 +1,4 @@
-import type { CommandRegistry, History, Library, Outcome } from '@h-board/core';
+import type { CommandRegistry, History, Library, Outcome } from '@omaboard/core';
 
 /** The library as it is now, with every snapshot kept of it. */
 export interface State {

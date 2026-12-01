@@ -8,11 +8,11 @@ const manifest = JSON.parse(readFileSync(new URL('public/manifest.json', import.
 };
 
 // Builds the unpacked extension into dist/: the pages, the service worker as background.js (the
-// manifest names it), and public/ (manifest, icons) as is. Then zips dist/ into h-board-<version_name>.zip
+// manifest names it), and public/ (manifest, icons) as is. Then zips dist/ into omaboard-<version_name>.zip
 // in this folder.
 export default defineConfig({
   base: './',
-  plugins: [bundleAnalysis('h-board-host-extension'), zipBuild(manifest.version_name)],
+  plugins: [bundleAnalysis('omaboard-host-extension'), zipBuild(manifest.version_name)],
   build: {
     modulePreload: { polyfill: false },
     rollupOptions: {

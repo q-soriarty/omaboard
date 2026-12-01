@@ -1,9 +1,9 @@
 // The service worker: wiring only. The toolbar button opens the settings, the toolbar icon
 // follows the colour scheme the offscreen page reports (see toolbar.ts), and the keyword h routes
 // the address bar (see omnibox.ts).
-import { sampleLibrary } from '@h-board/core';
-import { peekLibrary } from '@h-board/store';
-import type { LocalArea } from '@h-board/store';
+import { sampleLibrary } from '@omaboard/core';
+import { peekLibrary } from '@omaboard/store';
+import type { LocalArea } from '@omaboard/store';
 import { routeTyped, watchOmnibox } from './omnibox';
 import type { OmniboxApi, OmniboxTabs } from './omnibox';
 import { followScheme, watchScheme } from './toolbar';

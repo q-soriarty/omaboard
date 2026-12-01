@@ -1,8 +1,8 @@
 /// <reference types="vite/client" />
-import { BURST_MS, DENSITIES, ICON_MODES, LAYOUTS, diffLibraries, jumpCode, layout, summarise } from '@h-board/core';
-import { DEFAULT_SETTINGS, MOTIONS } from '@h-board/core';
-import type { Density, Group, History, IconMode, ImportGroup,Layout as CardLayout, Library, Motion, PageLayout, Site, Theme } from '@h-board/core';
-import type { ApplyOptions, State, Store } from '@h-board/store';
+import { BURST_MS, DENSITIES, ICON_MODES, LAYOUTS, diffLibraries, jumpCode, layout, summarise } from '@omaboard/core';
+import { DEFAULT_SETTINGS, MOTIONS } from '@omaboard/core';
+import type { Density, Group, History, IconMode, ImportGroup,Layout as CardLayout, Library, Motion, PageLayout, Site, Theme } from '@omaboard/core';
+import type { ApplyOptions, State, Store } from '@omaboard/store';
 import logoDark from '../assets/img/lockup-horizontal-dark.svg';
 import logoLight from '../assets/img/lockup-horizontal-light.svg';
 import './board.css';
@@ -183,7 +183,7 @@ export class Board {
     const logoBox = make(doc, 'div', 'hb-logo');
     logoBox.dataset['part'] = 'logo';
     this.logo = make(doc, 'img');
-    this.logo.alt = 'Qubernetic';
+    this.logo.alt = 'omaboard';
     logoBox.append(this.logo);
     this.themeButton = make(doc, 'button', 'hb-hbtn hb-theme');
     this.themeButton.type = 'button';
@@ -212,7 +212,7 @@ export class Board {
     this.railRule = make(doc, 'div', 'hb-rail-rule');
 
     const main = make(doc, 'div', 'hb-main');
-    const title = make(doc, 'h1', 'vh', 'H-Board');
+    const title = make(doc, 'h1', 'vh', 'omaboard');
     this.heroLabel = label(doc, '00', '');
     this.heroLabel.classList.add('abs');
     this.heroLabel.querySelector('.txt')?.setAttribute('data-part', 'date');
@@ -897,7 +897,7 @@ export class Board {
   /** Changes settings through the settings command; the store's answer redraws the page. */
   private set(change: Partial<Library['settings']>): void {
     this.store.apply('settings.set', change).catch((error: unknown) => {
-      console.error('H-Board: the settings did not change', error);
+      console.error('omaboard: the settings did not change', error);
     });
   }
 

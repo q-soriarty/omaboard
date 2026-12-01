@@ -1,4 +1,4 @@
-# H-Board: the recipes. `just ci` is what .github/workflows/ci.yml runs, in the same order.
+# omaboard: the recipes. `just ci` is what .github/workflows/ci.yml runs, in the same order.
 # Run `npm ci` once first; the e2e smoke test needs `npx playwright install chromium` once.
 
 default:
@@ -42,5 +42,5 @@ dev:
 
 # Build the server image and check that it answers on /api/health.
 image engine="docker":
-    {{engine}} build --file packages/host-server/Dockerfile --tag h-board-server:dev .
-    scripts/image-smoke.sh {{engine}} h-board-server:dev
+    {{engine}} build --file packages/host-server/Dockerfile --tag omaboard-server:dev .
+    scripts/image-smoke.sh {{engine}} omaboard-server:dev

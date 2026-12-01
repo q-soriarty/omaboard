@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { sampleLibrary } from '@h-board/core';
-import type { Library } from '@h-board/core';
+import { sampleLibrary } from '@omaboard/core';
+import type { Library } from '@omaboard/core';
 import { describe, expect, it } from 'vitest';
 import { BRANDS, brandMark, guessBrand } from '../src/brands';
 import { mount, part } from './mount';

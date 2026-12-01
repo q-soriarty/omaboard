@@ -1,8 +1,8 @@
-import markData from '../../../docs/design/gen/mark.json';
+import markData from '../assets/mark.json';
 
 /**
  * The character field behind the page (M1 and M2 of `MOTION.md`): the faint dots of `field()` in
- * `docs/design/gen/build.py`, the pointer trail of the anatomy sheet, and on home · standby the Qubernetic mark,
+ * `docs/design/gen/build.py`, the pointer trail of the anatomy sheet, and on home · standby the placeholder mark,
  * all on one grid of characters. The rules are those of the mock's `startField()`. This is the model only: no DOM,
  * the time and the random source come from outside; `field-view.ts` draws it.
  */
@@ -24,7 +24,7 @@ const FADE = 80;
 const DECODE_AT = 250;
 const DECODE_SCAN = 400;
 
-/** The Qubernetic mark as a grid of 76 x 40 characters (`docs/design/gen/mark.json`). */
+/** The placeholder mark as a grid of 76 x 40 characters (`packages/ui/assets/mark.json`). */
 export const MARK = { cols: 76, rows: 40, dens: markData.dens, cyan: markData.cyan } as const;
 
 /** What colour a cell is drawn in: a background dot, the ink, cyan, or a glyph away from the mark. */

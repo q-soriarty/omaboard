@@ -1,8 +1,8 @@
 {
-  "name": "h-board",
+  "name": "omaboard",
   "version": "0.0.0",
   "private": true,
-  "description": "H-Board: a start page for the browser's new tab",
+  "description": "omaboard: a start page for the browser's new tab",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
@@ -18,7 +18,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "build": "npm run build --workspaces",
-    "dev": "npm run dev --workspace @h-board/ui",
+    "dev": "npm run dev --workspace @omaboard/ui",
     "e2e": "playwright test"
   },
   "devDependencies": {

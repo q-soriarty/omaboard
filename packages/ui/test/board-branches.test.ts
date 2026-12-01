@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { emptyLibrary, sampleLibrary } from '@h-board/core';
-import type { Library, Outcome, Site } from '@h-board/core';
+import { emptyLibrary, sampleLibrary } from '@omaboard/core';
+import type { Library, Outcome, Site } from '@omaboard/core';
 import { describe, expect, it, vi } from 'vitest';
 import { FieldView } from '../src/field-view';
 import type { Rect } from '../src/field';
@@ -259,7 +259,7 @@ describe('the settings', () => {
   });
 
   it('saves the export through a download when the host gives no other way', async () => {
-    const made = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:h-board');
+    const made = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:omaboard');
     const freed = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
     let clicked: HTMLAnchorElement | undefined;
     const onClick = (event: Event): void => {
@@ -275,8 +275,8 @@ describe('the settings', () => {
       click(part(main, 'export'));
       await flush();
       expect(made).toHaveBeenCalledTimes(1);
-      expect(clicked?.download).toBe('h-board-2026-11-23.json');
-      expect(toastText(main)).toBe('exported: h-board-2026-11-23.json');
+      expect(clicked?.download).toBe('omaboard-2026-11-23.json');
+      expect(toastText(main)).toBe('exported: omaboard-2026-11-23.json');
     } finally {
       document.removeEventListener('click', onClick);
       made.mockRestore();

@@ -1,4 +1,4 @@
-import { jumpCode } from '@h-board/core';
+import { jumpCode } from '@omaboard/core';
 import type { KeyPress } from './keys';
 
 /** What a key does while the codes show. */

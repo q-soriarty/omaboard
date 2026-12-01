@@ -86,11 +86,11 @@ test('exports the library and imports the file back', async ({ page }) => {
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export' }).click();
   const file = await download;
-  expect(file.suggestedFilename()).toBe('h-board-2026-11-23.json');
+  expect(file.suggestedFilename()).toBe('omaboard-2026-11-23.json');
   const saved = await file.path();
   const text = await readFile(saved, 'utf8');
-  expect(JSON.parse(text)).toMatchObject({ app: 'h-board', schema: 1 });
-  await expect(toast(page)).toHaveText('exported: h-board-2026-11-23.json');
+  expect(JSON.parse(text)).toMatchObject({ app: 'omaboard', schema: 1 });
+  await expect(toast(page)).toHaveText('exported: omaboard-2026-11-23.json');
 
   await page.keyboard.press('Escape');
   await remove(page, 'github');
@@ -116,8 +116,8 @@ test('shows a wrong file inline in the settings and keeps the library', async ({
   });
   const error = page.locator('[data-part="import-error"]');
   await expect(error).toBeVisible();
-  await expect(error).toHaveText('notes.json cannot be imported:\napp: must be "h-board"\nschema: must be 1');
-  await expect(page.getByRole('alert')).toContainText('app: must be "h-board"');
+  await expect(error).toHaveText('notes.json cannot be imported:\napp: must be "omaboard"\nschema: must be 1');
+  await expect(page.getByRole('alert')).toContainText('app: must be "omaboard"');
   await expect(names(page)).toHaveCount(29);
   await expect(sign(page)).toHaveText('saved · 14:32 · 1 snapshot');
 });
