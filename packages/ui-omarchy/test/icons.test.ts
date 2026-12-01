@@ -60,7 +60,7 @@ describe('the tile icons', () => {
     expect(part(main, 'grid').querySelector('.ob-glyph')?.textContent?.codePointAt(0)).toBe(0xe218);
   });
 
-  it('show the glyph in the brand mode too, until the brand marks come', async () => {
+  it('show the glyph in the brand mode for a site with no brand mark', async () => {
     const { main } = await mount(board('brand'));
     expect(icons(main)).toEqual(['glyph', 'glyph', 'initial w', 'glyph', 'glyph']);
   });

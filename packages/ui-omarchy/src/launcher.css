@@ -177,7 +177,8 @@
   color: var(--text);
 }
 
-.ob-row .ob-glyph {
+.ob-row .ob-glyph,
+.ob-row .ob-brand {
   font-size: 20px;
 }
 

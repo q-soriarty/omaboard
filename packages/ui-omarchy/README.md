@@ -28,8 +28,10 @@ bundled Omarchy palettes, as a grid, a list or compact tiles. The extension moun
 ## Visual language
 
 Square corners, 2 px pane borders, 10 px gaps, the pane title cut into the top border (as in btop), the active
-pane's border in the accent colour, a monospace font (`"JetBrains Mono", ui-monospace, monospace` until the font is
-bundled), Phosphor glyphs for icons (`assets/fonts/`, see `ATTRIBUTION.md`).
+pane's border in the accent colour, a monospace font (the theme's font where the native host names one, otherwise the
+bundled JetBrains Mono, then `ui-monospace, monospace`), Phosphor glyphs for icons (`assets/fonts/`, see
+`ATTRIBUTION.md`), and in the brand icon mode the Simple Icons marks (`assets/brands/`) drawn in the palette's text
+colour only.
 
 ## Palettes
 
