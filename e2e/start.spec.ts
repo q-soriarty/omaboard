@@ -98,9 +98,10 @@ test('moves nothing: no element has a transition or an animation', async ({ page
   expect(await page.evaluate(MOVING)).toEqual([]);
 });
 
-test('carries the tab title of a new tab and an empty tab icon', async ({ page }) => {
+test('carries the tab title of a new tab and a tab icon drawn on the page', async ({ page }) => {
   await open(page);
   // outside the extension there is no chrome.i18n: the title stays as the page has it
   await expect(page).toHaveTitle('New Tab');
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', 'data:,');
+  // the page draws its own icon, as a data URL made on the page, even outside the extension
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', /^data:image\/png;base64,/);
 });
