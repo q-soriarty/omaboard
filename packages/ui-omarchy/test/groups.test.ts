@@ -159,6 +159,23 @@ describe('moving a group', () => {
     expect(rows(main).map((row) => row.split(' ')[1])).toEqual(['Start', 'Work', 'Empty']);
   });
 
+  it('leaves u, shift u and the restore panel to the page, with the groups in focus', async () => {
+    const { main, store } = await onGroups();
+    press('Enter');
+    press('ArrowDown');
+    press('Enter');
+    await flush();
+    expect(await groupNames(store)).toEqual(['Work', 'Start', 'Empty']);
+    expect(press('u').defaultPrevented).toBe(true);
+    await flush();
+    expect(await groupNames(store)).toEqual(['Start', 'Work', 'Empty']);
+    press('U', { shiftKey: true });
+    await flush();
+    expect(await groupNames(store)).toEqual(['Work', 'Start', 'Empty']);
+    press('R', { shiftKey: true });
+    expect(main.querySelector('[data-part="snapshots"]')).not.toBeNull();
+  });
+
   it('keeps the places it cannot pass, and runs no command for a drop where it was taken', async () => {
     const { main, store } = await onGroups();
     const calls = watch(store);

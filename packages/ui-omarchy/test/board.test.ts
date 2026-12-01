@@ -26,7 +26,7 @@ describe('the grid pane', () => {
     const groups = [...part(main, 'groups').querySelectorAll('button')];
     expect(groups.map((button) => button.textContent)).toEqual(['1Start', '2Work', '3Empty']);
     expect(groups.map((button) => button.getAttribute('aria-current'))).toEqual([null, 'true', null]);
-    expect(hints(main)).toBe('/ search · 1-3 group · f jump · e edit · n new site · t to-do');
+    expect(hints(main)).toBe('/ search · 1-3 group · f jump · e edit · n new site · t to-do · u undo');
   });
 
   it('opens on the first group when the library names none, or one it does not have', async () => {
@@ -218,7 +218,7 @@ describe('the jump codes', () => {
     press('s');
     expect(opened).toEqual(['front https://news.example.org/']);
     expect(shown(main)).toBe(false);
-    expect(hints(main)).toBe('/ search · 1-3 group · f jump · e edit · n new site · t to-do');
+    expect(hints(main)).toBe('/ search · 1-3 group · f jump · e edit · n new site · t to-do · u undo');
   });
 
   it('take two letters in a group with more tiles than letters, and dim the tiles the first leaves out', async () => {
