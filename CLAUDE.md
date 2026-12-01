@@ -111,7 +111,7 @@ Library, snapshots and stores:
   Each step comes with a test that migrates the old form.
 - `settings.layout` is `grid`, `list` or `compact`, and is a library field: it travels with the library, so an
   export carries it to another machine.
-- The page-local preferences `group` (the group shown last), `palette` (`omarchy` or a palette name) and
+- The page-local preferences `group` (the group shown last), `palette` (`omarchy` or a palette name),
   `secondGroup` (a group id or null) and `theme` (the last native-host reply, kept for the first paint) are not library
   fields. They never enter the model, a snapshot or an export;
   the page reads them through `PagePrefs` (`packages/ui-omarchy/src/prefs.ts`) and the host keeps them. Switching
