@@ -53,8 +53,9 @@ just image                          # build the server image and ask /api/health
 `test-results/junit.xml`.
 
 CI (`.github/workflows/ci.yml`) runs on pull requests into `develop` and `epic/**` and on pushes to `develop`: the
-job `ci` runs `just ci` and uploads to Codecov, the job `image` builds the server image and asks its health route.
-Codecov blocks a pull request whose new lines are less than 80% covered.
+job `ci` runs `just ci`, the job `image` builds the server image and asks its health route. Coverage is enforced
+locally, with no third-party service: `coverage.thresholds` in `vitest.config.ts` holds lines, branches, functions
+and statements at 80%, and `npm run test:coverage` (so `just ci`) fails below any of them.
 
 ## Rules
 
@@ -107,11 +108,11 @@ Secrets:
 Code:
 
 - TypeScript, strict. Exact dependency versions (no `^`, no `~`); commit `package-lock.json`.
-- Two pins wait for their tools: Vite stays on 6 until `@codecov/vite-plugin` supports a newer one, TypeScript on
-  6.0 until `typescript-eslint` does. `.github/dependabot.yml` says the same.
+- One pin waits for its tool: TypeScript stays on 6.0 until `typescript-eslint` supports a newer one.
+  `.github/dependabot.yml` says the same.
 - Tests live in their own files under `packages/<name>/test/`, never inside `src/`. A change comes with its test.
 - Code that cannot be tested sensibly (entry points and wiring) is excluded from coverage by name in
-  `vitest.config.ts` and `codecov.yml`, with the reason next to it.
+  `vitest.config.ts`, with the reason next to it.
 - English everywhere in the repository, British spelling, plain words. No em-dashes, no emojis.
 
 Git:

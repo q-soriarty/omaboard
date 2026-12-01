@@ -1369,7 +1369,7 @@ body {
 .hb[data-codes] .card.add {
   opacity: 0.45;
 }
-.hb-grid[data-layout="simple"] .card .hk {
+.hb-grid[data-layout="list"] .card .hk {
   left: 15px;
 }
 .hb-grid[data-layout="compact"] .card > .hk {
@@ -1417,28 +1417,28 @@ body {
   font-size: 18px;
 }
 
-/* simple: the icon and the name */
-.hb-grid[data-layout="simple"] {
+/* list: the icon and the name */
+.hb-grid[data-layout="list"] {
   grid-template-columns: repeat(auto-fill, 96px) !important;
   grid-auto-rows: 92px !important;
   gap: 24px 20px !important;
 }
-.hb-grid[data-layout="simple"] .card {
+.hb-grid[data-layout="list"] .card {
   background: none;
   box-shadow: none;
   backdrop-filter: none;
   overflow: visible;
 }
-.hb-grid[data-layout="simple"] .card::before,
-.hb-grid[data-layout="simple"] .card::after,
-.hb-grid[data-layout="simple"] .card .no,
-.hb-grid[data-layout="simple"] .card .host,
-.hb-grid[data-layout="simple"] .card .desc,
-.hb-grid[data-layout="simple"] .card .go,
-.hb-grid[data-layout="simple"] .card .rule {
+.hb-grid[data-layout="list"] .card::before,
+.hb-grid[data-layout="list"] .card::after,
+.hb-grid[data-layout="list"] .card .no,
+.hb-grid[data-layout="list"] .card .host,
+.hb-grid[data-layout="list"] .card .desc,
+.hb-grid[data-layout="list"] .card .go,
+.hb-grid[data-layout="list"] .card .rule {
   display: none;
 }
-.hb-grid[data-layout="simple"] .card .tile {
+.hb-grid[data-layout="list"] .card .tile {
   left: 16px;
   top: 0;
   width: 64px;
@@ -1446,7 +1446,7 @@ body {
   font-size: 28px;
   background: var(--surface);
 }
-.hb-grid[data-layout="simple"] .card .name {
+.hb-grid[data-layout="list"] .card .name {
   left: 0;
   right: 0;
   top: 72px;
@@ -1455,17 +1455,17 @@ body {
   color: var(--muted);
   font-weight: 400;
 }
-.hb-grid[data-layout="simple"] a.card:hover .name {
+.hb-grid[data-layout="list"] a.card:hover .name {
   color: var(--ink);
 }
-.hb-grid[data-layout="simple"] .card.add {
+.hb-grid[data-layout="list"] .card.add {
   justify-content: flex-start;
   flex-direction: column;
   font-size: 11px;
   background: none;
   border: 0;
 }
-.hb-grid[data-layout="simple"] .card.add .ph {
+.hb-grid[data-layout="list"] .card.add .ph {
   width: 64px;
   height: 64px;
   line-height: 62px;

@@ -22,7 +22,6 @@
     "e2e": "playwright test"
   },
   "devDependencies": {
-    "@codecov/vite-plugin": "2.0.1",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.1",
     "@types/node": "24.19.2",

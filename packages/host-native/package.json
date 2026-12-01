@@ -1,0 +1,12 @@
+{
+  "name": "@omaboard/host-native",
+  "version": "0.0.0",
+  "private": true,
+  "description": "omaboard's native messaging host: reports the active Omarchy theme to the extension. A bash script, no dependencies.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "bash -n bin/omaboard-theme-host && bash -n bin/install.sh"
+  }
+}

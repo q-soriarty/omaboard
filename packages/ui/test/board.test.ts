@@ -221,14 +221,16 @@ describe('the start page', () => {
     part(main, 'density').click();
     await flush();
     expect((await store.load()).library.settings.density).toBe('normal');
+    expect(part(main, 'grid').dataset['layout']).toBe('grid');
+    expect(main.querySelector('[data-layout="grid"]')?.getAttribute('aria-pressed')).toBe('true');
     main.querySelector<HTMLButtonElement>('[data-layout="compact"]')?.click();
     await flush();
     expect((await store.load()).library.settings.layout).toBe('compact');
     expect(part(main, 'grid').dataset['layout']).toBe('compact');
     expect(main.querySelector('[data-layout="compact"]')?.getAttribute('aria-pressed')).toBe('true');
-    main.querySelector<HTMLButtonElement>('[data-layout="simple"]')?.click();
+    main.querySelector<HTMLButtonElement>('[data-layout="list"]')?.click();
     await flush();
-    expect(part(main, 'grid').dataset['layout']).toBe('simple');
+    expect(part(main, 'grid').dataset['layout']).toBe('list');
   });
 
   it('names the density keys in the settings as keys, not as a checkbox', async () => {
