@@ -61,7 +61,8 @@
   height: 22px;
 }
 
-.ob-grid[data-layout="compact"] .ob-glyph {
+.ob-grid[data-layout="compact"] .ob-glyph,
+.ob-grid[data-layout="compact"] .ob-brand {
   font-size: 20px;
 }
 
@@ -128,7 +129,8 @@
   height: 18px;
 }
 
-.ob-grid[data-layout="list"] .ob-glyph {
+.ob-grid[data-layout="list"] .ob-glyph,
+.ob-grid[data-layout="list"] .ob-brand {
   font-size: 16px;
 }
 

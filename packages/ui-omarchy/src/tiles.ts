@@ -1,5 +1,6 @@
 import phosphor from '../assets/fonts/phosphor-map.json';
 import type { IconMode, Site } from '@omaboard/core';
+import { brandMark } from './brands';
 import { make } from './dom';
 import type { Favicon } from './favicons';
 
@@ -21,14 +22,17 @@ export function isWebAddress(url: string): boolean {
  * The icon of a site in the icon mode `mode` of its group (the site's own mode wins). The favicon mode shows
  * `favicon`, the image the browser stored, marked with its tone; every other mode, and the favicon mode while the
  * browser has none, shows the site's Phosphor glyph, or the initial of its name when the font lacks the glyph or
- * the mode asks for initials. The brand mode shows the glyph too until the brand marks come to this page.
+ * the mode asks for initials. The brand mode shows the site's brand mark, one colour in the text role, and the
+ * glyph for a site with no brand or a brand the page does not bundle.
  */
 export function siteIcon(doc: Document, site: Site, mode: IconMode, favicon: Favicon | undefined): HTMLElement {
   const own = site.icon ?? mode;
   const box = make(doc, 'span', 'ob-icon');
   box.setAttribute('aria-hidden', 'true');
   const code = GLYPHS.get(site.glyph);
-  if (own === 'favicon' && favicon) {
+  const mark = own === 'brand' ? brandMark(doc, site.brand) : null;
+  if (mark) box.append(mark);
+  else if (own === 'favicon' && favicon) {
     const image = make(doc, 'img', 'ob-favicon');
     image.alt = '';
     image.src = favicon.image;
