@@ -60,6 +60,8 @@ custom property on the root:
 | `1` to `9` | the group of that number (up to the number of groups) |
 | `f`, then the letters | opens the tile with that jump code (core's `jumpCode`); with Shift, in a tab behind this one |
 | `Escape` | puts the jump codes away |
+| `e` | turns edit mode on or off (the pane is drawn in the yellow); see Editing sites |
+| `n` | opens the new site window in the group in view |
 | `v` | the next view: grid, list, compact, grid; runs `settings.set` with the new `layout` (one snapshot, one undo) |
 | `t` | the focus to the to-do pane: its first to-do, or the new to-do line when there is none |
 
@@ -74,6 +76,26 @@ the entry open, `Escape` closes it.
 pane's grid carries it as `data-layout`, and each view is its own CSS grid (`src/views.css`): `grid` tiles, `list`
 a row per site (icon, name, address, description, key) under a header, `compact` smaller tiles. The three names sit
 in the pane's top border, the one in view in the accent; a click on one is the same change as `v`.
+
+## Editing sites
+
+`src/edit.ts` (edit mode, the cursor, a tile in hand, the inline confirmation) and `src/site-window.ts` (the floating
+window that adds or edits a site), styled in `src/edit.css`. Every edit is one `store.apply` of a core library
+command (`site.add`, `site.update`, `site.move`, `site.remove`), the first of it with `alone` so one undo takes the whole
+edit back; an edit of two commands (fields and group in the window) passes `alone` to the first only. Edit mode, the
+cursor and a tile in hand are page state, never a command.
+
+| In edit mode | |
+|---|---|
+| arrows | the cursor; the tile in hand, a row at a time by the columns the grid draws |
+| `Enter` | takes the tile under the cursor in hand; again drops it (`site.move`) |
+| `m`, then a number | sends the site to the end of that group |
+| `r` | edits the site in the window |
+| `x`, then `x` | deletes the site after an inline red confirmation; any other key cancels |
+| `Escape` | cancels what is in hand or asked, else leaves edit mode |
+
+The window shows every problem core names next to its field. The favicon icon mode asks the host for the optional
+`favicon` permission (`FaviconSource.allow()`) in the click that selects it, and is selected only when it is given.
 
 ## The clock and the to-dos
 

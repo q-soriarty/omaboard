@@ -4,6 +4,8 @@ import type { Group, ImportGroup, Layout, Library } from '@omaboard/core';
 import type { State, Store } from '@omaboard/store';
 import './board.css';
 import { make } from './dom';
+import { SiteEditor } from './edit';
+import type { Hint } from './edit';
 import { FaviconCache } from './favicons';
 import type { FaviconSource } from './favicons';
 import { codeStep, keyAction } from './keys';
@@ -71,6 +73,7 @@ export class Board {
   private readonly favicons: FaviconCache;
   private readonly launcher: Launcher;
   private readonly stops: (() => void)[] = [];
+  private readonly editor: SiteEditor;
 
   private readonly page: HTMLElement;
   private readonly pane: HTMLElement;
@@ -145,6 +148,19 @@ export class Board {
     this.side = new Side(doc, store, options.now ?? (() => new Date()));
     this.page.append(this.pane, this.side.element, status, this.launcher.root);
     root.replaceChildren(this.page);
+    this.editor = new SiteEditor({
+      doc,
+      page: this.page,
+      pane: this.pane,
+      grid: this.grid,
+      views: this.views,
+      store,
+      favicons: options.favicons,
+      library: () => this.library,
+      group: () => this.activeGroup(),
+      choose: (index) => this.choose(index),
+      redraw: () => this.draw(),
+    });
 
     this.scheme = options.colorScheme ?? win.matchMedia('(prefers-color-scheme: dark)');
     const paint = (): void => applyPalette(doc.documentElement, defaultPalette(this.scheme.matches));
@@ -180,6 +196,7 @@ export class Board {
   }
 
   stop(): void {
+    this.editor.stop();
     for (const stop of this.stops.splice(0)) stop();
     clearPalette(this.doc.documentElement);
   }
@@ -228,6 +245,7 @@ export class Board {
       repeat: event.repeat,
     };
     if (this.codes !== null && this.onCodeKey(event, press, this.codes)) return;
+    if (this.editor.onKey(event, press)) return;
     const action = keyAction(press, this.library.groups.length);
     if (!action) return;
     event.preventDefault();
@@ -297,6 +315,7 @@ export class Board {
     this.grid.hidden = count === 0;
     this.empty.hidden = count > 0;
     this.empty.textContent = group ? 'No sites in this group yet.' : 'No groups yet.';
+    this.editor.draw();
 
     this.groups.replaceChildren(
       ...groups.map((entry, i) => {
@@ -326,19 +345,22 @@ export class Board {
       node.classList.toggle('off', typed !== null && !(node.dataset['code'] ?? '').startsWith(typed));
     }
     const count = this.library.groups.length;
-    const hints: (readonly [key: string, does: string])[] =
+    const hints: readonly Hint[] =
       typed === null
-        ? count > 0
-          ? [
-              ['/', 'search'],
-              [count > 1 ? `1-${Math.min(9, count)}` : '1', 'group'],
-              ['f', 'jump'],
-              ['t', 'to-do'],
-            ]
-          : [
-              ['/', 'search'],
-              ['t', 'to-do'],
-            ]
+        ? (this.editor.hints() ??
+          (count > 0
+            ? [
+                ['/', 'search'],
+                [count > 1 ? `1-${Math.min(9, count)}` : '1', 'group'],
+                ['f', 'jump'],
+                ['e', 'edit'],
+                ['n', 'new site'],
+                ['t', 'to-do'],
+              ]
+            : [
+                ['/', 'search'],
+                ['t', 'to-do'],
+              ]))
         : [
             [typed ? `${typed}…` : 'letter', 'open'],
             ['shift', 'behind'],

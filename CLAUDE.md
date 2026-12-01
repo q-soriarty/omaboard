@@ -36,7 +36,7 @@ Read first, in this order:
 | `docs/design/omaboard.figcraft` | The design: the FigCraft file (a zip archive with `document.json`) | The Designer's. Developers and reviewers read and render it and never change it; a new drawing replaces the file whole, made with `scripts/clean-drawing.mjs` from the working drawing (kept outside the repository; run by hand, never in CI). |
 | `ideas/` | Architecture, requirements, ideas, research (in Hungarian) | The owner's. |
 | `.config/assets.toml` | sha256 pins of the asset files copied from elsewhere | Checked by `just assets`. |
-| `scripts/` | `check-assets.mjs`, `clean-drawing.mjs` | |
+| `scripts/` | `check-assets.mjs`, `clean-drawing.mjs`, `draw-icons.mjs` | `draw-icons.mjs` draws the manifest icons into `packages/host-extension/public/icons/` (run by hand, then re-pin them; `src/icon.ts` draws the toolbar icon with the same numbers). |
 
 The packages are private and used from source: `exports` points at `src/index.ts`, and the hosts bundle them
 with Vite. Every package has `src/index.ts` as its only public entry.

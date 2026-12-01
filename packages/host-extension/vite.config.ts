@@ -19,7 +19,6 @@ export default defineConfig({
         newtab: 'newtab.html',
         board: 'board.html',
         settings: 'settings.html',
-        theme: 'theme.html',
         background: 'src/background.ts',
       },
       output: {
