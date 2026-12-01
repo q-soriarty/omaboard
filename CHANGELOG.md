@@ -24,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Everything is named omaboard: the workspace packages are `@omaboard/*`, the extension is called omaboard (the manifest name, the toolbar title), `npm run build` writes `omaboard-<version_name>.zip`, the server image and compose service are `omaboard-server` and `omaboard`, the environment variables are `OMABOARD_PORT` and `OMABOARD_DATA_DIR`, and an exported library is marked `"app": "omaboard"` in a file named `omaboard-<date>.json`. A library file exported by h-board is no longer accepted.
+- Assets: no Qubernetic file ships in the built extension any more. The extension icons, the logo in the page header and the mark of home · standby are plain placeholders (a 2 × 2 grid of tiles) until the real ones come. `NOTICE` names h-board as the origin of this fork.
 - Design: the drawing, its sample data and every frame in `docs/design/png/` are now in English (QUB-1297).
 
 ### Fixed
