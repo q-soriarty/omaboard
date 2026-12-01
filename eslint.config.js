@@ -68,4 +68,25 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // ui-omarchy changes data only through the Store interface and the core commands, and puts page text in as text.
+    files: ['packages/ui-omarchy/src/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { group: ['node:*', '@omaboard/host-*', '@omaboard/ui'], message: 'ui-omarchy knows no host, no node module and not the old ui.' },
+          ],
+        },
+      ],
+      'no-restricted-properties': [
+        'error',
+        ...['innerHTML', 'outerHTML', 'insertAdjacentHTML'].map((property) => ({
+          property,
+          message: 'Page text is data: put it in with textContent (make() in dom.ts).',
+        })),
+      ],
+    },
+  },
 );

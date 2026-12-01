@@ -1,0 +1,246 @@
+/*
+ * The page in Omarchy's visual language: tiled panes with 2 px borders, 10 px gaps and square corners, the pane
+ * title cut into the top border (btop style), the active pane drawn in the accent. Colours come only from the
+ * palette's custom properties on the root (palettes.ts). Nothing moves: no transition and no animation, anywhere
+ * in this package (motion.test.ts).
+ */
+
+@font-face {
+  font-family: "Phosphor";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("../assets/fonts/Phosphor.ttf") format("truetype");
+}
+
+:root {
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  margin: 0;
+}
+
+.ob {
+  --gap: 10px;
+  --line: 2px;
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--gap);
+  padding: var(--gap);
+  background: var(--bg);
+  color: var(--text);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.ob *,
+.ob *::before,
+.ob *::after {
+  box-sizing: border-box;
+  border-radius: 0;
+}
+
+/* ------------------------------------------------------------------ the pane */
+
+.ob-pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: var(--line) solid var(--border);
+  /* room under the title that sits in the top border */
+  padding-top: calc(var(--gap) / 2);
+}
+
+.ob-pane[data-active] {
+  border-color: var(--accent);
+}
+
+/* The title is cut into the top border: it sits on the border line, on the page's own background. */
+.ob-pane-title {
+  position: absolute;
+  top: calc(-0.7em - var(--line) / 2);
+  left: var(--gap);
+  display: flex;
+  gap: 1ch;
+  margin: 0;
+  padding: 0 1ch;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.ob-pane[data-active] .ob-pane-title .ob-num {
+  color: var(--accent);
+}
+
+.ob-pane-title .ob-count {
+  color: var(--text-dim);
+  font-weight: 400;
+}
+
+/* Columns from the width: as many as fit, never one narrower than a tile's minimum. */
+.ob-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  align-content: start;
+  gap: var(--gap);
+  padding: var(--gap);
+  overflow: auto;
+}
+
+.ob-grid[hidden],
+.ob-empty[hidden] {
+  display: none;
+}
+
+.ob-empty {
+  margin: 0;
+  padding: var(--gap);
+  color: var(--text-dim);
+}
+
+/* ------------------------------------------------------------------ the tiles */
+
+.ob-tile {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--gap);
+  min-height: 48px;
+  padding: 0 var(--gap);
+  border: var(--line) solid transparent;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+
+a.ob-tile:hover {
+  border-color: var(--border-bright);
+}
+
+a.ob-tile:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.ob-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--accent);
+}
+
+.ob-glyph {
+  font-family: "Phosphor";
+  font-size: 20px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.ob-initial {
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.ob-favicon {
+  display: block;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+/* a favicon too dark for a dark palette, or too light for a light one, gets a ground of the text colour */
+:root[data-mode="dark"] .ob-favicon[data-tone="dark"],
+:root[data-mode="light"] .ob-favicon[data-tone="light"] {
+  background: var(--text);
+  outline: 2px solid var(--text);
+}
+
+.ob-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ the jump codes */
+
+.ob-code {
+  display: none;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.ob[data-codes] .ob-code {
+  display: inline;
+}
+
+.ob[data-codes] .ob-tile.off {
+  color: var(--text-dim);
+}
+
+.ob[data-codes] .ob-tile.off .ob-code,
+.ob[data-codes] .ob-tile.off .ob-icon {
+  visibility: hidden;
+}
+
+/* ------------------------------------------------------------------ the status line */
+
+.ob-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--gap);
+  min-width: 0;
+  color: var(--text-dim);
+}
+
+.ob-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2ch;
+  min-width: 0;
+}
+
+.ob-group {
+  display: inline-flex;
+  gap: 1ch;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ob-group:hover,
+.ob-group:focus-visible {
+  color: var(--text);
+  outline: none;
+}
+
+.ob-group[aria-current] {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.ob-keys {
+  white-space: nowrap;
+}
+
+.ob-notice {
+  margin: 0;
+  color: var(--red);
+}

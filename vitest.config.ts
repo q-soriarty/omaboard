@@ -22,6 +22,8 @@ export default defineConfig({
         'packages/host-extension/src/theme.ts',
         'packages/host-server/src/main.ts',
         'packages/ui/src/dev.ts',
+        // the page of the dev server: wiring only
+        'packages/ui-omarchy/src/dev.ts',
       ],
       thresholds: { lines: 80 },
     },

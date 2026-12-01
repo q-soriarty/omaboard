@@ -1,0 +1,279 @@
+/// <reference types="vite/client" />
+import { jumpCode } from '@omaboard/core';
+import type { Group, ImportGroup, Library } from '@omaboard/core';
+import type { State, Store } from '@omaboard/store';
+import './board.css';
+import { make } from './dom';
+import { FaviconCache } from './favicons';
+import type { FaviconSource } from './favicons';
+import { codeStep, keyAction } from './keys';
+import type { KeyPress } from './keys';
+import { applyPalette, clearPalette, defaultPalette } from './palettes';
+import type { SearchHistory } from './search';
+import { isWebAddress, siteIcon, tile } from './tiles';
+
+/** The part of a `MediaQueryList` the page needs to follow the system's colour scheme. */
+export interface SchemeQuery {
+  readonly matches: boolean;
+  addEventListener(type: 'change', listener: () => void): void;
+  removeEventListener(type: 'change', listener: () => void): void;
+}
+
+export interface BoardOptions {
+  /** Opens an address the user chose. A new tab without access to this page when left out. */
+  readonly open?: (url: string) => void;
+  /** Opens an address in a tab behind this one, for Shift and a jump code. `open` when left out: a page cannot choose. */
+  readonly openBehind?: (url: string) => void;
+  /**
+   * The favicons the browser has already stored, for the favicon icon mode. Without it that mode shows the sites'
+   * Phosphor glyphs.
+   */
+  readonly favicons?: FaviconSource;
+  /** Hears the id of the group in view, on the first drawing and on every change: the address bar's codes go there. */
+  readonly onGroup?: (id: string) => void;
+  /** Whether the system asks for a dark page, and when that changes. `(prefers-color-scheme: dark)` when left out. */
+  readonly colorScheme?: SchemeQuery;
+  /** Where the search launcher keeps its last searches. Taken now so the hosts need not change; the launcher uses it. */
+  readonly searchHistory?: SearchHistory;
+  /** Reads the browser's bookmarks, one group per folder. Taken now so the hosts need not change; the import uses it. */
+  readonly bookmarks?: () => Promise<readonly ImportGroup[] | undefined>;
+  /** Opens the page with its settings shown. Taken now so the hosts need not change; the settings window uses it. */
+  readonly openSettings?: boolean;
+}
+
+/**
+ * The start page on a store, in Omarchy's visual language: the group in view as a grid pane of tiles. It draws the
+ * library and changes it only by running core commands through the store. Nothing on it moves.
+ */
+export class Board {
+  private readonly doc: Document;
+  private library: Library;
+  /** The id of the group in view: the library's, or the one a key just chose while the store saves it. */
+  private activeId: string | null;
+  /** The group `onGroup` heard of last. */
+  private toldGroup: string | null = null;
+  /** The letters typed while the jump codes show, or `null` while they do not. */
+  private codes: string | null = null;
+  private readonly open: (url: string) => void;
+  private readonly scheme: SchemeQuery;
+  private readonly favicons: FaviconCache;
+  private readonly stops: (() => void)[] = [];
+
+  private readonly page: HTMLElement;
+  private readonly pane: HTMLElement;
+  private readonly title: HTMLElement;
+  private readonly grid: HTMLElement;
+  private readonly empty: HTMLElement;
+  private readonly groups: HTMLElement;
+  private readonly keys: HTMLElement;
+
+  constructor(
+    private readonly root: HTMLElement,
+    private readonly store: Store,
+    state: State,
+    private readonly options: BoardOptions = {},
+  ) {
+    const doc = root.ownerDocument;
+    this.doc = doc;
+    // a document in a page always has its window
+    const win = doc.defaultView as Window;
+    this.library = state.library;
+    this.activeId = state.library.settings.activeGroup;
+    this.open = options.open ?? ((url) => void win.open(url, '_blank', 'noopener'));
+    this.favicons = new FaviconCache(options.favicons, () => this.draw());
+
+    this.page = make(doc, 'div', 'ob');
+    this.page.dataset['part'] = 'page';
+    this.pane = make(doc, 'section', 'ob-pane');
+    this.pane.dataset['part'] = 'pane';
+    this.pane.dataset['active'] = '';
+    this.title = make(doc, 'h2', 'ob-pane-title');
+    this.title.dataset['part'] = 'pane-title';
+    this.title.id = 'ob-pane-title';
+    this.pane.setAttribute('aria-labelledby', this.title.id);
+    this.grid = make(doc, 'div', 'ob-grid');
+    this.grid.dataset['part'] = 'grid';
+    this.empty = make(doc, 'p', 'ob-empty');
+    this.empty.dataset['part'] = 'empty';
+    this.pane.append(this.title, this.grid, this.empty);
+    const status = make(doc, 'footer', 'ob-status');
+    status.dataset['part'] = 'status';
+    this.groups = make(doc, 'nav', 'ob-groups');
+    this.groups.dataset['part'] = 'groups';
+    this.groups.setAttribute('aria-label', 'Groups');
+    this.keys = make(doc, 'span', 'ob-keys');
+    this.keys.dataset['part'] = 'keys';
+    status.append(this.groups, this.keys);
+    if (state.notice) {
+      // the store had to recover the library on this load: say what happened, as text
+      const notice = make(doc, 'p', 'ob-notice', state.notice);
+      notice.dataset['part'] = 'notice';
+      notice.setAttribute('role', 'alert');
+      status.prepend(notice);
+    }
+    this.page.append(this.pane, status);
+    root.replaceChildren(this.page);
+
+    this.scheme = options.colorScheme ?? win.matchMedia('(prefers-color-scheme: dark)');
+    const paint = (): void => applyPalette(doc.documentElement, defaultPalette(this.scheme.matches));
+    paint();
+    this.scheme.addEventListener('change', paint);
+    this.stops.push(() => this.scheme.removeEventListener('change', paint));
+
+    const onKey = (event: KeyboardEvent): void => this.onKey(event);
+    doc.addEventListener('keydown', onKey);
+    this.stops.push(() => doc.removeEventListener('keydown', onKey));
+    const onClick = (event: MouseEvent): void => {
+      const button = (event.target as Element).closest<HTMLElement>('button[data-index]');
+      if (button) this.choose(Number(button.dataset['index']));
+    };
+    this.groups.addEventListener('click', onClick);
+    this.stops.push(() => this.groups.removeEventListener('click', onClick));
+
+    this.draw();
+  }
+
+  /** The store's library changed: here, in another page, or by an agent. */
+  update(state: State): void {
+    this.library = state.library;
+    this.activeId = state.library.settings.activeGroup;
+    this.draw();
+  }
+
+  stop(): void {
+    for (const stop of this.stops.splice(0)) stop();
+    clearPalette(this.doc.documentElement);
+  }
+
+  /** The index of the group in view: the chosen one, the first when none is chosen or it is gone, -1 without groups. */
+  private activeIndex(): number {
+    const index = this.library.groups.findIndex((group) => group.id === this.activeId);
+    return index >= 0 ? index : this.library.groups.length > 0 ? 0 : -1;
+  }
+
+  private activeGroup(): Group | undefined {
+    return this.library.groups[this.activeIndex()];
+  }
+
+  /** Puts group `index` in view at once and saves the choice through the store, as the library's `activeGroup`. */
+  private choose(index: number): void {
+    const group = this.library.groups[index];
+    if (!group || index === this.activeIndex()) return;
+    this.activeId = group.id;
+    this.draw();
+    this.store.apply('settings.set', { activeGroup: group.id }).catch((error: unknown) => {
+      console.error('omaboard: the group in view was not saved', error);
+      this.activeId = this.library.settings.activeGroup;
+      this.draw();
+    });
+  }
+
+  private onKey(event: KeyboardEvent): void {
+    const target = event.target as Element | null;
+    const press: KeyPress = {
+      key: event.key,
+      ctrlKey: event.ctrlKey,
+      metaKey: event.metaKey,
+      altKey: event.altKey,
+      shiftKey: event.shiftKey,
+      typing: Boolean(target?.closest?.('input, textarea, select, [contenteditable]')),
+      repeat: event.repeat,
+    };
+    if (this.codes !== null && this.onCodeKey(event, press, this.codes)) return;
+    const action = keyAction(press, this.library.groups.length);
+    if (!action) return;
+    event.preventDefault();
+    if (action.kind === 'group') this.choose(action.index);
+    else if (this.activeGroup()?.sites.length) this.setCodes('');
+  }
+
+  /**
+   * A key while the jump codes show: a letter opens or narrows, a group key goes through with the codes kept.
+   * Returns whether the key was used up.
+   */
+  private onCodeKey(event: KeyboardEvent, press: KeyPress, typed: string): boolean {
+    // the codes show only on a group with sites (draw)
+    const sites = (this.activeGroup() as Group).sites;
+    const step = codeStep(typed, press, sites.length);
+    if (step.kind === 'pass') {
+      this.setCodes(step.keep ? '' : null);
+      return false;
+    }
+    event.preventDefault();
+    if (step.kind === 'narrow') this.setCodes(step.typed);
+    else if (step.kind !== 'hold') this.setCodes(null);
+    if (step.kind !== 'open') return true;
+    const { url } = sites[step.index] as Group['sites'][number];
+    if (isWebAddress(url)) (step.background ? (this.options.openBehind ?? this.open) : this.open)(url);
+    return true;
+  }
+
+  private setCodes(typed: string | null): void {
+    this.codes = typed;
+    this.drawCodes();
+  }
+
+  private draw(): void {
+    const doc = this.doc;
+    const groups = this.library.groups;
+    const index = this.activeIndex();
+    const group = groups[index];
+    if (!group?.sites.length) this.codes = null;
+
+    if (group) {
+      this.title.replaceChildren(
+        make(doc, 'span', 'ob-num', String(index + 1)),
+        make(doc, 'span', 'ob-title-name', group.name),
+        make(doc, 'span', 'ob-count', String(group.sites.length)),
+      );
+    } else this.title.replaceChildren(make(doc, 'span', 'ob-title-name', 'no groups'));
+    const sites = group?.sites ?? [];
+    const count = sites.length;
+    const mode = group?.iconMode ?? 'phosphor';
+    this.grid.replaceChildren(
+      ...sites.map((site, i) => {
+        // only the favicon mode asks the browser's store, and only for the sites it draws
+        const favicon = (site.icon ?? mode) === 'favicon' ? this.favicons.get(site.url) : undefined;
+        return tile(doc, site, i, jumpCode(i, count), siteIcon(doc, site, mode, favicon));
+      }),
+    );
+    this.grid.hidden = count === 0;
+    this.empty.hidden = count > 0;
+    this.empty.textContent = group ? 'No sites in this group yet.' : 'No groups yet.';
+
+    this.groups.replaceChildren(
+      ...groups.map((entry, i) => {
+        const button = make(doc, 'button', 'ob-group');
+        button.type = 'button';
+        button.dataset['index'] = String(i);
+        if (i === index) button.setAttribute('aria-current', 'true');
+        button.append(make(doc, 'span', 'ob-num', String(i + 1)), make(doc, 'span', 'ob-group-name', entry.name));
+        return button;
+      }),
+    );
+    this.drawCodes();
+
+    if (group && group.id !== this.toldGroup) {
+      this.toldGroup = group.id;
+      this.options.onGroup?.(group.id);
+    }
+  }
+
+  /** The codes on the tiles, the tiles the typed letters leave out, and the keys in the status line. */
+  private drawCodes(): void {
+    const typed = this.codes;
+    if (typed === null) delete this.page.dataset['codes'];
+    else this.page.dataset['codes'] = '';
+    for (const node of this.grid.querySelectorAll<HTMLElement>('.ob-tile')) {
+      node.classList.toggle('off', typed !== null && !(node.dataset['code'] ?? '').startsWith(typed));
+    }
+    const count = this.library.groups.length;
+    const hints =
+      typed === null
+        ? count > 0
+          ? [`${count > 1 ? `1–${Math.min(9, count)}` : '1'} group`, 'f jump']
+          : []
+        : [typed ? `${typed}…` : 'letter open', 'shift behind', 'esc cancel'];
+    this.keys.textContent = hints.join(' · ');
+  }
+}

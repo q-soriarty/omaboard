@@ -18,7 +18,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "build": "npm run build --workspaces",
-    "dev": "npm run dev --workspace @omaboard/ui",
+    "dev": "npm run dev --workspace @omaboard/ui-omarchy",
     "e2e": "playwright test"
   },
   "devDependencies": {
