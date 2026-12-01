@@ -1,6 +1,6 @@
 /**
- * Where the search launcher keeps its last searches. The launcher comes in its own change; the history is here
- * already because the hosts hand one to the page.
+ * Where the search launcher (launcher.ts) keeps its last searches. They are page-local: the library never holds
+ * them, and the host chooses where they live (the extension's local storage).
  */
 export interface SearchHistory {
   load(): readonly string[];

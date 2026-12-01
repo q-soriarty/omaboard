@@ -87,7 +87,7 @@ describe('edit mode', () => {
     expect(part(main, 'page').hasAttribute('data-edit')).toBe(false);
     expect(title(main)).toBe('1 Start 3 sites');
     expect(main.querySelector('[data-part="edit-done"]')).toBeNull();
-    expect(hints(main)).toBe('1-3 group · f jump · e edit · n new site');
+    expect(hints(main)).toBe('/ search · 1-3 group · f jump · e edit · n new site');
     press('e');
     press('Escape');
     expect(part(main, 'page').hasAttribute('data-edit')).toBe(false);

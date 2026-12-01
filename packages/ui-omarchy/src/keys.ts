@@ -17,13 +17,16 @@ export type KeyAction =
   | { readonly kind: 'group'; readonly index: number }
   | { readonly kind: 'codes' }
   /** The next view: grid, list, compact. */
-  | { readonly kind: 'view' };
+  | { readonly kind: 'view' }
+  /** The search launcher. */
+  | { readonly kind: 'search' };
 
 /** The page's action for a key, or `null` when the page leaves the key to the browser. */
 export function keyAction(press: KeyPress, groups: number): KeyAction | null {
   const { key } = press;
   if (press.typing || press.altKey || press.ctrlKey || press.metaKey) return null;
   if (key === 'f' || key === 'F') return press.repeat ? null : { kind: 'codes' };
+  if (key === '/') return press.repeat ? null : { kind: 'search' };
   if (key === 'v' || key === 'V') return press.repeat ? null : { kind: 'view' };
   if (/^[1-9]$/.test(key) && Number(key) <= groups) return { kind: 'group', index: Number(key) - 1 };
   return null;

@@ -10,9 +10,11 @@ import { FaviconCache } from './favicons';
 import type { FaviconSource } from './favicons';
 import { codeStep, keyAction } from './keys';
 import type { KeyPress } from './keys';
+import { Launcher } from './launcher';
 import { applyPalette, clearPalette, defaultPalette } from './palettes';
 import { memoryPrefs } from './prefs';
 import type { PagePrefs } from './prefs';
+import { memoryHistory } from './search';
 import type { SearchHistory } from './search';
 import { isWebAddress, siteIcon, tile } from './tiles';
 import { listDetails, listHeader, nextLayout, viewSwitch } from './views';
@@ -38,7 +40,7 @@ export interface BoardOptions {
   readonly onGroup?: (id: string) => void;
   /** Whether the system asks for a dark page, and when that changes. `(prefers-color-scheme: dark)` when left out. */
   readonly colorScheme?: SchemeQuery;
-  /** Where the search launcher keeps its last searches. Taken now so the hosts need not change; the launcher uses it. */
+  /** Where the search launcher keeps its last searches. The page's memory when left out. */
   readonly searchHistory?: SearchHistory;
   /** Reads the browser's bookmarks, one group per folder. Taken now so the hosts need not change; the import uses it. */
   readonly bookmarks?: () => Promise<readonly ImportGroup[] | undefined>;
@@ -66,6 +68,7 @@ export class Board {
   private readonly open: (url: string) => void;
   private readonly scheme: SchemeQuery;
   private readonly favicons: FaviconCache;
+  private readonly launcher: Launcher;
   private readonly stops: (() => void)[] = [];
   private readonly editor: SiteEditor;
 
@@ -126,7 +129,19 @@ export class Board {
       notice.setAttribute('role', 'alert');
       status.prepend(notice);
     }
-    this.page.append(this.pane, status);
+    this.launcher = new Launcher(doc, {
+      library: () => this.library,
+      active: () => this.activeIndex(),
+      setEngine: (engine) => {
+        this.store.apply('settings.set', { engine }).catch((error: unknown) => {
+          console.error('omaboard: the engine did not change', error);
+        });
+      },
+      open: this.open,
+      openBehind: options.openBehind ?? this.open,
+      history: options.searchHistory ?? memoryHistory(),
+    });
+    this.page.append(this.pane, status, this.launcher.root);
     root.replaceChildren(this.page);
     this.editor = new SiteEditor({
       doc,
@@ -171,6 +186,7 @@ export class Board {
   update(state: State): void {
     this.library = state.library;
     this.draw();
+    this.launcher.update();
   }
 
   stop(): void {
@@ -228,6 +244,7 @@ export class Board {
     if (!action) return;
     event.preventDefault();
     if (action.kind === 'group') this.choose(action.index);
+    else if (action.kind === 'search') this.launcher.open();
     else if (action.kind === 'view') this.setLayout(nextLayout(this.library.settings.layout));
     else if (this.activeGroup()?.sites.length) this.setCodes('');
   }
@@ -325,12 +342,13 @@ export class Board {
         ? (this.editor.hints() ??
           (count > 0
             ? [
+                ['/', 'search'],
                 [count > 1 ? `1-${Math.min(9, count)}` : '1', 'group'],
                 ['f', 'jump'],
                 ['e', 'edit'],
                 ['n', 'new site'],
               ]
-            : []))
+            : [['/', 'search']]))
         : [
             [typed ? `${typed}…` : 'letter', 'open'],
             ['shift', 'behind'],
