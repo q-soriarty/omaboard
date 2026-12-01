@@ -102,10 +102,11 @@ function aliased(library: Library, raw: string): Suggestion | null {
 }
 
 /**
- * The rows for what is typed, in the drawing's sections: sites, the search inside a site, the web, history. Core
- * decides what is found (`suggestions`, `scopedSuggestions`); here the rows are only sorted into sections. An
- * address typed goes first, so Enter opens what was typed; else the first site found does. A site that is no web
- * address is left out: the page opens nothing else. Inside a site (`scope`) the one row is its own search.
+ * The rows for what is typed, in sections: the web, sites, the search inside a site, history. Core decides what is
+ * found (`suggestions`, `scopedSuggestions`); here the rows are only sorted into sections. The web row, or the
+ * address typed, goes first and is the one selected, so Enter searches the web (or opens the address) however much
+ * the words look like a saved site, as the old h-board did; the arrow keys move down into the sites. A site that is
+ * no web address is left out: the page opens nothing else. Inside a site (`scope`) the one row is its own search.
  */
 function rowsFor(library: Library, active: number, raw: string, history: readonly string[], scope: Site | null): Row[] {
   if (scope) return scopedSuggestions(scope, raw).map((item) => ({ section: 'scoped', item, site: scope }));
@@ -130,19 +131,22 @@ function rowsFor(library: Library, active: number, raw: string, history: readonl
       if (own) scoped.push({ section: 'scoped', item: own, site: item.scope as Site, group: found.group });
     }
   }
-  const address = web[0]?.item.meta === 'open address';
-  return address ? [...web, ...sites, ...scoped, ...earlier] : [...sites, ...scoped, ...web, ...earlier];
+  return [...web, ...sites, ...scoped, ...earlier];
 }
 
 /**
- * The search launcher: `/` opens it over the page, as the drawing's Search frame has it. A search pane on top (the
- * prompt, what is typed, the engine) and the results pane under it, the page dimmed behind. Results come as you
- * type; Enter opens the selected row, Ctrl or Cmd with Enter opens it in a tab behind, Tab turns the engine (on a
- * site that has a search of its own, Tab searches inside the site), Escape closes it and gives the focus back.
- * Nothing is asked of the network: the rows are the library, the history and the typed text, and only the address
- * the user chose is opened.
+ * The search launcher, as the drawing's Start and Search frames have it. The search pane (the prompt, what is typed,
+ * the engine) is on the page at all times, fixed at the top (`search`, which the page places). Focusing it, with a
+ * click or with `/`, opens the results pane under it with the page dimmed behind (`root`). Results come as you
+ * type; Enter or a click opens a row, Ctrl or Cmd with Enter opens it in a tab behind, Tab turns the engine (on a
+ * site that has a search of its own, Tab searches inside the site), Escape closes the results and gives the focus
+ * back, and so does a click outside. Nothing is asked of the network: the rows are the library, the history and
+ * the typed text, and only the address the user chose is opened.
  */
 export class Launcher {
+  /** The search pane: always on the page. */
+  readonly search: HTMLElement;
+  /** The scrim and the results pane: shown while the launcher is open. */
   readonly root: HTMLElement;
   private readonly doc: Document;
   private readonly input: HTMLInputElement;
@@ -168,8 +172,8 @@ export class Launcher {
     scrim.dataset['part'] = 'scrim';
 
     const search = make(doc, 'section', 'ob-pane ob-search');
+    this.search = search;
     search.dataset['part'] = 'search';
-    search.dataset['active'] = '';
     search.setAttribute('role', 'search');
     const searchTitle = make(doc, 'h2', 'ob-pane-title');
     searchTitle.append(make(doc, 'span', 'ob-title-name', 'search'));
@@ -211,39 +215,56 @@ export class Launcher {
       }),
     );
     results.append(this.resultsTitle, this.list, keys);
-    this.root.append(scrim, search, results);
+    this.root.append(scrim, results);
     this.listen();
+    // the pane is on the page before the results are: its placeholder and its engine chip show from the start
+    this.setScope(null);
+    this.refresh();
   }
 
   get isOpen(): boolean {
     return this.shown;
   }
 
-  /** Shows the launcher and puts the cursor in its line, remembering what had the focus. */
+  /** Shows the results and puts the cursor in the line, remembering what had the focus. */
   open(): void {
     if (this.shown) return;
     const focused = this.doc.activeElement;
-    this.returnTo = focused instanceof HTMLElement && focused !== this.doc.body ? focused : null;
-    this.shown = true;
-    this.root.hidden = false;
-    this.input.setAttribute('aria-expanded', 'true');
-    this.setScope(null);
-    this.refresh();
+    this.show(focused instanceof HTMLElement && focused !== this.doc.body ? focused : null);
     this.input.focus();
   }
 
-  /** Puts the launcher away. `restore`: the focus goes back to where it was; a click elsewhere has taken it already. */
+  /** Opens the results. `from`: what had the focus before the line took it. */
+  private show(from: HTMLElement | null): void {
+    this.returnTo = from;
+    this.shown = true;
+    this.root.hidden = false;
+    this.search.dataset['active'] = '';
+    this.input.setAttribute('aria-expanded', 'true');
+    this.setScope(null);
+    this.refresh();
+  }
+
+  /**
+   * Puts the results away. `restore`: the focus goes back to where it was, or the line lets go of it when it was
+   * nowhere; without it a click or a tab elsewhere has taken the focus already.
+   */
   close(restore: boolean): void {
     if (!this.shown) return;
     this.shown = false;
     this.root.hidden = true;
+    delete this.search.dataset['active'];
     this.input.setAttribute('aria-expanded', 'false');
     this.input.removeAttribute('aria-activedescendant');
     this.input.value = '';
     this.scope = null;
     const back = this.returnTo;
     this.returnTo = null;
-    if (!restore || !back) return;
+    if (!restore) return;
+    if (!back) {
+      this.input.blur();
+      return;
+    }
     // the drawing may have replaced a tile since: find the one at the same place
     const index = back.dataset['index'];
     const target = back.isConnected ? back : index === undefined ? null : this.doc.querySelector<HTMLElement>(`.ob-tile[data-index="${index}"]`);
@@ -252,13 +273,17 @@ export class Launcher {
 
   /** The library changed (the engine, perhaps): the rows and the engine chip follow. */
   update(): void {
-    if (this.shown) this.refresh(true);
+    this.refresh(true);
   }
 
   // ---------------------------------------------------------------- input
 
   private listen(): void {
-    const { input, root } = this;
+    const { input, root, search } = this;
+    // a click or a tab into the line opens the results, as `/` does; the event names what had the focus before
+    input.addEventListener('focus', (event) => {
+      if (!this.shown) this.show(event.relatedTarget instanceof HTMLElement ? event.relatedTarget : null);
+    });
     input.addEventListener('input', () => {
       const site = this.scope ? null : scopeByWord(this.context.library(), input.value);
       if (site) {
@@ -270,23 +295,27 @@ export class Launcher {
     input.addEventListener('keydown', (event) => this.onKey(event));
     // the focus left the line (a click elsewhere, a tab out): the launcher goes, the focus stays where it went
     input.addEventListener('blur', () => this.close(false));
+    // a click anywhere in the search pane puts the cursor in the line, and never takes it out again
+    search.addEventListener('mousedown', (event) => {
+      if (event.target === input) return;
+      event.preventDefault();
+      input.focus();
+    });
+    search.addEventListener('click', (event) => {
+      if (!(event.target as Element).closest('.ob-engine')) return;
+      if (this.scope) {
+        this.setScope(null);
+        this.refresh();
+      } else this.turnEngine();
+    });
     root.addEventListener('mousedown', (event) => {
-      const target = event.target as Element;
-      if (target === input) return;
       // keep the focus in the line; a click on the dimmed page closes
       event.preventDefault();
-      if (target.closest('.ob-scrim')) this.close(true);
+      if ((event.target as Element).closest('.ob-scrim')) this.close(true);
     });
     root.addEventListener('click', (event) => {
-      const target = event.target as Element;
-      const row = target.closest<HTMLElement>('.ob-row');
+      const row = (event.target as Element).closest<HTMLElement>('.ob-row');
       if (row) this.run(this.rows[Number(row.dataset['i'])] ?? null, event.ctrlKey || event.metaKey);
-      else if (target.closest('.ob-engine')) {
-        if (this.scope) {
-          this.setScope(null);
-          this.refresh();
-        } else this.turnEngine();
-      }
     });
     root.addEventListener('mousemove', (event) => {
       const row = (event.target as Element).closest<HTMLElement>('.ob-row');

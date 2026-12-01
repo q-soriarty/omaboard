@@ -46,7 +46,8 @@ body {
   inset: 0;
   box-sizing: border-box;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  /* the search pane (72 px, the drawing's), the sites, the status line */
+  grid-template-rows: 72px minmax(0, 1fr) auto;
   gap: var(--gap);
   padding: var(--gap);
   background: var(--bg);

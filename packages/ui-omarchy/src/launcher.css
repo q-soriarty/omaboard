@@ -1,19 +1,31 @@
 /*
- * The search launcher (the drawing's Search frame): the page dimmed, a search pane on top in the accent, the results
- * pane under it. It reuses the pane and the hint of board.css; colours are the palette's roles. Nothing moves.
+ * The search launcher (the drawings' Start and Search frames). The search pane is on the page at all times, in the
+ * quiet colours, and in the accent while the results are open: then the page is dimmed and the results pane lies
+ * over the sites, under the search pane. It reuses the pane and the hint of board.css; side.css puts the search pane
+ * on the page's grid. Colours are the palette's roles. Nothing moves.
  */
 
+/*
+ * The results' cell is the sites' (the drawing's results pane starts where the sites pane does and is as wide as
+ * the search pane); the scrim reaches over the whole page. It is above the sites and the side column, under the
+ * search pane.
+ */
 .ob-launcher {
-  position: absolute;
-  inset: 0;
+  grid-column: 1 / -2;
+  grid-row: 2;
   z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  min-height: 0;
+  max-height: 100%;
 }
 
 .ob-launcher[hidden] {
   display: none;
 }
 
-/* the page behind, at 60 % of its own background */
+/* the page behind, at 60 % of its own background; the launcher is no positioned box, so this is the page's */
 .ob-scrim {
   position: absolute;
   inset: 0;
@@ -21,28 +33,30 @@
 }
 
 /*
- * The pane titles under the scrim hang over the top edge, where the search pane sits: while the launcher is open
- * they go, so the title of the search pane stands alone (the drawing moves the pane down instead).
+ * The pane titles under the scrim hang over the edge of the results pane, which lies where they sit: while the
+ * results are open the sites' go, so the title of the results pane stands alone. The search pane's stays.
  */
-.ob:has(> .ob-launcher:not([hidden])) > .ob-pane .ob-pane-title,
+.ob:has(> .ob-launcher:not([hidden])) > .ob-pane:not(.ob-search) .ob-pane-title,
 .ob:has(> .ob-launcher:not([hidden])) > .ob-pane .ob-views {
   visibility: hidden;
 }
 
 /* ------------------------------------------------------------------ the search pane */
 
-.ob-launcher .ob-search {
-  position: absolute;
-  top: var(--gap);
-  left: var(--gap);
-  right: var(--gap);
+/* above the scrim; the quiet border and the dim title of the Start frame, the accent's and the bright one when open */
+.ob-search {
+  z-index: 2;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 12px;
-  height: 72px;
   padding: 0 calc(24px - var(--line));
   background: var(--bg);
+  cursor: text;
+}
+
+.ob-search:not([data-active]) .ob-pane-title {
+  color: var(--text-dim);
 }
 
 .ob-prompt {
@@ -101,12 +115,9 @@
 
 /* ------------------------------------------------------------------ the results pane */
 
+/* as high as its rows need, up to the page's bottom margin; then the list scrolls */
 .ob-launcher .ob-results {
-  position: absolute;
-  top: calc(var(--gap) * 2 + 72px);
-  left: var(--gap);
-  right: var(--gap);
-  max-height: calc(100% - var(--gap) * 3 - 72px);
+  min-height: 0;
   background: var(--bg);
   /* the drawing's drop shadow: black at 35 %, 10 px down, 32 px wide */
   box-shadow: 0 10px 32px rgba(0, 0, 0, 0.35);

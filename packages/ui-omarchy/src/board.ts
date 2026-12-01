@@ -140,7 +140,7 @@ export class Board {
 
     this.page = make(doc, 'div', 'ob');
     this.page.dataset['part'] = 'page';
-    this.pane = make(doc, 'section', 'ob-pane');
+    this.pane = make(doc, 'section', 'ob-pane ob-sites');
     this.pane.dataset['part'] = 'pane';
     this.pane.dataset['active'] = '';
     this.title = make(doc, 'h2', 'ob-pane-title');
@@ -229,7 +229,9 @@ export class Board {
       library: () => this.library,
       redraw: () => this.draw(),
     });
-    this.page.append(this.pane, this.side.element, status, this.launcher.root);
+    // the grid puts the search pane at the top; in the page's order it comes after the panes, so Tab reaches the
+    // tiles first and the line opens the results only when it is asked for
+    this.page.append(this.pane, this.side.element, status, this.launcher.search, this.launcher.root);
     root.replaceChildren(this.page);
     this.editor = new SiteEditor({
       doc,

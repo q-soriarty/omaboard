@@ -15,7 +15,7 @@
 
 .ob-pane-second {
   grid-column: 2;
-  grid-row: 1;
+  grid-row: 2;
 }
 
 /* the title of the pane without the focus is dim all through, number and name too (the drawing's second pane) */
