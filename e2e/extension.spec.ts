@@ -126,8 +126,8 @@ test('the settings page shows the board', async () => {
   await page.close();
 });
 
-test('the offscreen page watches the colour scheme, and the extension holds native messaging but no bookmarks or favicon permission yet', async () => {
-  await expect.poll(() => worker.evaluate('chrome.offscreen.hasDocument()')).toBe(true);
+test('the extension holds native messaging but no bookmarks or favicon permission yet, and opens no offscreen page', async () => {
+  expect(await worker.evaluate('chrome.offscreen.hasDocument()')).toBe(false);
   // Chrome counts the new tab override as a permission of its own
   expect(await worker.evaluate('chrome.permissions.getAll().then((all) => all.permissions.sort())')).toEqual([
     'nativeMessaging',

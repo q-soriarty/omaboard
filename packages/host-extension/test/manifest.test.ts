@@ -53,7 +53,9 @@ it('runs no script in other pages, takes no messages from them and keeps the def
 it('names pages and a service worker the build makes', () => {
   const input = config.build?.rollupOptions?.input as Record<string, string>;
   expect(Object.values(input).filter((file) => !existsSync(packageDir + file))).toEqual([]);
-  expect(input).toMatchObject({ newtab: 'newtab.html', settings: 'settings.html', theme: 'theme.html' });
+  expect(input).toMatchObject({ newtab: 'newtab.html', settings: 'settings.html' });
+  // the colour scheme is no longer watched by an offscreen page: the pages report the palette's colours instead
+  expect(Object.keys(input)).not.toContain('theme');
   expect(manifest.options_ui).toEqual({ page: 'settings.html', open_in_tab: true });
   expect(manifest.background).toEqual({ service_worker: 'background.js', type: 'module' });
   expect(input['background']).toBe('src/background.ts');

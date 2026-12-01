@@ -102,6 +102,32 @@ describe('startBoard', () => {
     expect(part(root, 'grid').querySelectorAll('.ob-tile').length).toBeGreaterThan(0);
   });
 
+  it("tells the worker the board's accent and background, which it draws the toolbar icon in, and again when they change", async () => {
+    const sent: unknown[] = [];
+    await start({
+      storage: { local: new FakeArea() },
+      runtime: {
+        getURL: (path) => path,
+        sendMessage: (message) => {
+          sent.push(message);
+          return Promise.resolve();
+        },
+      },
+    });
+    // the dark system of this test paints Tokyo Night
+    expect(sent).toEqual([{ kind: 'colours', accent: '#7aa2f7', bg: '#1a1b26' }]);
+    document.documentElement.style.setProperty('--accent', '#9ece6a');
+    await flush();
+    expect(sent).toEqual([
+      { kind: 'colours', accent: '#7aa2f7', bg: '#1a1b26' },
+      { kind: 'colours', accent: '#9ece6a', bg: '#1a1b26' },
+    ]);
+    for (const stop of stops.splice(0)) stop();
+    document.documentElement.style.setProperty('--accent', '#f7768e');
+    await flush();
+    expect(sent).toHaveLength(2);
+  });
+
   it('opens a tab behind this one through the tabs API', async () => {
     const created: unknown[] = [];
     const root = await start({

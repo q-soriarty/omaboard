@@ -10,6 +10,8 @@ import { imagePixels } from './pixels';
 import { lastGroup } from './omnibox';
 import { storedPrefs } from './prefs';
 import { storedSearches } from './searches';
+import { reportColours } from './toolbar';
+import type { ColoursMessage } from './toolbar';
 
 /**
  * The part of `chrome` the pages use. Outside the extension (the preview of the build) none of it is
@@ -22,8 +24,11 @@ export interface ExtensionApi {
     request(permissions: { permissions: string[] }): Promise<boolean>;
     contains(permissions: { permissions: string[] }): Promise<boolean>;
   };
-  /** The extension's own addresses: its `_favicon` address reads the browser's stored favicons. */
-  runtime?: { getURL(path: string): string };
+  /**
+   * The extension's own addresses (its `_favicon` address reads the browser's stored favicons), and the way to tell the
+   * service worker the page's colours, which it draws the toolbar icon in.
+   */
+  runtime?: { getURL(path: string): string; sendMessage?(message: ColoursMessage): Promise<unknown> };
   /** There only once the user allowed the optional `bookmarks` permission. */
   bookmarks?: { getTree(): Promise<BookmarkNode[]> };
 }
@@ -51,7 +56,7 @@ export async function startBoard(
   const permissions = chrome?.permissions;
   const runtime = chrome?.runtime;
   const store = area ? new ExtStore(area, { initial: sampleLibrary }) : new MemoryStore({ initial: sampleLibrary });
-  return mountBoard(root, store, {
+  const stop = await mountBoard(root, store, {
     ...(area && {
       searchHistory: await storedSearches(area),
       prefs: await storedPrefs(area),
@@ -76,4 +81,11 @@ export async function startBoard(
     openSettings: settings,
     ...options,
   });
+  // the board has painted its palette by now: the toolbar icon follows it, now and on every change
+  const send = runtime?.sendMessage?.bind(runtime);
+  const stopReporting = send ? reportColours(root.ownerDocument, send) : () => undefined;
+  return () => {
+    stopReporting();
+    stop();
+  };
 }

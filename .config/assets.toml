@@ -28,64 +28,24 @@ id = "simple-icons"
 version = "16.38.1"
 
 [[file]]
-path = "packages/host-extension/public/icons/mark-on-dark.svg"
-source = "rendered"
-sha256 = "3106771f042d0abbaf7e21b6480d7636ae8430931eaf0a5c704e1dae186d3c7e"
-
-[[file]]
 path = "packages/host-extension/public/icons/128.png"
 source = "rendered"
-sha256 = "c8a19fe05d7fd19bc7cd42ac6a75addde508220c7d3f675ad0c34e69ea751d3a"
+sha256 = "84594041c97eae5b767edeeb4f9c0924c7bb5623306720f69e46ae14cb93dff6"
 
 [[file]]
 path = "packages/host-extension/public/icons/16.png"
 source = "rendered"
-sha256 = "6cf3729114be697973f9e8865163ba706b2bfc04ce06b74bea848e18663b7a99"
+sha256 = "272adc1f9d738bb80f9c2d8137887d8b070feac5cda328ed8b47a14009c2e0fd"
 
 [[file]]
 path = "packages/host-extension/public/icons/32.png"
 source = "rendered"
-sha256 = "46e858097cce1c4346a8d8732eed01ec448f88130e8935099b9d7f1d31e3e8f2"
+sha256 = "27e5a8b6ea0a0e661ea29786eb82e679ac7257cfca3000680b73760519a10a38"
 
 [[file]]
 path = "packages/host-extension/public/icons/48.png"
 source = "rendered"
-sha256 = "65110c5682ca85e5b7a59029d7ea0fb3bc2560af28ce268c0f3702a27d758398"
-
-[[file]]
-path = "packages/host-extension/public/icons/mark.svg"
-source = "rendered"
-sha256 = "a69ebf1c63436ed61507d2f5df61eddbf7b955813e1335bf841ad11f6ace923e"
-
-[[file]]
-path = "packages/host-extension/public/icons/toolbar-on-dark-16.png"
-source = "rendered"
-sha256 = "e69184582adf3b620e6490e523fe1ebc371219c98e1e2b62c357b2926d824856"
-
-[[file]]
-path = "packages/host-extension/public/icons/toolbar-on-dark-24.png"
-source = "rendered"
-sha256 = "af8a288d30580470492cc821eda143a8917e4ccd4d770fecd3b3a66e16a59351"
-
-[[file]]
-path = "packages/host-extension/public/icons/toolbar-on-dark-32.png"
-source = "rendered"
-sha256 = "ef93bf7eb508d3b8352dc2947014891405d6d12789e7a58c608dc3058e7362b1"
-
-[[file]]
-path = "packages/host-extension/public/icons/toolbar-on-light-16.png"
-source = "rendered"
-sha256 = "7be2834f63596f2299eea53aa170c3ff31920e73b3c34c546783d0ce30daae81"
-
-[[file]]
-path = "packages/host-extension/public/icons/toolbar-on-light-24.png"
-source = "rendered"
-sha256 = "41fd53f425b52c860cbbe20a82a4b2e73b464487a3730f324049336e6528fbb7"
-
-[[file]]
-path = "packages/host-extension/public/icons/toolbar-on-light-32.png"
-source = "rendered"
-sha256 = "e03802d3cd856a1803fd9e24ba8b61a762469bbda7e9405dfa3fa653be3b57cf"
+sha256 = "28ec8d036af85e607a79ec15dbb3d85e4163a7347d7bbdcc955d9dc58b50ddbd"
 
 [[file]]
 path = "packages/ui/assets/fonts/IBMPlexMono-Regular.woff2"

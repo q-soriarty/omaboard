@@ -18,7 +18,6 @@ export default defineConfig({
         // reads image pixels through a canvas, which only a real browser draws; run by the e2e favicon test
         'packages/host-extension/src/pixels.ts',
         'packages/host-extension/src/settings.ts',
-        'packages/host-extension/src/theme.ts',
         'packages/ui/src/dev.ts',
         // the page of the dev server: wiring only
         'packages/ui-omarchy/src/dev.ts',
