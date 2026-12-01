@@ -1,5 +1,5 @@
-import { faviconTone } from '@omaboard/ui';
-import type { FaviconSource } from '@omaboard/ui';
+import { faviconTone } from '@omaboard/ui-omarchy';
+import type { FaviconSource } from '@omaboard/ui-omarchy';
 
 /**
  * What the favicon source needs of the browser: the optional `favicon` permission, and the pixels of an image

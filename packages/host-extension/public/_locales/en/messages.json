@@ -1,0 +1,6 @@
+{
+  "newTabTitle": {
+    "message": "New Tab",
+    "description": "The title of the new tab page, as the browser's own new tab has it."
+  }
+}

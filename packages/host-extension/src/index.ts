@@ -9,5 +9,7 @@ export type { Disposition, OmniboxApi, OmniboxOptions, OmniboxTabs } from './omn
 export { followScheme, reportScheme, toolbarIcon, watchScheme } from './toolbar';
 export type { ActionApi, OffscreenApi, SchemeMessage } from './toolbar';
 export { storedSearches } from './searches';
+export { localiseTitle } from './title';
+export type { I18nApi } from './title';
 export { startBoard } from './start';
 export type { ExtensionApi, StartOptions } from './start';

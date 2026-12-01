@@ -5,6 +5,7 @@
   "version": "0.1.0.1",
   "version_name": "0.1.0-beta.1",
   "description": "A start page for the new tab: your sites in groups, kept on your own computer.",
+  "default_locale": "en",
   "chrome_url_overrides": {
     "newtab": "newtab.html"
   },

@@ -22,6 +22,7 @@ const manifest = JSON.parse(readFileSync(publicDir + 'manifest.json', 'utf8')) a
   icons: Record<string, string>;
   action: { default_icon: Record<string, string> };
   omnibox?: { keyword: string };
+  default_locale?: string;
 };
 
 it('is a Manifest V3 extension that takes over the new tab', () => {
@@ -81,6 +82,15 @@ it('has an install guide for this version in Chrome, Brave, Edge and Helium', ()
 it('zips the build under the name of its version', () => {
   const plugins = (config.plugins ?? []).flat() as { name?: string; version?: string }[];
   expect(plugins.find((plugin) => plugin.name === 'omaboard-zip')?.version).toBe(manifest.version_name);
+});
+
+it('has its messages in English, the default, and in Hungarian, each with the title of the new tab', () => {
+  expect(manifest.default_locale).toBe('en');
+  expect(readdirSync(publicDir + '_locales').sort()).toEqual(['en', 'hu']);
+  for (const locale of ['en', 'hu']) {
+    const messages = JSON.parse(readFileSync(`${publicDir}_locales/${locale}/messages.json`, 'utf8')) as Record<string, { message: string }>;
+    expect(Object.keys(messages), locale).toEqual(['newTabTitle']);
+  }
 });
 
 it('takes the address bar after the keyword h', () => {
