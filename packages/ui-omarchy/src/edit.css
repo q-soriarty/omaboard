@@ -109,7 +109,7 @@
 
 /* ------------------------------------------------------------------ the window */
 
-.ob-scrim {
+.ob-window-scrim {
   position: fixed;
   inset: 0;
   z-index: 10;
@@ -124,9 +124,9 @@
   line-height: 1.4;
 }
 
-.ob-scrim *,
-.ob-scrim *::before,
-.ob-scrim *::after {
+.ob-window-scrim *,
+.ob-window-scrim *::before,
+.ob-window-scrim *::after {
   box-sizing: border-box;
   border-radius: 0;
 }
@@ -182,7 +182,7 @@
   font-size: 12px;
 }
 
-.ob-row {
+.ob-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;

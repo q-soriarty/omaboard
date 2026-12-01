@@ -76,8 +76,8 @@ export class SiteWindow {
     this.icon = options.site?.icon ?? null;
     const groups = options.library.groups;
 
-    this.scrim = make(doc, 'div', 'ob-scrim');
-    this.scrim.dataset['part'] = 'scrim';
+    this.scrim = make(doc, 'div', 'ob-window-scrim');
+    this.scrim.dataset['part'] = 'window-scrim';
     const win = make(doc, 'div', 'ob-window');
     win.dataset['part'] = 'window';
     win.setAttribute('role', 'dialog');
@@ -121,7 +121,7 @@ export class SiteWindow {
       ['description', 'description', this.description],
     ];
     for (const [field, label, input] of fields) win.append(this.field(field, label, input));
-    const row = make(doc, 'div', 'ob-row');
+    const row = make(doc, 'div', 'ob-pair');
     row.append(this.field('group', 'group', this.group), this.field(null, 'jump code', this.jump));
     win.append(row);
 

@@ -234,7 +234,7 @@ describe('adding a site', () => {
     click(part(main, 'cancel'));
     expect(noWindow(main)).toBe(true);
     press('n');
-    click(part(main, 'scrim'));
+    click(part(main, 'window-scrim'));
     expect(noWindow(main)).toBe(true);
     press('n');
     click(part(windowOf(main), 'window-title'));
