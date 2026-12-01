@@ -6,6 +6,7 @@ import { make } from './dom';
 import { SiteEditor } from './edit';
 import type { Hint } from './edit';
 import { FaviconCache } from './favicons';
+import { GroupEditor } from './group-edit';
 import type { FaviconSource } from './favicons';
 import { codeStep, keyAction } from './keys';
 import type { KeyPress } from './keys';
@@ -88,6 +89,7 @@ export class Board {
   private snapshots: number;
   private readonly stops: (() => void)[] = [];
   private readonly editor: SiteEditor;
+  private readonly groupEditor: GroupEditor;
 
   private readonly page: HTMLElement;
   private readonly pane: HTMLElement;
@@ -131,7 +133,7 @@ export class Board {
     this.grid.dataset['part'] = 'grid';
     this.views = make(doc, 'div', 'ob-views');
     this.views.dataset['part'] = 'views';
-    this.empty = make(doc, 'p', 'ob-empty');
+    this.empty = make(doc, 'div', 'ob-empty');
     this.empty.dataset['part'] = 'empty';
     this.pane.append(this.title, this.views, this.grid, this.empty);
     const status = make(doc, 'footer', 'ob-status');
@@ -162,6 +164,24 @@ export class Board {
       openBehind: options.openBehind ?? this.open,
       history: options.searchHistory ?? memoryHistory(),
     });
+    this.groupEditor = new GroupEditor({
+      doc,
+      page: this.page,
+      pane: this.pane,
+      empty: this.empty,
+      store,
+      favicons: options.favicons,
+      library: () => this.library,
+      group: () => this.activeGroup(),
+      activeIndex: () => this.activeIndex(),
+      choose: (index) => this.choose(index),
+      bookmarks: options.bookmarks,
+      editing: () => this.editor.editing,
+      siteWindow: () => this.editor.busy,
+      addSite: () => this.editor.addSite(),
+      redraw: () => this.draw(),
+    });
+    this.side = new Side(doc, store, options.now ?? (() => new Date()), this.groupEditor.element);
     const favicons = options.favicons;
     this.settings = new SettingsWindow(doc, {
       store,
@@ -172,7 +192,6 @@ export class Board {
       ...(favicons && { allowFavicons: () => this.allowFavicons(favicons) }),
       save: options.save ?? ((filename, text) => saveFile(doc, filename, text)),
     });
-    this.side = new Side(doc, store, options.now ?? (() => new Date()));
     this.second = new SecondPane({
       doc,
       page: this.page,
@@ -242,6 +261,7 @@ export class Board {
   stop(): void {
     this.panel?.close();
     this.editor.stop();
+    this.groupEditor.stop();
     for (const stop of this.stops.splice(0)) stop();
     this.settings.close();
     clearPalette(this.doc.documentElement);
@@ -319,6 +339,7 @@ export class Board {
       return;
     }
     if (this.codes !== null && this.onCodeKey(event, press, this.codes)) return;
+    if (this.groupEditor.onKey(event, press)) return;
     if (this.editor.onKey(event, press)) return;
     if (this.second.onKey(event, press)) return;
     const action = keyAction(press, this.library.groups.length);
@@ -399,16 +420,14 @@ export class Board {
         make(doc, 'span', 'ob-count', `${group.sites.length} ${group.sites.length === 1 ? 'site' : 'sites'}`),
       );
     } else this.title.replaceChildren(make(doc, 'span', 'ob-title-name', 'no groups'));
-    const count = group?.sites.length ?? 0;
     const layout = this.library.settings.layout;
     this.grid.dataset['layout'] = layout;
     this.pane.dataset['layout'] = layout;
     this.views.replaceChildren(...viewSwitch(doc, layout));
     this.grid.replaceChildren(...siteTiles(doc, group, layout, this.favicons));
-    this.grid.hidden = count === 0;
-    this.empty.hidden = count > 0;
-    this.empty.textContent = group ? 'No sites in this group yet.' : 'No groups yet.';
+    this.grid.hidden = !group;
     this.editor.draw();
+    this.groupEditor.draw();
     this.second.draw(layout);
     if (!this.focusedGroup()?.sites.length) this.codes = null;
 
@@ -443,7 +462,7 @@ export class Board {
     const count = this.library.groups.length;
     const hints: readonly Hint[] =
       typed === null
-        ? (this.editor.hints() ??
+        ? (this.groupEditor.hints(this.editor.hints()) ??
           (count > 0
             ? [
                 ['/', 'search'],

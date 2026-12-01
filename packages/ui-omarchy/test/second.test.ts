@@ -236,7 +236,9 @@ describe('tab', () => {
     press('e');
     expect(part(main, 'page').hasAttribute('data-edit')).toBe(true);
     expect(focusOn(main)).toBe('first');
-    expect(press('Tab').defaultPrevented).toBe(false);
+    // the group editor takes the key (sites and groups), not the second pane
+    expect(press('Tab').defaultPrevented).toBe(true);
+    expect(part(main, 'page').hasAttribute('data-groups-focus')).toBe(true);
     expect(focusOn(main)).toBe('first');
     // no hint in either title, nothing to focus
     expect(title(main)).toBe('2 Work 30 sites · edit mode');

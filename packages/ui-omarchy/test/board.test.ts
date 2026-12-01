@@ -51,11 +51,12 @@ describe('the grid pane', () => {
   it('says so when the group has no sites, and when there are no groups', async () => {
     const { main } = await mount(library());
     press('3');
-    expect(part(main, 'empty').textContent).toBe('No sites in this group yet.');
-    expect(part(main, 'grid').children).toHaveLength(0);
+    expect(part(main, 'empty').querySelector('.ob-empty-title')?.textContent).toBe('Empty is empty');
+    // only the new site tile is in the grid
+    expect([...part(main, 'grid').children].map((node) => (node as HTMLElement).dataset['part'])).toEqual(['add-site']);
     const bare = await mount(emptyLibrary());
     expect(title(bare.main)).toBe('no groups');
-    expect(part(bare.main, 'empty').textContent).toBe('No groups yet.');
+    expect(part(bare.main, 'empty').querySelector('.ob-empty-title')?.textContent).toBe('no groups yet');
     expect(hints(bare.main)).toBe('/ search · t to-do');
   });
 

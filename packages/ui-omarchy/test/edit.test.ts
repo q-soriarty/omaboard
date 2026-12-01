@@ -76,7 +76,7 @@ describe('edit mode', () => {
     expect(part(main, 'pane').hasAttribute('data-edit')).toBe(true);
     expect(title(main)).toBe('1 Start 3 sites · edit mode');
     expect(part(main, 'edit-done').textContent).toBe('escdone');
-    expect(hints(main)).toBe('↵ grab · ←↑↓→ move · m to group · r edit site · x delete · esc done');
+    expect(hints(main)).toBe('↵ grab · ←↑↓→ move · m to group · r edit site · x delete · tab groups · esc done');
     expect(cursor(main)).toBe('Mail');
   });
 
@@ -284,7 +284,7 @@ describe('adding a site', () => {
     expect(part(main, 'window-error').textContent).toBe('site: no site s1');
   });
 
-  it('opens from the new site tile, which is no site tile, and only in a group that has sites', async () => {
+  it('opens from the new site tile, which is no site tile, and which an empty group has too', async () => {
     const { main } = await start();
     const add = part(main, 'add-site');
     expect(add.textContent).toBe('+ new siten');
@@ -294,15 +294,18 @@ describe('adding a site', () => {
     expect(noWindow(main)).toBe(false);
     press('Escape');
     press('3');
-    expect(main.querySelector('[data-part="add-site"]')).toBeNull();
-    // n still adds to the empty group
+    expect(part(main, 'add-site')).toBeTruthy();
+    // n adds to the empty group
     press('n');
     expect(part(main, 'window-in').textContent).toBe('in3 Empty');
   });
 
   it('does nothing without a group, and for a held key or a text field', async () => {
     const bare = await mount(emptyLibrary());
-    expect(press('n').defaultPrevented).toBe(false);
+    // a site needs a group: n asks for a new group there instead (group-edit.test.ts)
+    press('n');
+    expect(part(bare.main, 'window-title').textContent).toBe('new group');
+    press('Escape');
     expect(noWindow(bare.main)).toBe(true);
     const { main } = await start();
     expect(press('n', { repeat: true }).defaultPrevented).toBe(false);
