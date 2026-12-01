@@ -55,6 +55,12 @@ describe('settings.set', () => {
     expect(run('settings.set', library, { activeGroup: null }).library.settings.activeGroup).toBeNull();
   });
 
+  it('refuses the old layout names, naming the field', () => {
+    expect(errorOf('settings.set', library, { layout: 'classic' }).message).toBe('layout: must be one of grid, list, compact');
+    expect(errorOf('settings.set', library, { layout: 'simple' }).message).toBe('layout: must be one of grid, list, compact');
+    expect(run('settings.set', library, { layout: 'list' }).library.settings.layout).toBe('list');
+  });
+
   it('names every wrong setting and every unknown one', () => {
     expect(
       errorOf('settings.set', library, { density: 'roomy', columns: 13, engine: 'bing', wallpaper: 'x' }).message,

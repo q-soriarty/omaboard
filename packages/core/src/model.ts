@@ -14,7 +14,7 @@ export type Theme = (typeof THEMES)[number];
 export const DENSITIES = ['dense', 'normal', 'spacious'] as const;
 export type Density = (typeof DENSITIES)[number];
 
-export const LAYOUTS = ['classic', 'simple', 'compact'] as const;
+export const LAYOUTS = ['grid', 'list', 'compact'] as const;
 export type Layout = (typeof LAYOUTS)[number];
 
 /** The search engines, in the order of the table in `search.ts`, which has their addresses. */
@@ -77,7 +77,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   density: 'normal',
   columns: 0,
-  layout: 'classic',
+  layout: 'grid',
   engine: 'ddg',
   motion: 'reduced',
   activeGroup: null,
