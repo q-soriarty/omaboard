@@ -32,7 +32,7 @@ function access(allowed = true): FaviconAccess & { log: string[] } {
 describe('faviconAddress', () => {
   it("names the page in the extension's own favicon address, never the site", () => {
     expect(faviconAddress(BASE, 'https://mail.example.com/inbox?a=1&b=2')).toBe(
-      'chrome-extension://abc/_favicon/?pageUrl=https%3A%2F%2Fmail.example.com%2Finbox%3Fa%3D1%26b%3D2&size=32',
+      'chrome-extension://abc/_favicon/?pageUrl=https%3A%2F%2Fmail.example.com%2Finbox%3Fa%3D1%26b%3D2&size=64',
     );
   });
 });

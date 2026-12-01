@@ -2,7 +2,7 @@ import { jumpCode } from '@omaboard/core';
 import type { Group, Layout } from '@omaboard/core';
 import type { FaviconCache } from './favicons';
 import { siteIcon, tile } from './tiles';
-import { listDetails, listHeader } from './views';
+import { gridDetails, listDetails, listHeader } from './views';
 
 /**
  * The children of a sites pane's grid: the tiles of `group` in the view `layout`, with the list's header over the
@@ -17,7 +17,7 @@ export function siteTiles(doc: Document, group: Group | undefined, layout: Layou
     ...(layout === 'list' && count > 0 ? [listHeader(doc)] : []),
     ...sites.map((site, i) => {
       const favicon = (site.icon ?? mode) === 'favicon' ? favicons.get(site.url) : undefined;
-      const details = layout === 'list' ? listDetails(doc, site) : [];
+      const details = layout === 'list' ? listDetails(doc, site) : layout === 'grid' ? gridDetails(doc, site) : [];
       return tile(doc, site, i, jumpCode(i, count), siteIcon(doc, site, mode, favicon), details);
     }),
   ];

@@ -41,6 +41,16 @@ export function shownAddress(url: string): string {
   return host + (pathname === '/' ? '' : pathname.replace(/\/$/, ''));
 }
 
+/**
+ * The lines the grid view adds to a tile (the drawing's Start frame): the site's address under its name, and its
+ * description under both, in two lines at most. A site with no description gets no description element, so its
+ * tile takes no line for one. Both are text.
+ */
+export function gridDetails(doc: Document, site: Site): HTMLElement[] {
+  const address = make(doc, 'span', 'ob-address', shownAddress(site.url));
+  return site.description ? [address, make(doc, 'span', 'ob-description', site.description)] : [address];
+}
+
 /** The address and the description of a site, the two columns the list adds to a tile. Both are text. */
 export function listDetails(doc: Document, site: Site): HTMLElement[] {
   return [make(doc, 'span', 'ob-address', shownAddress(site.url)), make(doc, 'span', 'ob-description', site.description)];

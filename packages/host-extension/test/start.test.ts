@@ -204,7 +204,7 @@ describe('startBoard', () => {
     const root = await start(chrome, { pixels });
     await flush();
     const images = [...part(root, 'grid').querySelectorAll('.ob-icon img')].map((img) => img.getAttribute('src'));
-    expect(images).toEqual(['chrome-extension://abc/_favicon/?pageUrl=https%3A%2F%2Fgithub.com&size=32']);
+    expect(images).toEqual(['chrome-extension://abc/_favicon/?pageUrl=https%3A%2F%2Fgithub.com&size=64']);
     // showing what the browser already has asks for nothing
     expect(asked).toEqual([]);
   });
