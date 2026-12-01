@@ -32,7 +32,7 @@ interface DrawingDocument {
 }
 
 const DRAWING = new URL('../../../docs/design/omaboard.figcraft', import.meta.url);
-const PHOSPHOR_MAP = new URL('../../../packages/ui/assets/fonts/phosphor-map.json', import.meta.url);
+const PHOSPHOR_MAP = new URL('../../../packages/ui-omarchy/assets/fonts/phosphor-map.json', import.meta.url);
 
 /** Reads one file out of a zip archive through its central directory (deflate or stored). */
 function unzip(archive: Buffer, wanted: string): Buffer {

@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="620" height="126" viewBox="0 0 620 126">
-<title>omaboard placeholder lockup</title>
-<rect x="0" y="0" width="60" height="60" rx="8" fill="#D4D4D4"/>
-<rect x="66" y="0" width="60" height="60" rx="8" fill="#D4D4D4"/>
-<rect x="0" y="66" width="60" height="60" rx="8" fill="#D4D4D4"/>
-<rect x="66" y="66" width="60" height="60" rx="8" fill="#D4D4D4"/>
-<text x="160" y="92" fill="#D4D4D4" font-family="ui-sans-serif, system-ui, sans-serif" font-size="84" font-weight="600" textLength="460" lengthAdjust="spacingAndGlyphs">omaboard</text>
-</svg>
