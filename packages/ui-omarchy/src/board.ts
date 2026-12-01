@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { jumpCode } from '@omaboard/core';
-import type { Group, ImportGroup, Library } from '@omaboard/core';
-import type { State } from '@omaboard/store';
+import type { Group, ImportGroup, Layout, Library } from '@omaboard/core';
+import type { State, Store } from '@omaboard/store';
 import './board.css';
 import { make } from './dom';
 import { FaviconCache } from './favicons';
@@ -13,6 +13,7 @@ import { memoryPrefs } from './prefs';
 import type { PagePrefs } from './prefs';
 import type { SearchHistory } from './search';
 import { isWebAddress, siteIcon, tile } from './tiles';
+import { listDetails, listHeader, nextLayout, viewSwitch } from './views';
 
 /** The part of a `MediaQueryList` the page needs to follow the system's colour scheme. */
 export interface SchemeQuery {
@@ -69,12 +70,14 @@ export class Board {
   private readonly pane: HTMLElement;
   private readonly title: HTMLElement;
   private readonly grid: HTMLElement;
+  private readonly views: HTMLElement;
   private readonly empty: HTMLElement;
   private readonly groups: HTMLElement;
   private readonly keys: HTMLElement;
 
   constructor(
     private readonly root: HTMLElement,
+    private readonly store: Store,
     state: State,
     private readonly options: BoardOptions = {},
   ) {
@@ -99,9 +102,11 @@ export class Board {
     this.pane.setAttribute('aria-labelledby', this.title.id);
     this.grid = make(doc, 'div', 'ob-grid');
     this.grid.dataset['part'] = 'grid';
+    this.views = make(doc, 'div', 'ob-views');
+    this.views.dataset['part'] = 'views';
     this.empty = make(doc, 'p', 'ob-empty');
     this.empty.dataset['part'] = 'empty';
-    this.pane.append(this.title, this.grid, this.empty);
+    this.pane.append(this.title, this.views, this.grid, this.empty);
     const status = make(doc, 'footer', 'ob-status');
     status.dataset['part'] = 'status';
     this.groups = make(doc, 'nav', 'ob-groups');
@@ -136,6 +141,12 @@ export class Board {
     };
     this.groups.addEventListener('click', onClick);
     this.stops.push(() => this.groups.removeEventListener('click', onClick));
+    const onView = (event: MouseEvent): void => {
+      const button = (event.target as Element).closest<HTMLElement>('button[data-layout]');
+      if (button) this.setLayout(button.dataset['layout'] as Layout);
+    };
+    this.views.addEventListener('click', onView);
+    this.stops.push(() => this.views.removeEventListener('click', onView));
 
     this.draw();
   }
@@ -177,6 +188,12 @@ export class Board {
     this.draw();
   }
 
+  /** The view is a library field: changing it is the command `settings.set`, one snapshot, one undo. */
+  private setLayout(layout: Layout): void {
+    if (layout === this.library.settings.layout) return;
+    void this.store.apply('settings.set', { layout });
+  }
+
   private onKey(event: KeyboardEvent): void {
     const target = event.target as Element | null;
     const press: KeyPress = {
@@ -193,6 +210,7 @@ export class Board {
     if (!action) return;
     event.preventDefault();
     if (action.kind === 'group') this.choose(action.index);
+    else if (action.kind === 'view') this.setLayout(nextLayout(this.library.settings.layout));
     else if (this.activeGroup()?.sites.length) this.setCodes('');
   }
 
@@ -239,11 +257,17 @@ export class Board {
     const sites = group?.sites ?? [];
     const count = sites.length;
     const mode = group?.iconMode ?? 'phosphor';
+    const layout = this.library.settings.layout;
+    this.grid.dataset['layout'] = layout;
+    this.pane.dataset['layout'] = layout;
+    this.views.replaceChildren(...viewSwitch(doc, layout));
     this.grid.replaceChildren(
+      ...(layout === 'list' && count > 0 ? [listHeader(doc)] : []),
       ...sites.map((site, i) => {
         // only the favicon mode asks the browser's store, and only for the sites it draws
         const favicon = (site.icon ?? mode) === 'favicon' ? this.favicons.get(site.url) : undefined;
-        return tile(doc, site, i, jumpCode(i, count), siteIcon(doc, site, mode, favicon));
+        const details = layout === 'list' ? listDetails(doc, site) : [];
+        return tile(doc, site, i, jumpCode(i, count), siteIcon(doc, site, mode, favicon), details);
       }),
     );
     this.grid.hidden = count === 0;

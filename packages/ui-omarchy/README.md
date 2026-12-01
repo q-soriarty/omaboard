@@ -1,7 +1,7 @@
 # @omaboard/ui-omarchy
 
 The page of omaboard in Omarchy's visual language: the group in view as a grid pane of site tiles, in one of the
-bundled Omarchy palettes. The extension mounts it on its new tab page. `src/index.ts` is the only entry; it exports
+bundled Omarchy palettes, as a grid, a list or compact tiles. The extension mounts it on its new tab page. `src/index.ts` is the only entry; it exports
 `mountBoard`, `memoryHistory` and `faviconTone`, the palettes and their types.
 
 `npm run dev` at the repository root serves it on a store in memory with the sample library.
@@ -60,3 +60,11 @@ custom property on the root:
 | `1` to `9` | the group of that number (up to the number of groups) |
 | `f`, then the letters | opens the tile with that jump code (core's `jumpCode`); with Shift, in a tab behind this one |
 | `Escape` | puts the jump codes away |
+| `v` | the next view: grid, list, compact, grid; runs `settings.set` with the new `layout` (one snapshot, one undo) |
+
+## Views
+
+`settings.layout` is a library field: it picks how the pane draws the group, and it travels with the library. The
+pane's grid carries it as `data-layout`, and each view is its own CSS grid (`src/views.css`): `grid` tiles, `list`
+a row per site (icon, name, address, description, key) under a header, `compact` smaller tiles. The three names sit
+in the pane's top border, the one in view in the accent; a click on one is the same change as `v`.
