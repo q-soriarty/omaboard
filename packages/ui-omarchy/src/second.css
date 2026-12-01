@@ -23,8 +23,8 @@
   color: var(--text-dim);
 }
 
-/* a group dragged over the pane: it would be the group the pane shows */
-.ob-pane-second[data-drop] {
+/* what is dragged over a pane (a group, a site, a tile): the accent outline, the same on both panes; the edit mode border is yellow, so the outline wins there */
+.ob[data-second] .ob-pane[data-drop] {
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
 }

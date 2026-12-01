@@ -235,6 +235,9 @@ export class Board {
       wide: options.wide ?? win.matchMedia(ULTRAWIDE_QUERY),
       library: () => this.library,
       redraw: () => this.draw(),
+      busy: () => this.editor.holding,
+      move: (site, place) => this.editor.moveSite(site, place),
+      show: (id) => this.choose(this.library.groups.findIndex((group) => group.id === id)),
       drag: this.drag,
     });
     // the grid puts the search pane at the top; in the page's order it comes after the panes, so Tab reaches the
