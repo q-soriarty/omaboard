@@ -105,8 +105,10 @@ describe('the views', () => {
   it('draw no header over a group without sites', async () => {
     const lib = viewing('list');
     const { main } = await mount({ ...lib, settings: { ...lib.settings, activeGroup: 'g3' } });
-    expect(grid(main).children).toHaveLength(0);
-    expect(part(main, 'empty').textContent).toBe('No sites in this group yet.');
+    // no header and no tile, only the new site tile
+    expect(grid(main).querySelectorAll('.ob-tile')).toHaveLength(0);
+    expect([...grid(main).children].map((node) => (node as HTMLElement).dataset['part'])).toEqual(['add-site']);
+    expect(part(main, 'empty').querySelector('.ob-empty-title')?.textContent).toBe('Empty is empty');
   });
 
   it('keep the jump codes working in every view', async () => {

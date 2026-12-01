@@ -1,9 +1,10 @@
-import { CommandError, ICON_MODES, hostOf, jumpCode } from '@omaboard/core';
+import { ICON_MODES, hostOf, jumpCode } from '@omaboard/core';
 import type { IconMode, Library, Site } from '@omaboard/core';
 import type { Store } from '@omaboard/store';
 import { make } from './dom';
 import type { Favicon, FaviconSource } from './favicons';
 import { isWebAddress, siteIcon } from './tiles';
+import { WindowFrame } from './window-frame';
 
 /**
  * The floating window that adds a site or edits one: address, name, description, group, icon mode. It draws the
@@ -42,14 +43,10 @@ const MODE_LABEL: Readonly<Record<IconMode, string>> = {
   initial: 'initial',
 };
 
-/** The focusable parts of the window, in the order Tab visits them. */
-const FOCUSABLE = 'input, textarea, select, button:not([disabled])';
-
 export class SiteWindow {
   private readonly doc: Document;
   private readonly editing: Site | undefined;
-  private readonly scrim: HTMLElement;
-  private readonly inGroup: HTMLElement;
+  private readonly frame: WindowFrame;
   private readonly address: HTMLInputElement;
   private readonly name: HTMLInputElement;
   private readonly description: HTMLTextAreaElement;
@@ -58,8 +55,6 @@ export class SiteWindow {
   private readonly modes = new Map<IconMode, HTMLButtonElement>();
   private readonly note: HTMLElement;
   private readonly preview: HTMLElement;
-  private readonly errors = new Map<string, HTMLElement>();
-  private readonly general: HTMLElement;
   private readonly before: Element | null;
   private icon: IconMode | null;
   private favicon: Favicon | undefined;
@@ -76,19 +71,9 @@ export class SiteWindow {
     this.icon = options.site?.icon ?? null;
     const groups = options.library.groups;
 
-    this.scrim = make(doc, 'div', 'ob-window-scrim');
-    this.scrim.dataset['part'] = 'window-scrim';
-    const win = make(doc, 'div', 'ob-window');
-    win.dataset['part'] = 'window';
-    win.setAttribute('role', 'dialog');
-    win.setAttribute('aria-modal', 'true');
-    const heading = make(doc, 'h2', 'ob-window-title');
-    heading.dataset['part'] = 'window-title';
-    heading.id = 'ob-window-title';
-    heading.textContent = this.editing ? 'edit site' : 'new site';
-    win.setAttribute('aria-labelledby', heading.id);
-    this.inGroup = make(doc, 'span', 'ob-window-in');
-    this.inGroup.dataset['part'] = 'window-in';
+    const frame = new WindowFrame(doc, options.parent, this.editing ? 'edit site' : 'new site', () => this.close(null));
+    this.frame = frame;
+    const win = frame.win;
 
     this.address = make(doc, 'input', 'ob-input');
     this.address.type = 'text';
@@ -120,9 +105,9 @@ export class SiteWindow {
       ['name', 'name', this.name],
       ['description', 'description', this.description],
     ];
-    for (const [field, label, input] of fields) win.append(this.field(field, label, input));
+    for (const [field, label, input] of fields) win.append(frame.field(field, label, input));
     const row = make(doc, 'div', 'ob-pair');
-    row.append(this.field('group', 'group', this.group), this.field(null, 'jump code', this.jump));
+    row.append(frame.field('group', 'group', this.group), frame.field(null, 'jump code', this.jump));
     win.append(row);
 
     const modes = make(doc, 'div', 'ob-modes');
@@ -139,7 +124,7 @@ export class SiteWindow {
       button.addEventListener('click', () => this.pick(mode));
       modes.append(button);
     }
-    win.append(this.field('icon', 'icon', modes));
+    win.append(frame.field('icon', 'icon', modes));
     this.note = make(doc, 'p', 'ob-note-line');
     this.note.dataset['part'] = 'favicon-note';
     this.note.setAttribute('role', 'status');
@@ -150,58 +135,15 @@ export class SiteWindow {
     this.preview.dataset['part'] = 'preview';
     win.append(previewLabel, this.preview);
 
-    this.general = make(doc, 'p', 'ob-error');
-    this.general.dataset['part'] = 'window-error';
-    this.general.setAttribute('role', 'alert');
-    this.general.hidden = true;
-    const actions = make(doc, 'div', 'ob-actions');
-    const cancel = make(doc, 'button', 'ob-button');
-    cancel.type = 'button';
-    cancel.dataset['part'] = 'cancel';
-    cancel.append(make(doc, 'span', 'ob-key', 'esc'), make(doc, 'span', '', 'cancel'));
-    cancel.addEventListener('click', () => this.close(null));
-    const submit = make(doc, 'button', 'ob-button ob-primary');
-    submit.type = 'button';
-    submit.dataset['part'] = 'submit';
-    submit.append(make(doc, 'span', 'ob-key', 'ctrl ↵'), make(doc, 'span', '', this.editing ? 'save' : 'add site'));
-    submit.addEventListener('click', () => void this.save());
-    actions.append(cancel, submit);
-    win.append(this.general, actions);
-    win.prepend(heading, this.inGroup);
+    frame.actions(this.editing ? 'save' : 'add site', () => this.close(null), () => void this.save());
 
-    this.scrim.append(win);
-    this.scrim.addEventListener('click', (event) => {
-      if (event.target === this.scrim) this.close(null);
-    });
     this.address.addEventListener('change', () => this.lookup());
     for (const input of [this.address, this.name, this.description]) input.addEventListener('input', () => this.refresh());
     this.group.addEventListener('change', () => this.refresh());
 
-    options.parent.append(this.scrim);
     this.refresh();
     this.lookup();
     this.address.focus();
-  }
-
-  /** A labelled field with room for its problem under it. `field` is the command's name for it, or `null`. */
-  private field(field: FieldName | null, label: string, input: HTMLElement): HTMLElement {
-    const box = make(this.doc, 'div', 'ob-field');
-    const text = make(this.doc, 'label', 'ob-label', label);
-    if (!(input instanceof HTMLDivElement)) {
-      input.id = `ob-field-${label.replace(/\s+/g, '-')}`;
-      text.htmlFor = input.id;
-    }
-    box.append(text, input);
-    if (field) {
-      input.dataset['field'] = field;
-      const problem = make(this.doc, 'p', 'ob-error');
-      problem.dataset['field'] = field;
-      problem.id = `ob-error-${field}`;
-      problem.hidden = true;
-      this.errors.set(field, problem);
-      box.append(problem);
-    }
-    return box;
   }
 
   /** The id of the group `id`, or of the first when the library no longer has it. */
@@ -235,7 +177,7 @@ export class SiteWindow {
     const doc = this.doc;
     const groups = this.options.library.groups;
     const at = groups.findIndex((group) => group.id === this.group.value);
-    this.inGroup.replaceChildren(make(doc, 'span', 'ob-dim', 'in'), make(doc, 'span', '', at >= 0 ? `${at + 1} ${groups[at]?.name ?? ''}` : ''));
+    this.frame.aside.replaceChildren(make(doc, 'span', 'ob-dim', 'in'), make(doc, 'span', '', at >= 0 ? `${at + 1} ${groups[at]?.name ?? ''}` : ''));
     this.jump.value = this.code();
 
     const mode = this.mode();
@@ -335,68 +277,7 @@ export class SiteWindow {
 
   /** Handles a key while the window is open. Every key is the window's: the page behind it does not hear them. */
   key(event: KeyboardEvent): void {
-    const target = event.target as Element | null;
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      this.close(null);
-    } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault();
-      void this.save();
-    } else if (event.key === 'Enter' && target instanceof HTMLInputElement && !target.readOnly) {
-      event.preventDefault();
-      void this.save();
-    } else if (event.key === 'Tab') this.tab(event);
-  }
-
-  /** Keeps Tab inside the window. */
-  private tab(event: KeyboardEvent): void {
-    const items = [...this.scrim.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((node) => node.tabIndex >= 0);
-    const first = items[0];
-    const last = items[items.length - 1];
-    const here = this.doc.activeElement;
-    if (!first || !last) return;
-    if (event.shiftKey && (here === first || !this.scrim.contains(here))) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && (here === last || !this.scrim.contains(here))) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
-
-  private clearProblems(): void {
-    for (const [field, problem] of this.errors) {
-      problem.hidden = true;
-      problem.textContent = '';
-      this.scrim.querySelector(`[data-field="${field}"]:not(p)`)?.removeAttribute('aria-invalid');
-      this.scrim.querySelector(`[data-field="${field}"]:not(p)`)?.removeAttribute('aria-describedby');
-    }
-    this.general.hidden = true;
-    this.general.textContent = '';
-  }
-
-  /** Shows what a command refused: one line per problem, `field: what is wrong`, each under its field. */
-  private showProblems(error: unknown): void {
-    this.clearProblems();
-    const lines = error instanceof Error ? error.message.split('\n') : [String(error)];
-    const unplaced: string[] = [];
-    for (const line of lines) {
-      const field = /^([a-zA-Z]+)(?:\[\d+\])?(?:\.[\w.[\]]+)?: /.exec(line)?.[1];
-      const problem = field && error instanceof CommandError ? this.errors.get(field) : undefined;
-      if (!problem) {
-        unplaced.push(line);
-        continue;
-      }
-      problem.textContent = problem.textContent ? `${problem.textContent}\n${line}` : line;
-      problem.hidden = false;
-      const input = this.scrim.querySelector(`[data-field="${field ?? ''}"]:not(p)`);
-      input?.setAttribute('aria-invalid', 'true');
-      input?.setAttribute('aria-describedby', problem.id);
-    }
-    if (unplaced.length > 0) {
-      this.general.textContent = unplaced.join('\n');
-      this.general.hidden = false;
-    }
+    this.frame.key(event, () => this.close(null), () => void this.save());
   }
 
   /** The commands a save runs; the first is `alone`, so one undo takes the whole edit back. */
@@ -431,12 +312,12 @@ export class SiteWindow {
   private async save(): Promise<void> {
     if (this.busy || this.closed) return;
     this.busy = true;
-    this.clearProblems();
+    this.frame.clearProblems();
     try {
       const saved = await this.run();
       this.close(saved);
     } catch (error) {
-      this.showProblems(error);
+      this.frame.showProblems(error);
     } finally {
       this.busy = false;
     }
@@ -445,7 +326,7 @@ export class SiteWindow {
   close(saved: Saved | null): void {
     if (this.closed) return;
     this.closed = true;
-    this.scrim.remove();
+    this.frame.remove();
     if (this.before instanceof HTMLElement && this.before.isConnected) this.before.focus();
     this.options.done(saved);
   }
