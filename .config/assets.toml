@@ -71,9 +71,8 @@ sha256 = "24ada1ccb8bced554c5150488f2c4691b05fd4972029d37bf91613701ca65246"
 
 [[file]]
 path = "packages/host-extension/public/icons/mark-on-dark.svg"
-source = "qubernetic-brand"
-from = "logo/svg/mark-micro-dark.svg"
-sha256 = "24ada1ccb8bced554c5150488f2c4691b05fd4972029d37bf91613701ca65246"
+source = "rendered"
+sha256 = "3106771f042d0abbaf7e21b6480d7636ae8430931eaf0a5c704e1dae186d3c7e"
 
 [[file]]
 path = "mock/fonts/IBMPlexMono-Regular.woff2"
@@ -157,57 +156,57 @@ sha256 = "365888316af0bca05d74a21fd411fcd3d0934e3ccc66b020d37b6fe94800963e"
 [[file]]
 path = "packages/host-extension/public/icons/128.png"
 source = "rendered"
-sha256 = "7e43ab3aca1e7160454db5433adefda671c990e166d9aee480a6198717d6d96e"
+sha256 = "c8a19fe05d7fd19bc7cd42ac6a75addde508220c7d3f675ad0c34e69ea751d3a"
 
 [[file]]
 path = "packages/host-extension/public/icons/16.png"
 source = "rendered"
-sha256 = "14aed12d80f402936bc673e0bef72263f8974926e65b598f86ea8537f6c495a3"
+sha256 = "6cf3729114be697973f9e8865163ba706b2bfc04ce06b74bea848e18663b7a99"
 
 [[file]]
 path = "packages/host-extension/public/icons/32.png"
 source = "rendered"
-sha256 = "1b5f730691086d327a00228e564c9a3a55d47a6d7582560f99734cab533a8745"
+sha256 = "46e858097cce1c4346a8d8732eed01ec448f88130e8935099b9d7f1d31e3e8f2"
 
 [[file]]
 path = "packages/host-extension/public/icons/48.png"
 source = "rendered"
-sha256 = "45781d83c3ebc4a3e770f2f2b4adf685eed28e9c1fbdad7d161c34ea0c5ddae3"
+sha256 = "65110c5682ca85e5b7a59029d7ea0fb3bc2560af28ce268c0f3702a27d758398"
 
 [[file]]
 path = "packages/host-extension/public/icons/mark.svg"
 source = "rendered"
-sha256 = "6bf52456c33ac2fda392b771d7582f91041d59cca694fbe97843649ee6846814"
+sha256 = "a69ebf1c63436ed61507d2f5df61eddbf7b955813e1335bf841ad11f6ace923e"
 
 [[file]]
 path = "packages/host-extension/public/icons/toolbar-on-dark-16.png"
 source = "rendered"
-sha256 = "00df39174dba03cca92a317cdc405c64e1725f3af8f1796b09f4d77a3b9b7034"
+sha256 = "e69184582adf3b620e6490e523fe1ebc371219c98e1e2b62c357b2926d824856"
 
 [[file]]
 path = "packages/host-extension/public/icons/toolbar-on-dark-24.png"
 source = "rendered"
-sha256 = "35b3af9627116c9d7bfbdf7cce887c90107e317c2c92e222f08f7199a2caad4b"
+sha256 = "af8a288d30580470492cc821eda143a8917e4ccd4d770fecd3b3a66e16a59351"
 
 [[file]]
 path = "packages/host-extension/public/icons/toolbar-on-dark-32.png"
 source = "rendered"
-sha256 = "8a8fcf55d19d568f36f09aaa290fe4225535b3a5c7462fc37b08cd073402ac45"
+sha256 = "ef93bf7eb508d3b8352dc2947014891405d6d12789e7a58c608dc3058e7362b1"
 
 [[file]]
 path = "packages/host-extension/public/icons/toolbar-on-light-16.png"
 source = "rendered"
-sha256 = "608f806bcde07d5aeb0e6679f27f1cd6b907fef899c8f0d1e3b9c1b32e285483"
+sha256 = "7be2834f63596f2299eea53aa170c3ff31920e73b3c34c546783d0ce30daae81"
 
 [[file]]
 path = "packages/host-extension/public/icons/toolbar-on-light-24.png"
 source = "rendered"
-sha256 = "d601fbbac0e11985b80a359832500b4624a123e4026e8b8068b1e96598eb7838"
+sha256 = "41fd53f425b52c860cbbe20a82a4b2e73b464487a3730f324049336e6528fbb7"
 
 [[file]]
 path = "packages/host-extension/public/icons/toolbar-on-light-32.png"
 source = "rendered"
-sha256 = "365888316af0bca05d74a21fd411fcd3d0934e3ccc66b020d37b6fe94800963e"
+sha256 = "e03802d3cd856a1803fd9e24ba8b61a762469bbda7e9405dfa3fa653be3b57cf"
 
 [[file]]
 path = "mock/favicon.svg"
@@ -257,15 +256,18 @@ sha256 = "c36537f8d67f6f2d4e3a2ffb256f34084d3cf36e46433c5eaaa319cb9bdf5785"
 
 [[file]]
 path = "packages/ui/assets/img/lockup-horizontal-dark.svg"
-source = "qubernetic-brand"
-from = "logo/svg/lockup-horizontal-dark.svg"
-sha256 = "bff2a7812f0145239884c18f7226c5a7ab454510c1a907408ba2adf168b3a9f6"
+source = "rendered"
+sha256 = "fe13e3882b6be8feb3f4a8849dd0c0f6e03b97ec901deb9004c5282f967d6523"
 
 [[file]]
 path = "packages/ui/assets/img/lockup-horizontal-light.svg"
-source = "qubernetic-brand"
-from = "logo/svg/lockup-horizontal-light.svg"
-sha256 = "2b3684baa06d60572515c0b8b9438cb56301fa3b122b59308b033b2c382daab9"
+source = "rendered"
+sha256 = "2ed46b5ea7dc5fadd4ef741467b08d47f9d0cf0021a315251f95cf2ac865de5e"
+
+[[file]]
+path = "packages/ui/assets/mark.json"
+source = "rendered"
+sha256 = "53c6860ddfa8ae7770eb2d70ea6f70d410bfb74be353380c6c9334a34db0a83f"
 
 [[file]]
 path = "packages/ui/assets/brands/acm.svg"

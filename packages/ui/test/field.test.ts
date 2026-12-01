@@ -97,13 +97,13 @@ describe('the character field', () => {
 describe('the mark on home · standby', () => {
   const grid: Grid = standbyGrid(1440, 900);
 
-  it('draws the mark of the drawing at its place on a 9 x 18 grid', () => {
+  it('draws the mark at its place on a 9 x 18 grid', () => {
     expect(grid).toMatchObject({ x0: 0, y0: 0, cw: 9, ch: 18, mark: { c: 12, r: 5 } });
     const field = new Field();
     field.layout(grid, []);
     const lines = text(field).split('\n');
-    // the mark's own rows: its fourth row has its first ink, two dots at the mark's columns 43 and 44
-    expect(lines[5 + 3]?.slice(12 + 43, 12 + 45)).toBe('..');
+    // the mark's own rows: its tenth row has its first ink, the top edge of the first tile, at the mark's columns 18 and 19
+    expect(lines[5 + 9]?.slice(12 + 18, 12 + 20)).toBe('++');
     expect(field.markCells()).toBe([...MARK.dens.join('')].filter((d) => d !== '0').length);
   });
 
