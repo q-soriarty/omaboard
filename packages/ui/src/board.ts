@@ -1264,7 +1264,7 @@ export class Board {
     }
     this.switcher.replaceChildren(...switches);
 
-    const boxH = settings.layout === 'classic' || L.place === 'strip' ? L.viewH : L.bottom - 12 - L.gridY;
+    const boxH = settings.layout === 'grid' || L.place === 'strip' ? L.viewH : L.bottom - 12 - L.gridY;
     sizeGrid(this.grid, L, settings.layout, boxH);
     const mode = group.iconMode;
     const n = group.sites.length;
@@ -1296,8 +1296,8 @@ export class Board {
   private drawScroll(): void {
     const L = this.L;
     if (!L || this.grid.hidden) return;
-    const classic = this.library.settings.layout === 'classic';
-    const scroll = classic && L.scroll;
+    const grid = this.library.settings.layout === 'grid';
+    const scroll = grid && L.scroll;
     for (const node of [this.fade, this.track, this.thumb, this.more]) node.hidden = !scroll;
     if (!scroll) return;
     const vh = L.viewH;
