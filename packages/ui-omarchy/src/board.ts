@@ -1,5 +1,4 @@
 /// <reference types="vite/client" />
-import { jumpCode } from '@omaboard/core';
 import type { Group, ImportGroup, Layout, Library } from '@omaboard/core';
 import type { State, Store } from '@omaboard/store';
 import './board.css';
@@ -17,10 +16,12 @@ import { memoryPrefs } from './prefs';
 import type { PagePrefs } from './prefs';
 import { memoryHistory } from './search';
 import type { SearchHistory } from './search';
+import { SecondPane, ULTRAWIDE_QUERY } from './second';
 import { SettingsWindow, saveFile } from './settings';
 import { Side } from './side';
-import { isWebAddress, siteIcon, tile } from './tiles';
-import { listDetails, listHeader, nextLayout, viewSwitch } from './views';
+import { siteTiles } from './sites';
+import { isWebAddress } from './tiles';
+import { nextLayout, viewSwitch } from './views';
 
 /** The part of a `MediaQueryList` the page needs to follow the system's colour scheme. */
 export interface SchemeQuery {
@@ -53,6 +54,8 @@ export interface BoardOptions {
   readonly save?: (filename: string, text: string) => void;
   /** Where this browser remembers the page-local preferences (prefs.ts). The page's memory when left out. */
   readonly prefs?: PagePrefs;
+  /** Whether the page is 2800 CSS px wide or more, and when that changes: the second pane shows then. `(min-width: 2800px)` when left out. */
+  readonly wide?: SchemeQuery;
   /** The time source of the clock pane, for tests. The system clock when left out. */
   readonly now?: () => Date;
 }
@@ -91,6 +94,7 @@ export class Board {
   private readonly groups: HTMLElement;
   private readonly keys: HTMLElement;
   private readonly side: Side;
+  private readonly second: SecondPane;
 
   constructor(
     private readonly root: HTMLElement,
@@ -164,6 +168,17 @@ export class Board {
       save: options.save ?? ((filename, text) => saveFile(doc, filename, text)),
     });
     this.side = new Side(doc, store, options.now ?? (() => new Date()));
+    this.second = new SecondPane({
+      doc,
+      page: this.page,
+      first: this.pane,
+      anchor: this.side.element,
+      prefs: this.prefs,
+      favicons: this.favicons,
+      wide: options.wide ?? win.matchMedia(ULTRAWIDE_QUERY),
+      library: () => this.library,
+      redraw: () => this.draw(),
+    });
     this.page.append(this.pane, this.side.element, status, this.launcher.root);
     root.replaceChildren(this.page);
     this.editor = new SiteEditor({
@@ -202,6 +217,7 @@ export class Board {
     this.views.addEventListener('click', onView);
     this.stops.push(() => this.views.removeEventListener('click', onView));
     this.stops.push(() => this.side.stop());
+    this.stops.push(() => this.second.stop());
 
     this.draw();
     if (options.openSettings) this.settings.open(root);
@@ -238,6 +254,11 @@ export class Board {
 
   private activeGroup(): Group | undefined {
     return this.library.groups[this.activeIndex()];
+  }
+
+  /** The group the jump codes act on: the one in the pane that has the focus (second.ts). */
+  private focusedGroup(): Group | undefined {
+    return this.second.focused() ? this.second.group() : this.activeGroup();
   }
 
   /** Puts group `index` in view and remembers it in the preferences. The library does not change: nothing to undo. */
@@ -287,6 +308,7 @@ export class Board {
     if (this.settings.isOpen()) return;
     if (this.codes !== null && this.onCodeKey(event, press, this.codes)) return;
     if (this.editor.onKey(event, press)) return;
+    if (this.second.onKey(event, press)) return;
     const action = keyAction(press, this.library.groups.length);
     if (!action) return;
     event.preventDefault();
@@ -295,7 +317,7 @@ export class Board {
     else if (action.kind === 'search') this.launcher.open();
     else if (action.kind === 'view') this.setLayout(nextLayout(this.library.settings.layout));
     else if (action.kind === 'todos') this.side.focusTodos();
-    else if (this.activeGroup()?.sites.length) this.setCodes('');
+    else if (this.focusedGroup()?.sites.length) this.setCodes('');
   }
 
   /**
@@ -304,7 +326,7 @@ export class Board {
    */
   private onCodeKey(event: KeyboardEvent, press: KeyPress, typed: string): boolean {
     // the codes show only on a group with sites (draw)
-    const sites = (this.activeGroup() as Group).sites;
+    const sites = (this.focusedGroup() as Group).sites;
     const step = codeStep(typed, press, sites.length);
     if (step.kind === 'pass') {
       this.setCodes(step.keep ? '' : null);
@@ -329,7 +351,6 @@ export class Board {
     const groups = this.library.groups;
     const index = this.activeIndex();
     const group = groups[index];
-    if (!group?.sites.length) this.codes = null;
 
     if (group) {
       this.title.replaceChildren(
@@ -338,26 +359,18 @@ export class Board {
         make(doc, 'span', 'ob-count', `${group.sites.length} ${group.sites.length === 1 ? 'site' : 'sites'}`),
       );
     } else this.title.replaceChildren(make(doc, 'span', 'ob-title-name', 'no groups'));
-    const sites = group?.sites ?? [];
-    const count = sites.length;
-    const mode = group?.iconMode ?? 'phosphor';
+    const count = group?.sites.length ?? 0;
     const layout = this.library.settings.layout;
     this.grid.dataset['layout'] = layout;
     this.pane.dataset['layout'] = layout;
     this.views.replaceChildren(...viewSwitch(doc, layout));
-    this.grid.replaceChildren(
-      ...(layout === 'list' && count > 0 ? [listHeader(doc)] : []),
-      ...sites.map((site, i) => {
-        // only the favicon mode asks the browser's store, and only for the sites it draws
-        const favicon = (site.icon ?? mode) === 'favicon' ? this.favicons.get(site.url) : undefined;
-        const details = layout === 'list' ? listDetails(doc, site) : [];
-        return tile(doc, site, i, jumpCode(i, count), siteIcon(doc, site, mode, favicon), details);
-      }),
-    );
+    this.grid.replaceChildren(...siteTiles(doc, group, layout, this.favicons));
     this.grid.hidden = count === 0;
     this.empty.hidden = count > 0;
     this.empty.textContent = group ? 'No sites in this group yet.' : 'No groups yet.';
     this.editor.draw();
+    this.second.draw(layout);
+    if (!this.focusedGroup()?.sites.length) this.codes = null;
 
     this.groups.replaceChildren(
       ...groups.map((entry, i) => {
@@ -384,8 +397,9 @@ export class Board {
     if (typed === null) delete this.page.dataset['codes'];
     else this.page.dataset['codes'] = '';
     for (const node of this.grid.querySelectorAll<HTMLElement>('.ob-tile')) {
-      node.classList.toggle('off', typed !== null && !(node.dataset['code'] ?? '').startsWith(typed));
+      node.classList.toggle('off', typed !== null && !this.second.focused() && !(node.dataset['code'] ?? '').startsWith(typed));
     }
+    this.second.drawCodes(typed);
     const count = this.library.groups.length;
     const hints: readonly Hint[] =
       typed === null
@@ -396,6 +410,7 @@ export class Board {
                 [count > 1 ? `1-${Math.min(9, count)}` : '1', 'group'],
                 ['f', 'jump'],
                 ['e', 'edit'],
+                ...(this.second.shown() ? [['tab', 'other pane'] as Hint] : []),
                 ['n', 'new site'],
                 ['t', 'to-do'],
               ]
