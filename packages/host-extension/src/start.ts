@@ -12,6 +12,7 @@ import { storedPrefs } from './prefs';
 import { storedSearches } from './searches';
 import { nativeTheme } from './theme-host';
 import type { NativeApi } from './theme-host';
+import { followTabIcon, pageSurface } from './tab-icon';
 import { reportColours } from './toolbar';
 import type { ColoursMessage } from './toolbar';
 
@@ -90,8 +91,17 @@ export async function startBoard(
     ...options,
   });
   // the board has painted its palette by now: the toolbar icon follows it, now and on every change
+  // and so does the tab icon of the board page, drawn on the page itself at the same moment (the settings page keeps its own)
+  const doc = root.ownerDocument;
   const send = runtime?.sendMessage?.bind(runtime);
-  const stopReporting = send ? reportColours(root.ownerDocument, send) : () => undefined;
+  const tabIcon = settings ? undefined : followTabIcon(doc, pageSurface(doc));
+  const stopReporting =
+    send || tabIcon
+      ? reportColours(doc, (message) => {
+          tabIcon?.(message);
+          return send ? send(message) : Promise.resolve();
+        })
+      : () => undefined;
   return () => {
     stopReporting();
     stop();

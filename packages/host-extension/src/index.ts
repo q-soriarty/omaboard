@@ -10,6 +10,8 @@ export { ICON_SIZES, INK, TOOLBAR_SIZES, drawIcon, filledBoxes, inkBoxes, outlin
 export type { Box, Colours, MakeSurface, Surface } from './icon';
 export { COLOURS_KEY, followColours, keepColours, readColours, reportColours, restoreColours } from './toolbar';
 export type { ActionApi, ColourSource, ColoursMessage } from './toolbar';
+export { TAB_ICON_SIZE, followTabIcon, pageSurface, tabIconUrl } from './tab-icon';
+export type { IconDocument, MakeTabSurface, TabSurface } from './tab-icon';
 export { storedPrefs } from './prefs';
 export { storedSearches } from './searches';
 export { localiseTitle } from './title';
