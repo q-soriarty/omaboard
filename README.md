@@ -7,9 +7,8 @@ first, in the colours and font of the active Omarchy theme. Without Omarchy it f
 
 ## Status
 
-Beta in progress. The extension (`0.1.0-beta.1`) works; the Omarchy-style page is being built under the epic
-[#1](https://github.com/q-soriarty/omaboard/issues/1), and until it lands the new tab still shows the page inherited
-from h-board. There is no release yet.
+Beta in progress. The extension (`0.1.0-beta.1`) works and its new tab is the Omarchy-style page; the remaining work
+is under the epic [#1](https://github.com/q-soriarty/omaboard/issues/1). There is no release yet.
 
 ## One mode
 

@@ -12,8 +12,8 @@ goal. There is one mode: a local Chromium new-tab extension. The library lives i
 version. A local MCP bridge for agents is planned in #29 and is not built; the `core` commands and their agent
 classes exist for it.
 
-The work in flight is the epic #1 (`epic/1-omarchy-start-page`). Parts marked planned below have no code yet: read
-`gh issue view 1` for their intended behaviour and invent none.
+The work in flight is the epic #1 (`epic/1-omarchy-start-page`). The one part marked planned below, the MCP bridge, has
+no code yet: read `gh issue view 29` for its intended behaviour and invent none.
 
 Read first, in this order:
 
@@ -28,11 +28,10 @@ Read first, in this order:
 |---|---|---|
 | `packages/core` | The model and the commands (`@omaboard/core`) | Pure: no DOM, no I/O, no dependency. Runs in the browser. |
 | `packages/store` | The `Store` interface and its implementations (`@omaboard/store`) | The hosts choose the implementation. |
-| `packages/ui-omarchy` | Planned (#7 and later): the page in Omarchy's visual language | See Rules, ui-omarchy. |
-| `packages/ui` | Legacy page of h-board's design (`@omaboard/ui`) | Legacy: the extension still imports it until ui-omarchy covers its features, then #19 deletes it. No new feature goes into it. |
+| `packages/ui-omarchy` | The page in Omarchy's visual language (`@omaboard/ui-omarchy`): panes, views, search, editing, settings, restore, clock and to-dos, with its palettes and its fonts in `assets/fonts/` | See Rules, ui-omarchy. `npm run dev` at the root serves it on a memory store; its README lists the keys. |
 | `packages/host-extension` | The Manifest V3 extension (`@omaboard/host-extension`) | `npm run build` writes the unpacked extension into its `dist/` and the same files as `omaboard-<version_name>.zip` next to it (`src/pack.ts`, Node only, never bundled). The version is `version_name` in `public/manifest.json` and the package's `version`; the manifest's `version` is its numeric form (`0.1.0-beta.1` is `0.1.0.1`), and `INSTALL.md` names it too. A test holds the four together. |
 | `packages/host-native` | The native messaging host (`@omaboard/host-native`): a dependency-free bash script that reports the active Omarchy theme's colours and font, and the installer (`install.sh`, `uninstall.sh` and their shared `lib.sh`, all in `bin/`) | Needs bash and coreutils only. Vitest runs the host through its native-messaging framing and the installer through the scripts, both with a fake `HOME` and a fake `PATH`. |
-| `e2e/` | Playwright tests (headless Chromium) against the built extension | `start.spec.ts`, `search.spec.ts` and `edit.spec.ts` write screenshots of the page to `test-results/screens/`. |
+| `e2e/` | Playwright tests (headless Chromium) against the built extension | Every spec except `smoke.spec.ts` and `favicons.spec.ts` writes screenshots to `test-results/screens/`, named `omarchy-<frame>-<size>.png`, to compare with the frames of the drawing's "Omarchy native" page. |
 | `docs/design/omaboard.figcraft` | The design: the FigCraft file (a zip archive with `document.json`) | The Designer's. Developers and reviewers read and render it and never change it; a new drawing replaces the file whole, made with `scripts/clean-drawing.mjs` from the working drawing (kept outside the repository; run by hand, never in CI). |
 | `ideas/` | Architecture, requirements, ideas, research (in Hungarian) | The owner's. |
 | `.config/assets.toml` | sha256 pins of the asset files copied from elsewhere | Checked by `just assets`. |
@@ -117,7 +116,7 @@ Library, snapshots and stores:
   the page reads them through `PagePrefs` (`packages/ui-omarchy/src/prefs.ts`) and the host keeps them. Switching
   the group in view and pane focus are page state only, never a command.
 
-ui-omarchy (planned, #7 and later):
+ui-omarchy:
 
 - It lays out with CSS grid, panes and a column count from the width. It never calls core `layout()`.
 - It has no motion at all: no `transition`, no `animation`, no motion setting. A test fails on either word in its

@@ -8,15 +8,13 @@ material listed below and in ATTRIBUTION.md. The code and design of h-board are 
 Trademarks
 ----------
 "Qubernetic", "h-board" and the Qubernetic marks are trademarks of Qubernetic. The Apache License grants no right
-to use them, nor to use them in a way that suggests endorsement. The brand marks in packages/ui/assets/brands/ are
-trademarks of their owners and are used only to identify their sites.
+to use them, nor to use them in a way that suggests endorsement.
 
 Third-party material
 --------------------
-- IBM Plex Mono and IBM Plex Sans (https://github.com/IBM/plex), Copyright 2017 IBM Corp. with Reserved Font Name
-  "Plex", SIL Open Font Licence 1.1: packages/ui/assets/fonts/ (from the Qubernetic brand repository, tag v0.3.2).
-  The licence text is packages/ui/assets/fonts/OFL-IBM-Plex.txt.
 - Phosphor Icons (https://github.com/phosphor-icons/web, release 2.1.1), Copyright (c) 2020-2021 Phosphor Icons,
-  MIT: packages/ui/assets/fonts/Phosphor.ttf. The licence text is packages/ui/assets/fonts/LICENSE-Phosphor.txt.
-- Simple Icons 16.38.1 (https://github.com/simple-icons/simple-icons), CC0 1.0: packages/ui/assets/brands/. The
-  notice is packages/ui/assets/brands/NOTICE.
+  MIT: packages/ui-omarchy/assets/fonts/Phosphor.ttf. The licence text is
+  packages/ui-omarchy/assets/fonts/LICENSE-Phosphor.txt.
+- JetBrains Mono (https://github.com/JetBrains/JetBrainsMono), release v2.304, Copyright 2020 The JetBrains Mono
+  Project Authors, SIL Open Font Licence 1.1: packages/ui-omarchy/assets/fonts/JetBrainsMono-Regular.woff2 and
+  JetBrainsMono-Bold.woff2. The licence text is packages/ui-omarchy/assets/fonts/OFL-JetBrainsMono.txt.
