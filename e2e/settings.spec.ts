@@ -1,94 +1,90 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-// The settings panel on the built board page: every control stays inside the panel and no label wraps, in both
-// themes, with every row the extension shows (Import bookmarks too).
+// The settings window, opened with s, in the built extension's page. The screenshot goes to test-results/screens/
+// for the comparison with the Settings frame of the drawing's "Omarchy native" page (1920 x 1080).
 
-/** Every element that reaches past the panel's content box, and every button whose label takes more than one line. */
-const PROBLEMS = `(() => {
-  const panel = document.querySelector('[data-part="settings-panel"]');
-  // the panel's content box: inside the border and the padding
-  const outer = panel.getBoundingClientRect();
-  const style = getComputedStyle(panel);
-  const inset = (side) => parseFloat(style['border' + side + 'Width']) + parseFloat(style['padding' + side]);
-  const box = {
-    left: outer.left + inset('Left'),
-    top: outer.top + inset('Top'),
-    right: outer.right - inset('Right'),
-    bottom: outer.bottom - inset('Bottom'),
-  };
-  const name = (node) => (node.dataset.part || node.dataset.density || node.dataset.motion || node.dataset.iconMode
-    || node.textContent.trim().slice(0, 24) || node.tagName.toLowerCase());
-  const out = [];
-  for (const node of panel.querySelectorAll('*')) {
-    const r = node.getBoundingClientRect();
-    if (r.width === 0 && r.height === 0) continue;
-    if (r.left < box.left || r.top < box.top || r.right > box.right + 0.5 || r.bottom > box.bottom + 0.5) {
-      out.push('outside: ' + name(node));
-    }
-  }
-  for (const button of panel.querySelectorAll('button')) {
-    const range = document.createRange();
-    range.selectNodeContents(button);
-    const lines = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
-    if (lines.size > 1) out.push('wraps: ' + name(button));
-  }
-  return out;
-})()`;
-
-async function open(page: Page, w: number, h: number, scheme: 'light' | 'dark'): Promise<void> {
-  // the extension's permissions API, so the panel offers the bookmark import as the new tab does
-  await page.addInitScript('globalThis.chrome = { permissions: { request: async () => false } }');
-  await page.setViewportSize({ width: w, height: h });
-  await page.emulateMedia({ colorScheme: scheme });
+async function open(page: Page): Promise<void> {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/board.html');
-  await expect(page.locator('[data-part="lens-name"]')).toHaveText('Development');
+  await expect(page.locator('[data-part="pane"] .ob-tile').first()).toBeVisible();
   await page.evaluate('document.fonts.ready');
-  await page.locator('[data-part="settings"]').click();
-  await expect(page.locator('[data-part="settings-panel"]')).toBeVisible();
-  await expect(page.locator('[data-part="bookmarks"]')).toBeVisible();
 }
 
-for (const [w, h] of [
-  [1440, 900],
-  [1920, 1000],
-] as const) {
-  for (const scheme of ['light', 'dark'] as const) {
-    test(`keeps every settings control inside the panel at ${w} x ${h}, ${scheme}`, async ({ page }) => {
-      await open(page, w, h, scheme);
-      expect(await page.evaluate<string[]>(PROBLEMS)).toEqual([]);
-      await page.screenshot({ path: `test-results/screens/settings-${w}-${scheme}.png` });
-    });
-  }
-}
+const settings = (page: Page) => page.locator('[data-part="settings"]');
 
-/** The chosen options whose frame is not whole: an edge without a border, or one not in the top edge's colour. */
-const BROKEN_FRAMES = `(() => {
-  const out = [];
-  for (const button of document.querySelectorAll('[data-part="settings-panel"] .seg button[aria-pressed="true"]')) {
-    const style = getComputedStyle(button);
-    for (const side of ['Right', 'Bottom', 'Left']) {
-      if (parseFloat(style['border' + side + 'Width']) === 0 || style['border' + side + 'Color'] !== style.borderTopColor) {
-        out.push(button.textContent.trim() + ': ' + side.toLowerCase());
-      }
-    }
-    // nothing of a neighbour lies over the frame's left and right edge
-    const r = button.getBoundingClientRect();
-    for (const x of [r.left + 0.5, r.right - 0.5]) {
-      if (document.elementFromPoint(x, r.top + r.height / 2) !== button) out.push(button.textContent.trim() + ': covered');
-    }
-  }
-  return out;
-})()`;
+/** Every element with a transition or an animation. */
+const MOVING = `[...document.querySelectorAll('*')]
+  .filter((node) => {
+    const css = getComputedStyle(node);
+    const durations = (css.transitionDuration + ',' + css.animationDuration).split(',').map((value) => parseFloat(value));
+    return css.animationName !== 'none' || durations.some((value) => value > 0);
+  })
+  .map((node) => node.tagName)`;
 
-test('frames the chosen option of a settings row on every edge, wherever it is in the row', async ({ page }) => {
-  await open(page, 1440, 900, 'dark');
-  const panel = page.locator('[data-part="settings-panel"]');
-  // the middle and the last option of a row
-  for (const motion of ['reduced', 'none']) {
-    await panel.locator(`[data-motion="${motion}"]`).click();
-    await expect(panel.locator(`[data-motion="${motion}"]`)).toHaveAttribute('aria-pressed', 'true');
-    await page.mouse.move(0, 0);
-    expect(await page.evaluate<string[]>(BROKEN_FRAMES)).toEqual([]);
-  }
+test('s opens the window in two columns at the size of the drawing, Escape closes it', async ({ page }) => {
+  await open(page);
+  await page.keyboard.press('s');
+  await expect(settings(page)).toBeVisible();
+  await page.mouse.move(0, 1079);
+  await page.screenshot({ path: 'test-results/screens/omarchy-settings-1920x1080.png' });
+  // the frame is 1160 x 760, centred 10 px above the middle: (380, 150)
+  const box = (await settings(page).boundingBox()) as { x: number; y: number; width: number; height: number };
+  expect(box).toEqual({ x: 380, y: 150, width: 1160, height: 760 });
+  // two columns 32 px apart (530 px: the border counts in the frame's 1160), 32 px in from the border
+  const columns = await page.locator('[data-part="settings"] .ob-set-column').evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const { left, width } = node.getBoundingClientRect();
+      return { left, width };
+    }),
+  );
+  expect(columns).toEqual([
+    { left: 380 + 2 + 32, width: 530 },
+    { left: 380 + 2 + 32 + 530 + 32, width: 530 },
+  ]);
+  expect(await page.evaluate(MOVING)).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(settings(page)).toHaveCount(0);
+});
+
+test('a palette chosen repaints the page and is remembered by this page, not by the library', async ({ page }) => {
+  await open(page);
+  const accent = (): Promise<string> => page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()");
+  const before = await accent();
+  await page.keyboard.press('s');
+  await settings(page).locator('[data-field="palette"] [data-value="gruvbox"]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'gruvbox');
+  expect(await accent()).not.toBe(before);
+  await page.keyboard.press('Escape');
+  // the view is a library field: the window changes it like the v key
+  await page.keyboard.press('s');
+  await settings(page).locator('[data-field="layout"] [data-value="list"]').click();
+  await expect(page.locator('[data-part="grid"]')).toHaveAttribute('data-layout', 'list');
+});
+
+test('exports the library as a file and imports it again, and lists the problems of a bad file by field', async ({ page }) => {
+  await open(page);
+  await page.keyboard.press('s');
+  const [download] = await Promise.all([page.waitForEvent('download'), settings(page).locator('[data-focus="button:export"]').click()]);
+  expect(download.suggestedFilename()).toMatch(/^omaboard-\d{4}-\d{2}-\d{2}\.json$/);
+  const path = (await download.path()) as string;
+  const exported = JSON.parse(readFileSync(path, 'utf8')) as { app: string; groups: { sites: { url: string }[] }[] };
+  expect(exported.app).toBe('omaboard');
+
+  const bad = structuredClone(exported);
+  const first = bad.groups[0]?.sites[0];
+  if (first) first.url = 'javascript:alert(1)';
+  await settings(page)
+    .locator('[data-part="settings-import-file"]')
+    .setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(bad)) });
+  const notes = page.locator('[data-part="settings-library-notes"]');
+  await expect(notes).toContainText('bad.json was not imported:');
+  await expect(notes).toContainText('groups[0].sites[0].url: must be an http or https address');
+
+  await settings(page)
+    .locator('[data-part="settings-import-file"]')
+    .setInputFiles({ name: 'good.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(exported)) });
+  await expect(notes).toContainText('imported ');
 });

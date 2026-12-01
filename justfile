@@ -1,4 +1,4 @@
-# H-Board: the recipes. `just ci` is what .github/workflows/ci.yml runs, in the same order.
+# omaboard: the recipes. `just ci` is what .github/workflows/ci.yml runs, in the same order.
 # Run `npm ci` once first; the e2e smoke test needs `npx playwright install chromium` once.
 
 default:
@@ -40,7 +40,12 @@ e2e: build smoke
 dev:
     npm run dev
 
-# Build the server image and check that it answers on /api/health.
-image engine="docker":
-    {{engine}} build --file packages/host-server/Dockerfile --tag h-board-server:dev .
-    scripts/image-smoke.sh {{engine}} h-board-server:dev
+# Install omaboard the Omarchy way: the extension and the theme host under ~/.local/share/omaboard/, the extension on the
+# --load-extension line of each installed browser (Chromium, Helium, Brave), the host manifests and a post-update hook.
+# Builds the extension first when packages/host-extension/dist/ is missing; an optional folder installs that build.
+install *extension_folder:
+    bash packages/host-native/bin/install.sh {{extension_folder}}
+
+# Take away exactly what `just install` added.
+uninstall:
+    bash packages/host-native/bin/uninstall.sh

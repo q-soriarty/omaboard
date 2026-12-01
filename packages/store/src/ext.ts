@@ -1,5 +1,5 @@
-import { emptyLibrary } from '@h-board/core';
-import type { Library } from '@h-board/core';
+import { emptyLibrary } from '@omaboard/core';
+import type { Library } from '@omaboard/core';
 import { KeptStore } from './kept-store';
 import type { Kept, Keeper } from './kept-store';
 import type { StoreOptions } from './store';
@@ -18,8 +18,37 @@ export interface LocalArea {
 /** Turns what one schema kept into what the next one keeps: the items under `KEYS`. */
 export type Migration = (items: Record<string, unknown>) => Record<string, unknown>;
 
+type Fields = Record<string, unknown>;
+
+const isRecord = (value: unknown): value is Fields => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Schema 1 to 2: the layout values were renamed. Storage it cannot read is left for `readArea` to repair. */
+const RENAMED_LAYOUTS: Readonly<Record<string, string>> = { classic: 'grid', simple: 'list' };
+
+function withLayoutsRenamed(library: unknown): unknown {
+  if (!isRecord(library) || !isRecord(library.settings)) return library;
+  const layout = library.settings.layout;
+  if (typeof layout !== 'string' || !Object.hasOwn(RENAMED_LAYOUTS, layout)) return library;
+  return { ...library, settings: { ...library.settings, layout: RENAMED_LAYOUTS[layout] } };
+}
+
+const renameLayouts: Migration = (items) => {
+  const { history } = items;
+  const snapshots =
+    isRecord(history) && Array.isArray(history.snapshots)
+      ? history.snapshots.map((snapshot: unknown) =>
+          isRecord(snapshot) ? { ...snapshot, library: withLayoutsRenamed(snapshot.library) } : snapshot,
+        )
+      : undefined;
+  return {
+    ...items,
+    library: withLayoutsRenamed(items.library),
+    ...(snapshots ? { history: { ...(history as Fields), snapshots } } : {}),
+  };
+};
+
 /** The steps from each older schema to the next: `MIGRATIONS[0]` turns schema 1 into 2. */
-export const MIGRATIONS: readonly Migration[] = [];
+export const MIGRATIONS: readonly Migration[] = [renameLayouts];
 
 /** The schema `ExtStore` writes. */
 export const SCHEMA = MIGRATIONS.length + 1;
@@ -49,7 +78,7 @@ async function readItems(
   const schema = items.schema ?? 1;
   const current = migrations.length + 1;
   if (!Number.isSafeInteger(schema) || (schema as number) < 1 || (schema as number) > current) {
-    throw new Error(`The stored library has schema ${String(schema)}, newer than this H-Board knows (${current}). Update the extension.`);
+    throw new Error(`The stored library has schema ${String(schema)}, newer than this omaboard knows (${current}). Update the extension.`);
   }
   for (const migrate of migrations.slice((schema as number) - 1)) items = migrate(items);
   return { items, migrated: (schema as number) < current };

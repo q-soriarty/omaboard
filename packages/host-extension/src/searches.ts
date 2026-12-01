@@ -1,7 +1,7 @@
-import { HISTORY_SIZE } from '@h-board/core';
-import type { LocalArea } from '@h-board/store';
-import { memoryHistory } from '@h-board/ui';
-import type { SearchHistory } from '@h-board/ui';
+import { HISTORY_SIZE } from '@omaboard/core';
+import type { LocalArea } from '@omaboard/store';
+import { memoryHistory } from '@omaboard/ui-omarchy';
+import type { SearchHistory } from '@omaboard/ui-omarchy';
 
 const KEY = 'searches';
 

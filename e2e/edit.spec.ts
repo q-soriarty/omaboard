@@ -1,167 +1,122 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-// Editing on the board page: edit mode, the site dialog, moving, deleting and undo. Every change runs a command
-// of core through the store, so undo takes it back.
+// Editing sites in the built extension's page: edit mode in the theme's yellow, the new site window, a tile in hand,
+// the inline red confirmation. The screenshots go to test-results/screens/ for the comparison with the Edit and
+// New site frames of the drawing's "Omarchy native" page (both 1920 x 1080).
 
-/** The time the frames show: Monday, 23 November 2026, 14:32:07. */
-const DRAWN_AT = new Date(2026, 10, 23, 14, 32, 7);
-
-async function open(page: Page): Promise<void> {
-  await page.clock.setFixedTime(DRAWN_AT);
-  await page.setViewportSize({ width: 1440, height: 900 });
+async function open(page: Page, w = 1920, h = 1080): Promise<void> {
+  await page.setViewportSize({ width: w, height: h });
+  await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/board.html');
-  await expect(page.locator('[data-part="lens-name"]')).toHaveText('Development');
+  await expect(page.locator('[data-part="pane"] .ob-tile').first()).toBeVisible();
+  await page.evaluate('document.fonts.ready');
+  await page.mouse.move(0, h - 1);
 }
 
-const names = (page: Page) => page.locator('[data-part="grid"] .card:not(.add) .name');
-const toast = (page: Page) => page.locator('[data-part="toast"]');
+const tiles = (page: Page) => page.locator('[data-part="grid"] .ob-tile');
+const names = (page: Page) => page.locator('[data-part="grid"] .ob-tile .ob-name').allTextContents();
+/** A computed style of the first element of `selector`. */
+const style = (page: Page, selector: string, property: string): Promise<string> =>
+  page.evaluate(`getComputedStyle(document.querySelector('${selector}')).${property}`);
+const paneBorder = (page: Page): Promise<string> => style(page, '[data-part="pane"]', 'borderTopColor');
 
-test('deletes a site in edit mode and brings it back with z', async ({ page }) => {
+// Tokyo Night, from the palette: yellow, red and accent
+const YELLOW = 'rgb(224, 175, 104)';
+const RED = 'rgb(247, 118, 142)';
+const ACCENT = 'rgb(122, 162, 247)';
+
+test('turns edit mode on with e: the pane is drawn in the yellow, and the keys change', async ({ page }) => {
   await open(page);
+  expect(await paneBorder(page)).toBe(ACCENT);
   await page.keyboard.press('e');
-  await expect(page.locator('[data-part="edit-note"]')).toBeVisible();
-  const github = page.locator('.card.ed[aria-label="github"]');
-  await github.hover();
-  await github.getByRole('button', { name: 'Delete: github' }).click();
-  await expect(names(page)).toHaveCount(28);
-  await expect(toast(page)).toContainText('deleted: github');
-  await page.keyboard.press('z');
-  await expect(names(page)).toHaveCount(29);
-  await expect(names(page).first()).toHaveText('github');
-  await expect(toast(page)).toContainText('undone: +github in Development');
-});
-
-test('undoes a delete with the button in the toast and with Ctrl+Z', async ({ page }) => {
-  await open(page);
-  await page.keyboard.press('e');
-  await page.locator('.card.ed[aria-label="claude"]').hover();
-  await page.getByRole('button', { name: 'Delete: claude' }).click();
-  await expect(names(page)).toHaveCount(28);
-  await toast(page).getByRole('button', { name: 'undo · z' }).click();
-  await expect(names(page).nth(1)).toHaveText('claude');
-  await page.locator('.card.ed[aria-label="copia"]').hover();
-  await page.getByRole('button', { name: 'Delete: copia' }).click();
-  await expect(names(page)).toHaveCount(28);
-  await page.keyboard.press('Control+z');
-  await expect(names(page).nth(2)).toHaveText('copia');
-  await page.keyboard.press('Escape');
-  await expect(page.locator('[data-part="grid"] a.card')).toHaveCount(29);
-});
-
-test('moves a site by dragging it and by Shift+arrow, and z takes the move back', async ({ page }) => {
-  await open(page);
-  await page.keyboard.press('e');
-  const card = (name: string) => page.locator(`.card.ed[aria-label="${name}"]`);
-  const box = await card('copia').boundingBox();
-  if (!box) throw new Error('no copia card');
-  await card('github').dragTo(card('copia'), { targetPosition: { x: box.width - 10, y: box.height / 2 } });
-  await expect(names(page).nth(0)).toHaveText('claude');
-  await expect(names(page).nth(2)).toHaveText('github');
-  await page.keyboard.press('z');
-  await expect(names(page).nth(0)).toHaveText('github');
-  await card('github').focus();
-  await page.keyboard.press('Shift+ArrowRight');
-  await expect(names(page).nth(1)).toHaveText('github');
-  await expect(card('github')).toBeFocused();
-  await expect(page.locator('[data-part="lens-name"]')).toHaveText('Development');
-});
-
-test('adds a site through the dialog, and z takes it back', async ({ page }) => {
-  await open(page);
-  await page.emulateMedia({ colorScheme: 'dark' });
-  await page.locator('[data-part="add-site"]').click();
-  const dialog = page.getByRole('dialog', { name: 'New site · Development' });
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByLabel('Address')).toBeFocused();
-  await page.keyboard.type('https://grafana.example.local');
-  await expect(dialog.getByLabel('Name')).toHaveValue('grafana');
-  await dialog.getByLabel('Description').fill('Cameras, inference times and error rate in real time.');
-  await dialog.getByText('Phosphor', { exact: true }).click();
-  await dialog.getByRole('button', { name: 'chart-line-up' }).click();
-  await page.mouse.move(0, 899);
-  await page.evaluate('document.fonts.ready');
-  await page.screenshot({ path: 'test-results/screens/04-new-site.png' });
-  await dialog.getByRole('button', { name: 'Add' }).click();
-  await expect(dialog).toBeHidden();
-  await expect(names(page)).toHaveCount(30);
-  await expect(names(page).last()).toHaveText('grafana');
-  await expect(toast(page)).toContainText('added: grafana');
-  await page.keyboard.press('z');
-  await expect(names(page)).toHaveCount(29);
-});
-
-test('edits a site through the dialog, and z takes the edit back', async ({ page }) => {
-  await open(page);
-  await page.keyboard.press('e');
-  await page.locator('.card.ed[aria-label="github"]').hover();
-  await page.getByRole('button', { name: 'Edit: github' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Edit site · Development' });
-  await expect(dialog.getByLabel('Address')).toHaveValue('https://github.com');
-  await dialog.getByLabel('Name').fill('GitHub');
-  await dialog.getByText('initial', { exact: true }).click();
-  await dialog.getByRole('button', { name: 'Save' }).click();
-  await expect(names(page).first()).toHaveText('GitHub');
-  await expect(page.locator('.card.ed[aria-label="GitHub"] .tile .initial')).toHaveText('g');
-  await expect(toast(page)).toContainText('saved: GitHub');
-  await page.keyboard.press('z');
-  await expect(names(page).first()).toHaveText('github');
-  await page.locator('.card.ed[aria-label="github"]').hover();
-  await page.getByRole('button', { name: 'Edit: github' }).click();
-  await page.keyboard.press('Escape');
-  await expect(dialog).toBeHidden();
-  await expect(page.locator('[data-part="edit-note"]')).toBeVisible();
-});
-
-test('adds, renames and deletes a group, and undo brings the group back', async ({ page }) => {
-  await open(page);
-  const lens = page.locator('[data-part="lens-name"]');
-  await page.getByRole('button', { name: '+ new group' }).click();
-  const added = page.getByRole('dialog', { name: 'New group' });
-  await added.getByLabel('Name').fill('Reading list');
+  expect(await paneBorder(page)).toBe(YELLOW);
+  await expect(page.locator('[data-part="pane-title"] .ob-count')).toContainText('edit mode');
+  await expect(page.locator('[data-part="edit-done"]')).toBeVisible();
+  await expect(page.locator('[data-part="keys"]')).toContainText('grab');
+  const cursor = page.locator('[data-part="grid"] [data-cursor]');
+  await expect(cursor).toHaveCount(1);
+  expect(await style(page, '[data-part="grid"] [data-cursor]', 'borderTopColor')).toBe(YELLOW);
+  await page.keyboard.press('ArrowDown');
+  await expect(cursor).toHaveCount(1);
   await page.keyboard.press('Enter');
-  await expect(lens).toHaveText('Reading list');
-  await expect(page.locator('[data-part="rail-head"]')).toHaveText('Groups · 9');
+  await expect(page.locator('[data-part="grid"] [data-grab] .ob-tile-note')).toHaveText('←↑↓→ move   ↵ drop   esc cancel');
+  await page.screenshot({ path: 'test-results/screens/omarchy-edit-1920x1080.png' });
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  expect(await paneBorder(page)).toBe(ACCENT);
+});
+
+test('moves a tile in hand by a row with the arrows and drops it where it lies', async ({ page }) => {
+  await open(page);
+  const before = await names(page);
   await page.keyboard.press('e');
-  await page.getByRole('button', { name: 'rename group' }).click();
-  const renamed = page.getByRole('dialog', { name: 'Rename group · Reading list' });
-  await renamed.getByLabel('Name').fill('Later');
-  await renamed.getByRole('button', { name: 'Save' }).click();
-  await expect(lens).toHaveText('Later');
-  await page.getByRole('button', { name: 'delete group' }).click();
-  await expect(page.locator('[data-part="rail-head"]')).toHaveText('Groups · 8');
-  await expect(toast(page)).toContainText('deleted group: Later · 0 sites');
-  await page.keyboard.press('z');
-  await expect(page.locator('[data-part="rail-head"]')).toHaveText('Groups · 9');
-});
-
-test('sets the icon mode of the group in view in the settings', async ({ page }) => {
-  await open(page);
-  await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('group', { name: 'Icons of Development' }).getByRole('button', { name: 'initial' }).click();
-  await expect(page.locator('[data-part="grid"] .card .tile .initial').first()).toHaveText('g');
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('z');
-  await expect(page.locator('[data-part="grid"] .card .tile .initial')).toHaveCount(0);
-});
-
-test('adds, ticks and deletes a to-do, and z takes each change back', async ({ page }) => {
-  await open(page);
-  const todos = page.locator('[data-part="todo"] li');
-  await page.getByLabel('New to-do').fill('water the plants');
   await page.keyboard.press('Enter');
-  await expect(todos).toHaveCount(4);
-  await expect(todos.last()).toHaveText('water the plants');
-  await expect(page.getByLabel('New to-do')).toBeFocused();
-  await page.keyboard.press('Escape');
-  await page.getByRole('checkbox', { name: 'water the plants' }).click();
-  await expect(page.getByRole('checkbox', { name: 'water the plants' })).toHaveAttribute('aria-checked', 'true');
-  await expect(page.locator('[data-part="todo-head"]')).toHaveText('[ ✓ ]To do · 2 / 4');
-  await todos.last().hover();
-  await page.getByRole('button', { name: 'Delete: water the plants' }).click();
-  await expect(todos).toHaveCount(3);
-  await page.keyboard.press('z');
-  await expect(todos).toHaveCount(4);
-  await page.keyboard.press('z');
-  await expect(page.getByRole('checkbox', { name: 'water the plants' })).toHaveAttribute('aria-checked', 'false');
+  await page.keyboard.press('ArrowDown');
+  const moved = await names(page);
+  const columns = Number(
+    await page.evaluate(`(() => {
+      const first = document.querySelector('[data-part="grid"] .ob-tile').getBoundingClientRect().top;
+      return [...document.querySelectorAll('[data-part="grid"] .ob-tile')].filter((node) => node.getBoundingClientRect().top === first).length;
+    })()`),
+  );
+  expect(moved[columns]).toBe(before[0]);
+  await page.keyboard.press('Enter');
+  await expect.poll(() => names(page)).toEqual(moved);
+});
+
+test('asks inline in red before it deletes a site, and deletes on a second x', async ({ page }) => {
+  await open(page);
+  const before = await names(page);
+  await page.keyboard.press('e');
+  await page.keyboard.press('x');
+  const asking = page.locator('[data-part="grid"] [data-confirm]');
+  await expect(asking.locator('.ob-tile-note')).toHaveText('x again deletes');
+  expect(await style(page, '[data-part="grid"] [data-confirm]', 'borderTopColor')).toBe(RED);
+  await page.screenshot({ path: 'test-results/screens/omarchy-edit-delete-1920x1080.png' });
+  await page.keyboard.press('x');
+  await expect.poll(() => tiles(page).count()).toBe(before.length - 1);
+  expect(await names(page)).toEqual(before.slice(1));
+});
+
+test('adds a site in the new site window: field-named errors first, then the site', async ({ page }) => {
+  await open(page);
+  const count = await tiles(page).count();
+  await page.keyboard.press('n');
+  const win = page.locator('[data-part="window"]');
+  await expect(win).toBeVisible();
+  await expect(page.locator('[data-part="window-title"]')).toHaveText('new site');
+  expect(await style(page, '[data-part="window"]', 'borderTopColor')).toBe(ACCENT);
+  const box = await win.boundingBox();
+  // the drawing's window is 720 x 640, in the middle of the page
+  expect(box && [Math.round(box.width), Math.round(box.x + box.width / 2)]).toEqual([720, 960]);
+  await expect(page.locator('#ob-field-address')).toBeFocused();
+  await page.keyboard.type('github.com/basecamp/omarchy');
+  await page.locator('#ob-field-name').fill('omarchy');
+  await page.locator('#ob-field-description').fill('The Omarchy source: issues, releases and themes.');
+  await page.keyboard.press('Control+Enter');
+  const problem = page.locator('p.ob-error[data-field="url"]');
+  await expect(problem).toHaveText('url: must be an http or https address');
+  expect(await style(page, 'p.ob-error[data-field="url"]', 'color')).toBe(RED);
+  await page.locator('#ob-field-address').fill('https://github.com/basecamp/omarchy');
+  await page.locator('.ob-mode[data-mode="favicon"]').click();
+  await page.screenshot({ path: 'test-results/screens/omarchy-new-site-1920x1080.png' });
+  await page.keyboard.press('Control+Enter');
+  await expect(win).toHaveCount(0);
+  await expect(page.locator('[data-part="grid"] .ob-tile .ob-name', { hasText: 'omarchy' })).toBeVisible();
+  expect(await tiles(page).count()).toBe(count + 1);
+});
+
+test('moves nothing: the window and edit mode have no transition or animation', async ({ page }) => {
+  await open(page);
+  await page.keyboard.press('e');
+  await page.keyboard.press('n');
+  const moving = await page.evaluate(`[...document.querySelectorAll('*')]
+    .filter((node) => {
+      const css = getComputedStyle(node);
+      const durations = (css.transitionDuration + ',' + css.animationDuration).split(',').map((value) => parseFloat(value));
+      return css.animationName !== 'none' || durations.some((value) => value > 0);
+    })
+    .map((node) => node.tagName)`);
+  expect(moving).toEqual([]);
 });

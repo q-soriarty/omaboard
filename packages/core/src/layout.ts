@@ -2,12 +2,11 @@ import type { Density } from './model';
 
 /**
  * The layout rules of the start page: every measure comes from the viewport (logical px), nothing is scaled.
- * They are `layout()` and `wheel_scale()` of `docs/design/gen/build.py`, which drew the frames in
- * `docs/design/png/`, with the mock's two corrections for small screens: a narrower rail under 1280 px and a
- * search that never gets narrower than `SEARCH_MIN`.
+ * They are the rules the drawing was laid out by (the wheel scales with the rail), with two corrections for small
+ * screens: a narrower rail under 1280 px and a search that never gets narrower than `SEARCH_MIN`.
  */
 
-/** Rounds as Python's `round()` does, a half to the even number, so the numbers agree with build.py's. */
+/** Rounds as Python's `round()` does, a half to the even number, so the numbers agree with the drawing's. */
 export function round(value: number): number {
   const floor = Math.floor(value);
   if (Math.abs(value - floor - 0.5) > 1e-9) return Math.round(value);

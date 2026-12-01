@@ -4,6 +4,8 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sampleLibrary } from '../packages/core/src/index';
+import { SCHEMA } from '../packages/store/src/index';
 
 // The favicon mode in the unpacked build, with the optional favicon permission given. The browser's prompt cannot
 // be clicked in headless Chromium, so this copy of the build lists `favicon` as a permission it has from the start;
@@ -16,12 +18,12 @@ let dist: string;
 let profile: string;
 
 test.beforeAll(async () => {
-  dist = mkdtempSync(join(tmpdir(), 'h-board-dist-'));
+  dist = mkdtempSync(join(tmpdir(), 'omaboard-dist-'));
   cpSync(built, dist, { recursive: true });
   const manifest = JSON.parse(readFileSync(join(dist, 'manifest.json'), 'utf8')) as { permissions: string[] };
   manifest.permissions.push('favicon');
   writeFileSync(join(dist, 'manifest.json'), JSON.stringify(manifest));
-  profile = mkdtempSync(join(tmpdir(), 'h-board-'));
+  profile = mkdtempSync(join(tmpdir(), 'omaboard-'));
   context = await chromium.launchPersistentContext(profile, {
     channel: 'chromium',
     headless: true,
@@ -41,22 +43,27 @@ test('shows favicon mode with no request leaving the browser, and the Phosphor i
   const base = new URL('.', worker.url()).href;
   const page = await context.newPage();
   await page.goto(`${base}board.html`);
-  await expect(page.locator('[data-part="lens-name"]')).toHaveText('Development');
-  await page.locator('[data-part="settings"]').click();
-  await page.locator('[data-icon-mode="favicon"]').click();
-  await expect(page.locator('[data-icon-mode="favicon"]')).toHaveAttribute('aria-pressed', 'true');
+  const tiles = page.locator('[data-part="grid"] .ob-tile');
+  await expect(tiles.first()).toBeVisible();
+  const count = await tiles.count();
+  // the page has no switch for the icon mode yet: the test keeps the sample library with the group in view in the
+  // favicon mode, as the settings will
+  const library = sampleLibrary();
+  const stored = {
+    ...library,
+    groups: library.groups.map((group) => (group.id === library.settings.activeGroup ? { ...group, iconMode: 'favicon' } : group)),
+  };
+  await worker.evaluate(`chrome.storage.local.set(${JSON.stringify({ schema: SCHEMA, library: stored })})`);
 
   // from here on, every request the browser makes, of any page or worker
   const requests: string[] = [];
   context.on('request', (request) => requests.push(request.url()));
   await page.reload();
-  await expect(page.locator('[data-part="lens-name"]')).toHaveText('Development');
-  await page.locator('[data-part="settings"]').click();
-  // a fresh profile has stored no favicon: every card shows its Phosphor icon, none shows Chrome's default globe
-  await expect(page.locator('[data-part="icons-hint"]')).toHaveText('Per group. Favicons: 0 / 29, the rest show their Phosphor icon.');
-  await expect.poll(() => requests.filter((url) => url.includes('/_favicon/')).length).toBeGreaterThan(29);
-  await expect(page.locator('[data-part="grid"] .card:not(.add) .tile .ph')).toHaveCount(29);
-  await expect(page.locator('[data-part="grid"] .tile img')).toHaveCount(0);
+  await expect(tiles.first()).toBeVisible();
+  // a fresh profile has stored no favicon: every tile shows its Phosphor glyph, none shows Chrome's default globe
+  await expect.poll(() => requests.filter((url) => url.includes('/_favicon/')).length).toBeGreaterThan(count);
+  await expect(page.locator('[data-part="grid"] .ob-tile .ob-glyph')).toHaveCount(count);
+  await expect(page.locator('[data-part="grid"] .ob-tile img')).toHaveCount(0);
   expect(requests.length).toBeGreaterThan(0);
   expect(requests.filter((url) => !url.startsWith('chrome-extension://'))).toEqual([]);
   await page.close();

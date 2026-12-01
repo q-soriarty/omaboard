@@ -1,0 +1,269 @@
+/*
+ * The column at the right of the page (side.ts): the clock pane, the groups pane and the to-do pane, after the
+ * drawing's Start frame (pane · clock, pane · groups, pane · todo). It is the one place that sets the page's rows and
+ * columns: the search pane (launcher.ts) on top, 72 px high, over the sites' pane (and the second one, second.css);
+ * the column at the right, up to 440 px (the frame's), beside both from the top edge to the page's bottom margin;
+ * the status line under all of it. The panes are board.css's panes with their border in the quiet colour; only the
+ * pane the focus is in lights up. Colours are roles only; nothing moves.
+ */
+
+.ob {
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 23vw, 440px);
+}
+
+/* the search pane spans every column before the last, which is the side column */
+.ob-search {
+  grid-column: 1 / -2;
+  grid-row: 1;
+}
+
+.ob-sites {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.ob-status {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
+
+/* beside the search pane and the sites, however many columns the page has */
+.ob-side {
+  grid-column: -2;
+  grid-row: 1 / -2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+  min-height: 0;
+}
+
+.ob-side-pane {
+  flex: none;
+}
+
+.ob-side-pane:focus-within {
+  border-color: var(--border-bright);
+}
+
+/* an unlit pane's title is dim, as the drawing has it; the sites' pane, active, keeps the bright one */
+.ob-side-pane .ob-pane-title {
+  color: var(--text-dim);
+}
+
+/* ------------------------------------------------------------------ the clock */
+
+/* the clock's size follows the pane's width (the drawing: 96 px in a pane 440 wide, 396 inside) so five digits never overflow */
+.ob-clock {
+  container-type: inline-size;
+  padding: calc(24px - var(--line)) calc(22px - var(--line)) calc(24px - var(--line));
+}
+
+.ob-clock-time {
+  display: block;
+  color: var(--text-bright);
+  font-size: min(96px, 24.25cqw);
+  letter-spacing: -2px;
+  line-height: 1.32;
+  white-space: nowrap;
+}
+
+.ob-clock-date {
+  display: block;
+  margin-top: 7px;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+/* ------------------------------------------------------------------ the to-dos */
+
+/*
+ * Takes the height the clock and the groups leave, down to the page's bottom margin (the drawing's pane · todo ends
+ * there: 340 px at 1080 high, 700 at 1440). Past what fits, the list scrolls and the new to-do line stays.
+ */
+.ob-todo {
+  flex: 1 1 0;
+  min-height: 100px;
+  padding-top: calc(17px - var(--line));
+}
+
+.ob-todos {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0 calc(22px - var(--line));
+  overflow: auto;
+  list-style: none;
+}
+
+.ob-todos[hidden],
+.ob-todo-empty[hidden],
+.ob-todo-new[hidden],
+.ob-todo-input[hidden],
+.ob-todo-send[hidden],
+.ob-todo-note[hidden] {
+  display: none;
+}
+
+.ob-todo-row {
+  display: flex;
+  align-items: center;
+}
+
+.ob-todo-item {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 3ch minmax(0, 1fr);
+  align-items: center;
+  column-gap: 14px;
+  min-width: 0;
+  min-height: 36px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ob-box {
+  color: var(--text-dim);
+}
+
+.ob-todo-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ob-todo-row[data-done] .ob-box {
+  color: var(--accent);
+}
+
+.ob-todo-row[data-done] .ob-todo-text {
+  color: var(--text-dim);
+  text-decoration: line-through;
+}
+
+.ob-todo-item:hover,
+.ob-todo-item:focus-visible {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  outline: none;
+}
+
+.ob-todo-item:focus-visible .ob-box,
+.ob-todo-item:focus-visible .ob-todo-text {
+  color: var(--accent);
+}
+
+/* the mouse's way to remove a to-do: shown only on the row the pointer or the focus is on */
+.ob-todo-remove {
+  display: none;
+  margin: 0 0 0 8px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ob-todo-row:hover .ob-todo-remove,
+.ob-todo-row:focus-within .ob-todo-remove {
+  display: block;
+}
+
+.ob-todo-remove:hover {
+  color: var(--red);
+}
+
+.ob-todo-empty {
+  margin: 0;
+  padding: 0 calc(22px - var(--line)) 8px;
+  color: var(--text-dim);
+}
+
+.ob-todo-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 0 calc(22px - var(--line)) 14px;
+  font-size: 13px;
+}
+
+.ob-todo-new {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ob-todo-new:hover {
+  color: var(--text);
+}
+
+.ob-todo-new:focus-visible {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--accent);
+  outline: none;
+}
+
+.ob-todo-input {
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--accent);
+  background: none;
+  color: var(--text-bright);
+  font: inherit;
+  outline: none;
+}
+
+/* the mouse's way to add the typed to-do: the key of the line, as a button */
+.ob-todo-send {
+  flex: none;
+  display: inline-flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ob-todo-send .ob-key {
+  color: var(--accent);
+}
+
+.ob-todo-send:hover,
+.ob-todo-send:focus-visible {
+  color: var(--text-bright);
+  outline: none;
+}
+
+.ob-todo-input::placeholder {
+  color: var(--text-dim);
+}
+
+.ob-todo-note {
+  margin: 0;
+  padding: 0 calc(22px - var(--line)) 12px;
+  color: var(--red);
+  font-size: 12px;
+}

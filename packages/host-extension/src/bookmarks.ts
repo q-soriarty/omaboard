@@ -1,4 +1,4 @@
-import type { ImportGroup } from '@h-board/core';
+import type { ImportGroup } from '@omaboard/core';
 
 /** The part of a `chrome.bookmarks` node the import reads: a folder has children, a link an address. */
 export interface BookmarkNode {

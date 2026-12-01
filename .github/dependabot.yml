@@ -9,9 +9,6 @@ updates:
       interval: weekly
     versioning-strategy: increase
     ignore:
-      # @codecov/vite-plugin 2.0.1 supports Vite up to 6
-      - dependency-name: vite
-        update-types: ["version-update:semver-major"]
       # typescript-eslint 8 supports TypeScript below 6.1
       - dependency-name: typescript
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
@@ -25,11 +22,3 @@ updates:
       interval: weekly
     commit-message:
       prefix: chore(ci)
-
-  - package-ecosystem: docker
-    directory: /packages/host-server
-    target-branch: develop
-    schedule:
-      interval: weekly
-    commit-message:
-      prefix: chore(docker)

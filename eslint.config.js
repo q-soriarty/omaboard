@@ -23,9 +23,6 @@ export default tseslint.config(
       'coverage/',
       'test-results/',
       'playwright-report/',
-      // The approved concept and the dev prototype: reference only, not part of the build.
-      'mock/',
-      'extension/',
       'docs/',
       'ideas/',
       'plan/',
@@ -39,7 +36,7 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   {
-    // core is pure: no DOM, no I/O, no other package. It runs in the browser and on the server.
+    // core is pure: no DOM, no I/O, no other package. It runs in the browser.
     files: ['packages/core/src/**/*.ts'],
     rules: {
       'no-restricted-imports': [
@@ -47,7 +44,7 @@ export default tseslint.config(
         {
           patterns: [
             { group: ['node:*'], message: 'core does no I/O: no node modules.' },
-            { group: ['@h-board/*'], message: 'core depends on no other package.' },
+            { group: ['@omaboard/*'], message: 'core depends on no other package.' },
             { regex: '^[^.]', message: 'core has no dependencies: import only its own files.' },
           ],
         },
@@ -59,12 +56,23 @@ export default tseslint.config(
     },
   },
   {
-    // ui changes data only through the Store interface and the core commands.
-    files: ['packages/ui/src/**/*.ts'],
+    // ui-omarchy changes data only through the Store interface and the core commands, and puts page text in as text.
+    files: ['packages/ui-omarchy/src/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [{ group: ['node:*', '@h-board/host-*'], message: 'ui knows no host and no node module.' }] },
+        {
+          patterns: [
+            { group: ['node:*', '@omaboard/host-*'], message: 'ui-omarchy knows no host and no node module.' },
+          ],
+        },
+      ],
+      'no-restricted-properties': [
+        'error',
+        ...['innerHTML', 'outerHTML', 'insertAdjacentHTML'].map((property) => ({
+          property,
+          message: 'Page text is data: put it in with textContent (make() in dom.ts).',
+        })),
       ],
     },
   },

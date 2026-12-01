@@ -1,0 +1,209 @@
+#!/usr/bin/env bash
+# omaboard-theme-host: a Chrome native messaging host that reports the active Omarchy theme.
+#
+# Protocol (https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging):
+# stdin carries one request, a 4-byte little-endian length and then that many bytes of JSON;
+# stdout gets one reply in the same framing, and the script exits.
+#
+#   request  {"type":"theme"}
+#   reply    {"type":"theme","name":"<theme dir name>","mode":"dark"|"light"|null,
+#             "colors":{"<key>":"#hex",...},"font":"<family>"|null}
+#   problem  {"type":"error","message":"..."}   (also framed; the script never ends without a reply)
+#
+# Needs bash 4+ and coreutils (dd, od, timeout, head, readlink) and nothing else: no jq, no python.
+# Every path is under $HOME, so a test can fake it.
+#
+# Where the theme comes from, in this order (`omarchy-theme-set` copies the chosen theme into a
+# "current" folder and writes its directory name beside it):
+#   1. $HOME/.local/state/omarchy/current/theme            the folder Omarchy itself reads
+#   2. $HOME/.config/omarchy/current/theme                 an older or alternative place; a link or a folder
+#   3. $HOME/.config/omarchy/themes/<name>                 a theme the user installed
+#   4. ${OMARCHY_PATH:-/usr/share/omarchy}/themes/<name>   a theme the package ships (outside $HOME, read only)
+# <name> is the first line of $HOME/.local/state/omarchy/current/theme.name.
+#
+# Where the font comes from (Omarchy's `omarchy-font-current` is `fc-match monospace`, and
+# `omarchy-font-set` records the choice by writing $HOME/.config/fontconfig/fonts.conf):
+#   1. the family that file prepends to "monospace" (read here, so no Omarchy binary is called)
+#   2. else `fc-match monospace`, when fontconfig's fc-match is installed
+#   3. else null
+
+LC_ALL=C
+export LC_ALL
+# bash 5.2 reads & in a replacement as the matched text; the XML entities below need it plain.
+shopt -u patsub_replacement 2>/dev/null || true
+
+replied=0
+
+# reply <json>: write one framed message to stdout.
+reply() {
+  local body=$1 n
+  n=${#body}
+  # shellcheck disable=SC2059 # the format is four octal escapes made on the line above
+  printf "$(printf '\\%03o\\%03o\\%03o\\%03o' $((n & 255)) $(((n >> 8) & 255)) $(((n >> 16) & 255)) $(((n >> 24) & 255)))"
+  printf '%s' "$body"
+  replied=1
+}
+
+# json_escape <text>: the text as the inside of a JSON string.
+json_escape() {
+  local s=$1
+  s=${s//\\/\\\\}
+  s=${s//\"/\\\"}
+  s=${s//$'\t'/\\t}
+  s=${s//$'\n'/\\n}
+  s=${s//$'\r'/\\r}
+  s=${s//[[:cntrl:]]/ }
+  printf '%s' "$s"
+}
+
+# fail <message>: a framed error, then exit.
+fail() {
+  reply "{\"type\":\"error\",\"message\":\"$(json_escape "$1")\"}"
+  exit 0
+}
+
+# Whatever goes wrong without a reply having gone out still ends as a framed error.
+on_exit() {
+  if ((replied == 0)); then
+    reply '{"type":"error","message":"internal error"}'
+  fi
+}
+trap on_exit EXIT
+
+# trim <text>: without leading and trailing white space (and a carriage return).
+trim() {
+  local s=$1
+  s=${s//$'\r'/}
+  s=${s#"${s%%[![:space:]]*}"}
+  s=${s%"${s##*[![:space:]]}"}
+  printf '%s' "$s"
+}
+
+# colors_json <file>: the "key":"#hex" pairs of the top-level lines of a colors.toml, comma separated.
+# Lines of the form  key = "#rgb" | "#rrggbb" | "#rrggbbaa"  count; comments and other values
+# (mode = "dark", border gradients) are skipped, and the first table header ends the top level.
+colors_json() {
+  local line key out='' seen=' '
+  local re='^[[:space:]]*([A-Za-z0-9_-]+)[[:space:]]*=[[:space:]]*["'"'"'](#([0-9A-Fa-f]{8}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3}))["'"'"'][[:space:]]*(#.*)?$'
+  local header_re='^[[:space:]]*\['
+  while IFS= read -r line || [[ -n $line ]]; do
+    line=${line//$'\r'/}
+    [[ $line =~ $header_re ]] && break
+    if [[ $line =~ $re ]]; then
+      key=${BASH_REMATCH[1]}
+      [[ $seen == *" $key "* ]] && continue
+      seen+="$key "
+      out+="${out:+,}\"$(json_escape "$key")\":\"${BASH_REMATCH[2]}\""
+    fi
+  done <"$1"
+  printf '%s' "$out"
+}
+
+# mode_value <file>: "dark" or "light", from the first top-level `mode = "..."` line of a colors.toml, or nothing.
+mode_value() {
+  local line
+  local re='^[[:space:]]*mode[[:space:]]*=[[:space:]]*["'"'"'](dark|light)["'"'"'][[:space:]]*(#.*)?$'
+  local header_re='^[[:space:]]*\['
+  while IFS= read -r line || [[ -n $line ]]; do
+    line=${line//$'\r'/}
+    [[ $line =~ $header_re ]] && break
+    if [[ $line =~ $re ]]; then
+      printf '%s' "${BASH_REMATCH[1]}"
+      return
+    fi
+  done <"$1"
+}
+
+# font_name: the monospace family, or nothing.
+font_name() {
+  local conf=$HOME/.config/fontconfig/fonts.conf line in_edit=0 font=''
+  local string_re='<string>([^<]*)</string>'
+  if [[ -r $conf ]]; then
+    while IFS= read -r line || [[ -n $line ]]; do
+      if [[ $line == *'<edit '*'name="family"'* ]]; then
+        in_edit=1
+      fi
+      if ((in_edit)) && [[ $line =~ $string_re ]]; then
+        font=${BASH_REMATCH[1]}
+        break
+      fi
+    done <"$conf"
+    font=${font//&quot;/\"}
+    font=${font//&apos;/\'}
+    font=${font//&lt;/<}
+    font=${font//&gt;/>}
+    font=${font//&amp;/&}
+    font=$(trim "$font")
+  fi
+  if [[ -z $font ]] && command -v fc-match >/dev/null 2>&1; then
+    font=$(timeout 2 fc-match monospace -f '%{family}\n' 2>/dev/null | head -n 1)
+    font=$(trim "${font%%,*}")
+  fi
+  printf '%s' "$font"
+}
+
+main() {
+  [[ -n ${HOME:-} && -d $HOME ]] || fail 'HOME is not a folder'
+
+  # 1. The request: four length bytes, then the JSON.
+  local header b0 b1 b2 b3 extra len body
+  header=$(timeout 5 dd bs=1 count=4 2>/dev/null | od -An -v -tu1)
+  read -r b0 b1 b2 b3 extra <<<"$header"
+  [[ -n ${b3:-} && -z ${extra:-} ]] || fail 'incomplete length header'
+  len=$((b0 + (b1 << 8) + (b2 << 16) + (b3 << 24)))
+  ((len > 0)) || fail 'empty request'
+  ((len <= 65536)) || fail 'request too large'
+  IFS= read -r -N "$len" -t 5 body || fail 'incomplete request'
+  local type_re='"type"[[:space:]]*:[[:space:]]*"theme"'
+  if [[ $body != '{'*'}' ]]; then
+    fail 'request is not a JSON object'
+  elif [[ ! $body =~ $type_re ]]; then
+    fail 'unknown request type; ask for {"type":"theme"}'
+  fi
+
+  # 2. The theme: its name, then the folder with its colors.toml.
+  local state=$HOME/.local/state/omarchy/current name='' dir='' candidate
+  if [[ -r $state/theme.name ]]; then
+    IFS= read -r name <"$state/theme.name" || true
+    name=$(trim "$name")
+  fi
+  local -a candidates=("$state/theme" "$HOME/.config/omarchy/current/theme")
+  if [[ -n $name && $name != */* && $name != .* ]]; then
+    candidates+=("$HOME/.config/omarchy/themes/$name" "${OMARCHY_PATH:-/usr/share/omarchy}/themes/$name")
+  fi
+  for candidate in "${candidates[@]}"; do
+    if [[ -r $candidate/colors.toml ]]; then
+      dir=$candidate
+      break
+    fi
+  done
+  [[ -n $dir ]] || fail 'no active Omarchy theme with a colors.toml was found'
+  if [[ -z $name ]]; then
+    name=$(readlink -f -- "$dir" 2>/dev/null)
+    name=${name##*/}
+  fi
+  [[ -n $name ]] || name=unknown
+
+  # 3. The colours.
+  local colors
+  colors=$(colors_json "$dir/colors.toml")
+  [[ -n $colors ]] || fail 'the theme has no colours in its colors.toml'
+
+  # 4. The mode: whether the theme says it is dark or light; null when it does not say.
+  local mode mode_json=null
+  mode=$(mode_value "$dir/colors.toml")
+  if [[ -n $mode ]]; then
+    mode_json="\"$mode\""
+  fi
+
+  # 5. The font.
+  local font font_json=null
+  font=$(font_name)
+  if [[ -n $font ]]; then
+    font_json="\"$(json_escape "$font")\""
+  fi
+
+  reply "{\"type\":\"theme\",\"name\":\"$(json_escape "$name")\",\"mode\":$mode_json,\"colors\":{$colors},\"font\":$font_json}"
+}
+
+main

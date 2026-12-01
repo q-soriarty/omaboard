@@ -1,13 +1,13 @@
-import { route, sampleLibrary } from '@h-board/core';
-import type { Library, Route } from '@h-board/core';
-import { ExtStore, peekLibrary } from '@h-board/store';
+import { route, sampleLibrary } from '@omaboard/core';
+import type { Library, Route } from '@omaboard/core';
+import { ExtStore, peekLibrary } from '@omaboard/store';
 import { describe, expect, it } from 'vitest';
 import { describeRoute, lastGroup, routeTyped, watchOmnibox } from '../src/index';
 import type { Disposition, OmniboxApi, OmniboxTabs } from '../src/index';
 import { FakeArea } from './area';
 
 const library = sampleLibrary();
-const BOARD = 'chrome-extension://h-board/newtab.html';
+const BOARD = 'chrome-extension://omaboard/newtab.html';
 
 /** A stand-in for `chrome.omnibox`: the tests type and press Enter through it. */
 function fakeOmnibox(): OmniboxApi & {
@@ -87,9 +87,9 @@ describe('describeRoute', () => {
   const github = library.groups.flatMap((group) => group.sites).find((site) => site.url.includes('github.com'));
 
   it('says where Enter goes', () => {
-    expect(describeRoute(null)).toBe('Open H-Board');
+    expect(describeRoute(null)).toBe('Open omaboard');
     expect(describeRoute(route(library, 'gh', 0))).toBe(`Open <match>${github?.name ?? ''}</match> <url>${github?.url ?? ''}</url>`);
-    expect(describeRoute(route(library, 'gh h-board', 0))).toBe('Search github.com for <match>h-board</match>');
+    expect(describeRoute(route(library, 'gh omaboard', 0))).toBe('Search github.com for <match>omaboard</match>');
     expect(describeRoute(route(library, 'rain radar', 0))).toBe('Search DuckDuckGo for <match>rain radar</match>');
   });
 
@@ -145,7 +145,7 @@ describe('watchOmnibox', () => {
     broken.omnibox.type('gh');
     broken.omnibox.enter('gh');
     await settle();
-    expect(broken.omnibox.descriptions).toEqual(['Open H-Board']);
+    expect(broken.omnibox.descriptions).toEqual(['Open omaboard']);
     expect(broken.tabs.opened).toEqual([{ update: { url: BOARD } }]);
   });
 });

@@ -1,0 +1,20 @@
+{
+  "name": "@omaboard/ui-omarchy",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The page of omaboard in Omarchy's visual language.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "vite build",
+    "dev": "vite"
+  },
+  "dependencies": {
+    "@omaboard/core": "0.0.0",
+    "@omaboard/store": "0.0.0"
+  }
+}

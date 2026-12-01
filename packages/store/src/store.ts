@@ -1,4 +1,4 @@
-import type { CommandRegistry, History, Library, Outcome } from '@h-board/core';
+import type { CommandRegistry, History, Library, Outcome } from '@omaboard/core';
 
 /** The library as it is now, with every snapshot kept of it. */
 export interface State {
@@ -11,7 +11,7 @@ export interface State {
   readonly notice?: string;
 }
 
-/** Who asks for a command: the user, or an agent by the name of its key and its scope. */
+/** Who asks for a command: the user, or an agent by its name and its scope. */
 export type By =
   | { readonly kind: 'user' }
   | { readonly kind: 'agent'; readonly key: string; readonly ownerScope: boolean };
@@ -36,7 +36,7 @@ export interface StoreOptions {
 /**
  * Where a library is kept. The page and the hosts change it only through `apply`, `undo`, `redo` and
  * `restore`; each change keeps a snapshot. The hosts choose the implementation: the extension's
- * storage, the browser's IndexedDB, or the user's own server.
+ * storage, or memory in tests.
  */
 export interface Store {
   load(): Promise<State>;

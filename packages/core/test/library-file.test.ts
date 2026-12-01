@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CommandError, checkLibraryFile, createCommands, emptyLibrary, sampleLibrary } from '../src/index';
+import { CommandError, checkLibraryFile, createCommands, emptyLibrary, readLibraryFile, sampleLibrary } from '../src/index';
 import type { Actor, Library } from '../src/index';
 
 const user: Actor = { kind: 'user' };
@@ -26,7 +26,7 @@ function exported(lib: Library): string {
 
 /** An exported file with some of its top-level fields replaced. */
 function file(fields: object): string {
-  return JSON.stringify({ app: 'h-board', ...library, ...fields });
+  return JSON.stringify({ app: 'omaboard', ...library, ...fields });
 }
 
 function importError(text: string): CommandError {
@@ -40,9 +40,9 @@ function importError(text: string): CommandError {
 }
 
 describe('library.export and library.import', () => {
-  it('writes a readable JSON file marked as H-Board', () => {
+  it('writes a readable JSON file marked as omaboard', () => {
     const data = JSON.parse(exported(library)) as Record<string, unknown>;
-    expect(data.app).toBe('h-board');
+    expect(data.app).toBe('omaboard');
     expect(data.schema).toBe(1);
     expect(exported(library)).toContain('\n  "groups"');
   });
@@ -85,7 +85,7 @@ describe('library.export and library.import', () => {
   it('refuses a file of another app', () => {
     const error = importError(file({ app: 'other' }));
     expect(error.code).toBe('invalid');
-    expect(error.message).toBe('app: must be "h-board"');
+    expect(error.message).toBe('app: must be "omaboard"');
   });
 
   it('reads a file exported before the favicon mode, and one that uses it', () => {
@@ -127,6 +127,12 @@ describe('library.export and library.import', () => {
       'todos[0].done: must be true or false',
       'settings.columns: must be 0 or a whole number from 4 to 12',
     ]);
+  });
+
+  it('names the layout field when it holds neither a new nor an old value', () => {
+    expect(importError(file({ settings: { ...settings, layout: 'wide' } })).message).toBe(
+      'settings.layout: must be one of grid, list, compact',
+    );
   });
 
   it('names a missing list and a wrong type', () => {
@@ -177,5 +183,27 @@ describe('library.export and library.import', () => {
       }
     })();
     expect(error?.message).toBe('text: must be text');
+  });
+});
+
+describe('library.import of a file written before the layouts were renamed', () => {
+  const old = (layout: string): string => file({ settings: { ...settings, layout } });
+  const layoutOf = (layout: string): string =>
+    (commands.run('library.import', emptyLibrary(), { text: old(layout) }, user).library as Library).settings.layout;
+
+  it('gives the new values: classic is grid, simple is list, compact stays', () => {
+    expect(layoutOf('classic')).toBe('grid');
+    expect(layoutOf('simple')).toBe('list');
+    expect(layoutOf('compact')).toBe('compact');
+  });
+
+  it('migrates the file the same way when it is checked for the page', () => {
+    expect(checkLibraryFile(old('classic'))).toEqual([]);
+    expect(readLibraryFile(old('simple')).library.settings.layout).toBe('list');
+  });
+
+  it('still reads the new values as they are', () => {
+    expect(layoutOf('grid')).toBe('grid');
+    expect(layoutOf('list')).toBe('list');
   });
 });

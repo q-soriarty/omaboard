@@ -2,7 +2,6 @@ plan/
 node_modules/
 __pycache__/
 *.pyc
-mock/shots/
 
 # local agent state
 .claude/
@@ -14,5 +13,5 @@ coverage/
 test-results/
 playwright-report/
 
-# local settings
+# local settings, never committed
 .env

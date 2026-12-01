@@ -32,7 +32,7 @@ function access(allowed = true): FaviconAccess & { log: string[] } {
 describe('faviconAddress', () => {
   it("names the page in the extension's own favicon address, never the site", () => {
     expect(faviconAddress(BASE, 'https://mail.example.com/inbox?a=1&b=2')).toBe(
-      'chrome-extension://abc/_favicon/?pageUrl=https%3A%2F%2Fmail.example.com%2Finbox%3Fa%3D1%26b%3D2&size=32',
+      'chrome-extension://abc/_favicon/?pageUrl=https%3A%2F%2Fmail.example.com%2Finbox%3Fa%3D1%26b%3D2&size=64',
     );
   });
 });
@@ -56,7 +56,7 @@ describe('browserFavicons', () => {
     const favicons = browserFavicons(BASE, browser);
     expect(await favicons.find('https://news.example.org/')).toBeUndefined();
     expect(await favicons.find('https://wiki.example.net/')).toBeUndefined();
-    expect(browser.log.filter((line) => line === 'pixels https://h-board.invalid/')).toHaveLength(1);
+    expect(browser.log.filter((line) => line === 'pixels https://omaboard.invalid/')).toHaveLength(1);
   });
 
   it('reads no image without the permission', async () => {
@@ -74,7 +74,7 @@ describe('browserFavicons', () => {
     const pixels = browser.pixels;
     let first = true;
     browser.pixels = (url) => {
-      if (first && url.includes('h-board.invalid')) {
+      if (first && url.includes('omaboard.invalid')) {
         first = false;
         return Promise.resolve(undefined);
       }
@@ -88,21 +88,21 @@ describe('browserFavicons', () => {
   it('tells an image of another size from the globe', async () => {
     const browser = access();
     browser.pixels = (url) =>
-      Promise.resolve(url.includes('h-board.invalid') ? GLOBE : new Uint8ClampedArray([1, 2, 3, 255, 0, 0, 0, 0]));
+      Promise.resolve(url.includes('omaboard.invalid') ? GLOBE : new Uint8ClampedArray([1, 2, 3, 255, 0, 0, 0, 0]));
     expect(await browserFavicons(BASE, browser).find('https://big.example.com/')).toBeDefined();
   });
 
   it('gives nothing for a stored favicon without a visible pixel', async () => {
     const browser = access();
     browser.pixels = (url) =>
-      Promise.resolve(url.includes('h-board.invalid') ? GLOBE : new Uint8ClampedArray([0, 0, 0, 0, 255, 255, 255, 0]));
+      Promise.resolve(url.includes('omaboard.invalid') ? GLOBE : new Uint8ClampedArray([0, 0, 0, 0, 255, 255, 255, 0]));
     expect(await browserFavicons(BASE, browser).find('https://blank.example.com/')).toBeUndefined();
   });
 
   it('gives a favicon that has one visible pixel', async () => {
     const browser = access();
     browser.pixels = (url) =>
-      Promise.resolve(url.includes('h-board.invalid') ? GLOBE : new Uint8ClampedArray([0, 0, 0, 0, 0, 0, 0, 1]));
+      Promise.resolve(url.includes('omaboard.invalid') ? GLOBE : new Uint8ClampedArray([0, 0, 0, 0, 0, 0, 0, 1]));
     expect(await browserFavicons(BASE, browser).find('https://faint.example.com/')).toBeDefined();
   });
 
