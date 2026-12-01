@@ -2,10 +2,11 @@
 import { sampleLibrary } from '@omaboard/core';
 import type { Library } from '@omaboard/core';
 import { SCHEMA } from '@omaboard/store';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { startBoard } from '../src/index';
 import type { ExtensionApi, StartOptions } from '../src/index';
 import { FakeArea } from './area';
+import { Raster, pixel } from './raster';
 
 const flush = async (): Promise<void> => {
   for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
@@ -126,6 +127,66 @@ describe('startBoard', () => {
     document.documentElement.style.setProperty('--accent', '#f7768e');
     await flush();
     expect(sent).toHaveLength(2);
+  });
+
+  describe('the tab icon', () => {
+    const canvases: { width: number; height: number }[] = [];
+    const original = HTMLCanvasElement.prototype.getContext;
+
+    beforeEach(() => {
+      document.head.innerHTML = '<link rel="icon" href="data:,">';
+      // happy-dom draws nothing: a canvas in memory stands in, whose "PNG" says the colour of the filled tile
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement) {
+        canvases.push(this);
+        const raster = new Raster(this.width);
+        Object.assign(this, { toDataURL: () => `data:image/png;tile,${pixel(raster.data, this.width, 8, 8).colour}` });
+        return Object.assign(raster, { canvas: this });
+      } as unknown as typeof original;
+    });
+
+    afterEach(() => {
+      HTMLCanvasElement.prototype.getContext = original;
+      canvases.length = 0;
+      document.head.replaceChildren();
+      document.documentElement.removeAttribute('style');
+    });
+
+    const href = (): string | null | undefined => document.querySelector('link[rel~="icon"]')?.getAttribute('href');
+
+    it("draws the board page's icon in its colours with no worker to tell, and again only when they change", async () => {
+      await start({ storage: { local: new FakeArea() } });
+      expect(href()).toBe('data:image/png;tile,#7aa2f7');
+      expect(canvases).toHaveLength(1);
+      expect(canvases[0]?.width).toBe(32);
+      document.documentElement.style.setProperty('--accent', '#9ece6a');
+      await flush();
+      expect(href()).toBe('data:image/png;tile,#9ece6a');
+      document.documentElement.dataset['mode'] = 'dark';
+      await flush();
+      expect(canvases).toHaveLength(2);
+    });
+
+    it('draws it in the same moment as the message to the worker', async () => {
+      const sent: unknown[] = [];
+      await start({
+        storage: { local: new FakeArea() },
+        runtime: {
+          getURL: (path) => path,
+          sendMessage: (message) => {
+            sent.push(message);
+            return Promise.resolve();
+          },
+        },
+      });
+      expect(sent).toHaveLength(1);
+      expect(href()).toBe('data:image/png;tile,#7aa2f7');
+    });
+
+    it('leaves the settings page its static icon', async () => {
+      await start({ storage: { local: new FakeArea() } }, { settings: true });
+      expect(href()).toBe('data:,');
+      expect(canvases).toEqual([]);
+    });
   });
 
   it('asks the native theme host for the Omarchy theme, paints what it answers and tells the worker its colours', async () => {

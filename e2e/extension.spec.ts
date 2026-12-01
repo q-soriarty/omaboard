@@ -172,16 +172,66 @@ test('a new tab hands over to the board, and keys reach the page without a click
   await board.close();
 });
 
-test('titles the new tab as the browser does, in English, with an empty tab icon', async () => {
+/** The colours at four points of the PNG the board's `link[rel=icon]` holds, read back through a canvas of the page. */
+const ICON_PIXELS = `(async () => {
+  const link = document.querySelector('link[rel~="icon"]');
+  const image = new Image();
+  image.src = link.href;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const context = canvas.getContext('2d');
+  context.drawImage(image, 0, 0);
+  const at = (x, y) => '#' + [...context.getImageData(x, y, 1, 1).data].slice(0, 3).map((c) => c.toString(16).padStart(2, '0')).join('');
+  return { size: image.naturalWidth, bg: at(0, 0), filled: at(8, 8), hollow: at(23, 9), outline: at(18, 8) };
+})()`;
+
+test('titles the new tab as the browser does, in English, and draws its tab icon in the page colours', async () => {
   const { board } = await newTab(context, worker);
   await expect(board).toHaveTitle('New Tab');
-  await expect(board.locator('link[rel="icon"]')).toHaveAttribute('href', 'data:,');
-  // what the tab strip draws cannot be seen headless; the tabs API says what the browser keeps for the tab, and
-  // Chromium keeps no icon address for it (`favIconUrl` is left out), where a page with an icon has one
-  const tabs = (await worker.evaluate(TAB)) as { title: string; favIconUrl: string | null }[];
-  test.info().annotations.push({ type: 'tab', description: JSON.stringify(tabs) });
-  expect(tabs).toEqual([{ title: 'New Tab', favIconUrl: null }]);
+  // the page draws its own icon, a PNG data URL made on the page, in the page's own colours and the toolbar icon's geometry
+  const link = board.locator('link[rel="icon"]');
+  await expect(link).toHaveAttribute('href', /^data:image\/png;base64,/);
+  await expect(link).toHaveAttribute('type', 'image/png');
+  const colours = (await board.evaluate(ICON_PIXELS)) as { size: number; bg: string; filled: string; hollow: string; outline: string };
+  expect(colours).toEqual({ size: 32, bg: await cssProperty(board, '--bg'), filled: await cssProperty(board, '--accent'), hollow: await cssProperty(board, '--bg'), outline: await cssProperty(board, '--text') });
+  // what the tab strip draws cannot be seen headless; the tabs API says what the browser keeps for the tab: the page's own icon
+  // (before the page drew one, Chromium kept no icon address for it and `favIconUrl` was left out)
+  const href = await link.getAttribute('href');
+  await expect
+    .poll(async () => ((await worker.evaluate(TAB)) as { title: string; favIconUrl: string | null }[]).map((tab) => [tab.title, tab.favIconUrl]))
+    .toEqual([['New Tab', href]]);
   await board.close();
+});
+
+test('redraws the tab icon once when the palette changes, and the settings page keeps its own', async () => {
+  const page = await context.newPage();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto(`${base()}board.html`);
+  await expect(page.locator('[data-part="grid"] .ob-tile').first()).toBeVisible();
+  const href = (): Promise<string | null> => page.locator('link[rel="icon"]').getAttribute('href');
+  const first = await href();
+  expect(first).toMatch(/^data:image\/png;base64,/);
+  // count the writes of the address from here on
+  await page.evaluate(`window.__writes = 0; new MutationObserver((records) => { window.__writes += records.length; })
+    .observe(document.querySelector('link[rel~="icon"]'), { attributes: true, attributeFilter: ['href'] })`);
+  await page.keyboard.press('s');
+  await page.locator('[data-field="palette"] [data-value="gruvbox"]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'gruvbox');
+  await expect.poll(href).not.toBe(first);
+  const colours = (await page.evaluate(ICON_PIXELS)) as { bg: string; filled: string; outline: string };
+  expect(colours).toMatchObject({ bg: await cssProperty(page, '--bg'), filled: await cssProperty(page, '--accent'), outline: await cssProperty(page, '--text') });
+  expect(colours.filled).not.toBe('#7aa2f7');
+  expect(await page.evaluate('window.__writes')).toBe(1);
+  await page.close();
+
+  // the settings page keeps its static icon
+  const settings = await context.newPage();
+  await settings.goto(`${base()}settings.html`);
+  await expect(settings.locator('[data-part="grid"]')).toBeVisible();
+  await expect(settings.locator('link[rel="icon"]')).toHaveAttribute('href', 'icons/32.png');
+  await settings.close();
 });
 
 test('titles the new tab in Hungarian when the browser speaks Hungarian', async () => {
