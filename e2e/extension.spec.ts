@@ -225,6 +225,8 @@ test('redraws the tab icon once when the palette changes, and the settings page 
   expect(colours.filled).not.toBe('#7aa2f7');
   expect(await page.evaluate('window.__writes')).toBe(1);
   await page.close();
+  // the palette is a preference of the shared profile: leave it as the other tests expect it
+  await worker.evaluate('chrome.storage.local.remove("prefs")');
 
   // the settings page keeps its static icon
   const settings = await context.newPage();
