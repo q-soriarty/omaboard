@@ -137,7 +137,7 @@ test('opens the settings window with the s hint and reads the keys section, whic
   await expect(keys).toBeVisible();
   await expect(keys.locator('.ob-set-section-title')).toHaveText('keys');
   const listed = await keys.locator('.ob-set-key').allTextContents();
-  for (const key of ['/', '1-9', 'f', 'e', 'n', 't', 'v', 'u', 'shift u', 'shift r', 's', 'tab']) expect(listed).toContain(key);
+  for (const key of ['/', '1-9', 'f', 'e', 'n', 't', 'v', 'p', 'u', 'shift u', 'shift r', 's', 'tab']) expect(listed).toContain(key);
   // what the keys do is read next to them
   await expect(keys.locator('.ob-set-key', { hasText: /^shift r$/ }).locator('+ .ob-set-does')).toContainText('restore panel');
   expect(await style(page, '[data-part="settings-keys"] .ob-set-key', 'color')).toBe('rgb(122, 162, 247)');
