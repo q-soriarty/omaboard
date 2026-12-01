@@ -547,3 +547,46 @@ describe('the second pane by mouse', () => {
     tile(main, 0).dispatchEvent(dragEvent('dragend'));
   });
 });
+
+describe('shift-click on a group, as shift and a number key', () => {
+  const shiftClick = (node: Element | undefined): void => {
+    node?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true }));
+  };
+
+  it('shows the group in the second pane, never a change of the library, and leaves the first pane alone', async () => {
+    const query = fakeScheme(true);
+    const prefs: PagePrefs = memoryPrefs({ secondGroup: 'g1' });
+    const { main, store } = await mount(library(), { wide: query, prefs });
+    const calls = watch(store);
+    shiftClick(groupRows(main)[2]);
+    expect(prefs.get('secondGroup')).toBe('g3');
+    expect(part(main, 'pane-title-second').textContent).toContain('Empty');
+    expect(title(main).startsWith('2 Work')).toBe(true);
+    expect(prefs.get('group')).toBeUndefined();
+    expect(calls).toEqual([]);
+    // a plain click still shows the group in the first pane
+    click(groupRows(main)[0]);
+    expect(title(main).startsWith('1 Start')).toBe(true);
+    expect(prefs.get('secondGroup')).toBe('g3');
+  });
+
+  it('does nothing while the second pane is not there, as shift and a number key does nothing', async () => {
+    const query = fakeScheme(false);
+    const prefs: PagePrefs = memoryPrefs({ secondGroup: 'g1' });
+    const { main } = await mount(library(), { wide: query, prefs });
+    shiftClick(groupRows(main)[2]);
+    expect(prefs.get('secondGroup')).toBe('g1');
+    expect(title(main).startsWith('2 Work')).toBe(true);
+    expect(prefs.get('group')).toBeUndefined();
+  });
+
+  it('works in edit mode too, where shift and a number key does', async () => {
+    const query = fakeScheme(true);
+    const prefs: PagePrefs = memoryPrefs({ secondGroup: 'g1' });
+    const { main } = await mount(library(), { wide: query, prefs });
+    click(hint(main, 'e'));
+    shiftClick(groupRows(main)[2]);
+    expect(prefs.get('secondGroup')).toBe('g3');
+    expect(title(main).startsWith('2 Work')).toBe(true);
+  });
+});

@@ -451,7 +451,7 @@ export class GroupEditor {
   /**
    * A click on a group row or on one of its controls. The row shows the group (with the groups in edit mode's focus);
    * while the sites of a group wait to be moved, it is the group they go to. The controls are the mouse's keys:
-   * `rename` is `r`, the × is `x`, `delete` and `cancel` answer it, `move the sites…` is `m`, `◨` is `shift 1-8`.
+   * `rename` is `r`, the × is `x`, `delete` and `cancel` answer it, `move the sites…` is `m`, `◨` and a shift-click are `shift 1-8`.
    */
   private onRowAct(event: MouseEvent, act: string): void {
     const target = event.target as Element;
@@ -462,6 +462,11 @@ export class GroupEditor {
     event.preventDefault();
     if (act === 'second') {
       this.host.setSecond(group.id);
+      return;
+    }
+    // `shift 1-8`: a shift-click shows the group in the second pane, and does nothing while that pane is not there
+    if (act === 'group' && event.shiftKey && !this.relocating) {
+      if (this.host.secondShown()) this.host.setSecond(group.id);
       return;
     }
     if (act === 'group' && this.relocating) {

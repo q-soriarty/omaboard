@@ -203,7 +203,7 @@ export class SecondPane {
     this.grid.replaceChildren(...siteTiles(doc, group, layout, this.host.favicons));
     this.grid.hidden = sites.length === 0;
     this.empty.hidden = sites.length > 0;
-    this.empty.textContent = group ? 'No sites in this group yet.' : 'Shift and a number key, or a group dragged here, puts a group here.';
+    this.empty.textContent = group ? 'No sites in this group yet.' : 'Shift and a number key, a shift-click on a group, or a group dragged here, puts a group here.';
 
     // the pane without the focus says how to get it, as the drawing's second pane does
     if (!editing) {

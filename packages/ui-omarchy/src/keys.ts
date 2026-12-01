@@ -83,7 +83,7 @@ export const KEY_ROWS: readonly KeyRow[] = [
   { section: 'page', keys: 's', does: 'the settings window', mouse: 'the s hint, or the toolbar button', page: { key: 's', kind: 'settings' } },
   { section: 'ultrawide', keys: 'p', does: 'the split view: auto (two panes from 2800 px), on (two panes at any width), off (one pane)', mouse: 'the p hint, or split in settings', page: { key: 'p', kind: 'split' } },
   { section: 'ultrawide', keys: 'tab', does: 'move the focus to the other sites pane', mouse: 'click a pane' },
-  { section: 'ultrawide', keys: 'shift 1-8', does: 'put that group in the second pane', mouse: 'the ◨ button on a group, or drag the group onto a pane (the first pane shows it there)' },
+  { section: 'ultrawide', keys: 'shift 1-8', does: 'put that group in the second pane', mouse: 'shift-click the group, its ◨ button, or drag the group onto the second pane' },
   { section: 'edit', keys: '↵', does: 'take the site in hand, or drop it where it lies', mouse: 'drag the site' },
   { section: 'edit', keys: '←↑↓→', does: 'move the cursor, or the site in hand', mouse: 'drag the site to the place it goes' },
   { section: 'edit', keys: 'm', does: 'send the site to another group: then the number of the group', mouse: 'drag the site onto a group in the groups pane' },

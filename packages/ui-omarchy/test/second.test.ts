@@ -105,7 +105,7 @@ describe('the second pane', () => {
   it('says how to put a group in it while the preference names none', async () => {
     const { main } = await wideBoard(null);
     expect(secondTitle(main)).toBe('no group');
-    expect(part(main, 'empty-second').textContent).toBe('Shift and a number key, or a group dragged here, puts a group here.');
+    expect(part(main, 'empty-second').textContent).toBe('Shift and a number key, a shift-click on a group, or a group dragged here, puts a group here.');
     expect(part(main, 'grid-second').hidden).toBe(true);
   });
 
