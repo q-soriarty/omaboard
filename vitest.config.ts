@@ -10,7 +10,7 @@ export default defineConfig({
       reporter: ['text', 'lcov'],
       reportsDirectory: 'coverage',
       include: ['packages/*/src/**/*.ts'],
-      // Entry points: wiring only, run by the e2e smoke test and the image job, not by unit tests.
+      // Entry points: wiring only, run by the e2e smoke test, not by unit tests.
       exclude: [
         'packages/host-extension/src/background.ts',
         'packages/host-extension/src/board.ts',
@@ -19,7 +19,6 @@ export default defineConfig({
         'packages/host-extension/src/pixels.ts',
         'packages/host-extension/src/settings.ts',
         'packages/host-extension/src/theme.ts',
-        'packages/host-server/src/main.ts',
         'packages/ui/src/dev.ts',
         // the page of the dev server: wiring only
         'packages/ui-omarchy/src/dev.ts',
