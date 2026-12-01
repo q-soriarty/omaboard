@@ -229,10 +229,21 @@ export function roleColors(colors: ThemeColors): Readonly<Record<Role, string>> 
 export const roleProperty = (role: Role): string => `--${role.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`;
 
 /**
+ * What the page paints: a bundled palette, or the colours of the Omarchy theme the native host reported (theme.ts),
+ * which has `omarchy` for an id and the theme's name for its name.
+ */
+export interface Painting {
+  readonly id: string;
+  readonly name: string;
+  readonly mode: 'dark' | 'light';
+  readonly colors: ThemeColors;
+}
+
+/**
  * Paints `root` (the document's root element) in `chosen`: one custom property per role, its colour scheme, and
  * its id and mode as `data-palette` and `data-mode`.
  */
-export function applyPalette(root: HTMLElement, chosen: Palette): void {
+export function applyPalette(root: HTMLElement, chosen: Painting): void {
   const colors = roleColors(chosen.colors);
   for (const role of ROLES) root.style.setProperty(roleProperty(role), colors[role]);
   root.style.colorScheme = chosen.mode;

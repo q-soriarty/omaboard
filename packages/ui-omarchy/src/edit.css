@@ -119,7 +119,7 @@
   box-sizing: border-box;
   background: color-mix(in srgb, var(--bg) 60%, transparent);
   color: var(--text);
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-family: var(--font, "JetBrains Mono"), ui-monospace, monospace;
   font-size: 14px;
   line-height: 1.4;
 }
