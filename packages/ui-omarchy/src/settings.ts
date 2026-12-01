@@ -7,7 +7,8 @@ import type { KeySection } from './keys';
 import { WindowFrame } from './window-frame';
 import { PALETTES, PALETTE_IDS } from './palettes';
 import type { Painting, Palette } from './palettes';
-import type { PaletteChoice, PagePrefs } from './prefs';
+import { SPLIT_CHOICES } from './prefs';
+import type { PaletteChoice, PagePrefs, SplitChoice } from './prefs';
 import type { ThemeStatus } from './theme';
 import './settings.css';
 
@@ -16,7 +17,7 @@ import './settings.css';
  *
  * Left: the view, the icon mode of the group in view, the search engine. Right: the library (export, import and restore) and
  * the appearance (the palette, and what the native theme host says). The view, the icon mode and the engine are
- * library fields and change through core commands; the palette is a page-local preference (prefs.ts) and never
+ * library fields and change through core commands; the split view and the palette are page-local preferences (prefs.ts) and never
  * enters the library, a snapshot or an export.
  */
 
@@ -40,6 +41,8 @@ export interface SettingsHost {
   state(): SettingsState;
   /** The view changes as the `v` key changes it. */
   setLayout(layout: Layout): void;
+  /** The split view changes as the `p` key changes it: a page-local preference. */
+  setSplit(split: SplitChoice): void;
   /** The palette preference changed: paint the page again. */
   repaint(): void;
   /** Asks the browser for the favicon permission. Left out when the host has no favicon source. */
@@ -257,6 +260,24 @@ export class SettingsWindow {
       (value) => this.host.setLayout(value as Layout),
     );
     section.append(this.row(doc, 'layout', control));
+    // the split view is this browser's own: a page-local preference, not a field of the library
+    const split: SplitChoice = this.host.prefs.get('split') ?? 'auto';
+    section.append(
+      this.row(
+        doc,
+        'split',
+        choices(doc, 'split', 'split view', SPLIT_CHOICES.map((value) => ({ value, label: value })), split, (value) => {
+          this.host.setSplit(value as SplitChoice);
+          this.refresh();
+        }),
+      ),
+      make(
+        doc,
+        'p',
+        'ob-set-help',
+        'two sites panes side by side. auto shows them from 2800 px wide; on shows them at any width, sharing the space; off keeps one.',
+      ),
+    );
     return section;
   }
 

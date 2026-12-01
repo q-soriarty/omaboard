@@ -28,7 +28,9 @@ export type KeyAction =
   /** The settings window. */
   | { readonly kind: 'settings' }
   /** The focus goes to the to-do pane. */
-  | { readonly kind: 'todos' };
+  | { readonly kind: 'todos' }
+  /** The next split view: auto, on, off. */
+  | { readonly kind: 'split' };
 
 /** The kinds of action a bare key asks of the page: every action but the group keys. */
 type PageKind = Exclude<KeyAction['kind'], 'group'>;
@@ -39,7 +41,7 @@ export type KeySection = 'page' | 'ultrawide' | 'edit' | 'groups' | 'launcher' |
 /** The titles of the sections, as the settings window shows them. */
 export const KEY_SECTIONS: Readonly<Record<KeySection, string>> = {
   page: 'the page',
-  ultrawide: 'ultrawide',
+  ultrawide: 'two panes',
   edit: 'edit mode · sites',
   groups: 'edit mode · groups',
   launcher: 'the search',
@@ -79,8 +81,9 @@ export const KEY_ROWS: readonly KeyRow[] = [
   { section: 'page', keys: 'shift u', does: 'redo what the last undo took back', mouse: 'the shift u hint', page: { key: 'u', shift: true, kind: 'redo' } },
   { section: 'page', keys: 'shift r', does: 'the restore panel: every snapshot, and what restoring it changes', mouse: 'the shift r hint, or restore… in settings', page: { key: 'r', shift: true, kind: 'history' } },
   { section: 'page', keys: 's', does: 'the settings window', mouse: 'the s hint, or the toolbar button', page: { key: 's', kind: 'settings' } },
+  { section: 'ultrawide', keys: 'p', does: 'the split view: auto (two panes from 2800 px), on (two panes at any width), off (one pane)', mouse: 'the p hint, or split in settings', page: { key: 'p', kind: 'split' } },
   { section: 'ultrawide', keys: 'tab', does: 'move the focus to the other sites pane', mouse: 'click a pane' },
-  { section: 'ultrawide', keys: 'shift 1-8', does: 'put that group in the second pane', mouse: 'the ◨ button on a group, or drag the group onto the second pane' },
+  { section: 'ultrawide', keys: 'shift 1-8', does: 'put that group in the second pane', mouse: 'the ◨ button on a group, or drag the group onto a pane (the first pane shows it there)' },
   { section: 'edit', keys: '↵', does: 'take the site in hand, or drop it where it lies', mouse: 'drag the site' },
   { section: 'edit', keys: '←↑↓→', does: 'move the cursor, or the site in hand', mouse: 'drag the site to the place it goes' },
   { section: 'edit', keys: 'm', does: 'send the site to another group: then the number of the group', mouse: 'drag the site onto a group in the groups pane' },

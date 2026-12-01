@@ -498,3 +498,44 @@ describe('restore', () => {
     expect(main.querySelector('[data-part="restore"]')).not.toBeNull();
   });
 });
+
+describe('the split view: a page-local preference', () => {
+  it('is offered under view as auto, on and off, auto chosen at first', async () => {
+    const { main } = await mount(library());
+    await open(main);
+    expect(texts(win(main).querySelectorAll('[data-field="split"] button'))).toEqual(['auto', 'on', 'off']);
+    expect(checked(main, 'split')).toEqual(['auto']);
+    expect(part(main, 'settings-view').querySelector('[data-field="split"]')).not.toBeNull();
+  });
+
+  it('shows two panes at once when on is chosen, keeps the choice in the preferences, and takes them away for off', async () => {
+    const heard: unknown[] = [];
+    const prefs = memoryPrefs({ secondGroup: 'g1' }, (values) => heard.push(values));
+    const { main } = await mount(library(), { prefs });
+    await open(main);
+    expect(main.querySelector('[data-part="pane-second"]')).toBeNull();
+    click(choice(main, 'split', 'on'));
+    expect(prefs.get('split')).toBe('on');
+    expect(checked(main, 'split')).toEqual(['on']);
+    expect(main.querySelector('[data-part="pane-second"]')).not.toBeNull();
+    expect(heard).toEqual([{ secondGroup: 'g1', split: 'on' }]);
+    // the same choice again changes nothing
+    click(choice(main, 'split', 'on'));
+    expect(heard).toHaveLength(1);
+    click(choice(main, 'split', 'off'));
+    expect(prefs.get('split')).toBe('off');
+    expect(main.querySelector('[data-part="pane-second"]')).toBeNull();
+  });
+
+  it('is not in the library, a snapshot or an export, and makes no snapshot', async () => {
+    const { main, store } = await mount(library());
+    const before = (await store.load()).history.snapshots.length;
+    await open(main);
+    click(choice(main, 'split', 'on'));
+    await flush();
+    const state = await store.load();
+    expect(state.history.snapshots).toHaveLength(before);
+    expect(JSON.stringify(state)).not.toContain('"split"');
+    expect(writeLibraryFile(state.library)).not.toContain('split');
+  });
+});

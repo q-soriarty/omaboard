@@ -4,12 +4,14 @@ import { make } from './dom';
 import type { Drag } from './drag';
 import type { FaviconCache } from './favicons';
 import type { KeyPress } from './keys';
-import type { PagePrefs } from './prefs';
+import { SPLIT_CHOICES } from './prefs';
+import type { PagePrefs, SplitChoice } from './prefs';
 import { siteTiles } from './sites';
 
 /**
- * The second sites pane of an ultrawide screen: from 2800 CSS px up the page shows two groups side by side, the
- * group in view (board.ts) and the one the page-local preference `secondGroup` names. It draws through the same
+ * The second sites pane, the split view: the page shows two groups side by side, the group in view (board.ts) and
+ * the one the page-local preference `secondGroup` names. The preference `split` decides whether it does: `auto`
+ * (the default) from 2800 CSS px up, `on` at any width (the two panes share the space), `off` never. It draws through the same
  * tile and view code as the first pane, so both show the view the library holds. Which pane has the focus is page
  * state only: it is neither a library field nor a preference, and a reload starts on the first pane.
  *
@@ -122,9 +124,27 @@ export class SecondPane {
     for (const stop of this.stops.splice(0)) stop();
   }
 
-  /** Whether the page is wide enough for the second pane. */
+  /** The split view the page keeps: `auto` until the preference says `on` or `off`. */
+  split(): SplitChoice {
+    return this.host.prefs.get('split') ?? 'auto';
+  }
+
+  /** Sets the split view: the page-local preference, never the library. */
+  setSplit(choice: SplitChoice): void {
+    if (choice === this.split()) return;
+    this.host.prefs.set('split', choice);
+    this.host.redraw();
+  }
+
+  /** The next split view: auto, on, off, auto (the `p` key). */
+  cycleSplit(): void {
+    this.setSplit(SPLIT_CHOICES[(SPLIT_CHOICES.indexOf(this.split()) + 1) % SPLIT_CHOICES.length] as SplitChoice);
+  }
+
+  /** Whether the second pane shows: `on` always, `off` never, `auto` from 2800 CSS px. */
   shown(): boolean {
-    return this.host.wide.matches;
+    const split = this.split();
+    return split === 'auto' ? this.host.wide.matches : split === 'on';
   }
 
   /** Whether the focus is on the second pane: only while it shows. */
@@ -144,7 +164,7 @@ export class SecondPane {
   }
 
   /**
-   * Draws the pane, or takes it from the page below 2800 px. Called after every drawing of the board. A group that
+   * Draws the pane, or takes it from the page while the split view is off. Called after every drawing of the board. A group that
    * is gone from the library is dropped from the preference here, whether the pane shows or not.
    */
   draw(layout: Layout): void {

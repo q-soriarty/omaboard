@@ -78,6 +78,7 @@ describe('the hints of the status line', () => {
       ['n', 'BUTTON'],
       ['t', 'BUTTON'],
       ['v', 'BUTTON'],
+      ['p', 'BUTTON'],
       ['u', 'BUTTON'],
       ['shift u', 'BUTTON'],
       ['shift r', 'BUTTON'],

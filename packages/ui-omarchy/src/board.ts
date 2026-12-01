@@ -59,7 +59,7 @@ export interface BoardOptions {
   readonly save?: (filename: string, text: string) => void;
   /** Where this browser remembers the page-local preferences (prefs.ts). The page's memory when left out. */
   readonly prefs?: PagePrefs;
-  /** Whether the page is 2800 CSS px wide or more, and when that changes: the second pane shows then. `(min-width: 2800px)` when left out. */
+  /** Whether the page is 2800 CSS px wide or more, and when that changes: the second pane shows then while the split preference is `auto`. `(min-width: 2800px)` when left out. */
   readonly wide?: SchemeQuery;
   /** The time source of the clock pane, for tests. The system clock when left out. */
   readonly now?: () => Date;
@@ -216,6 +216,7 @@ export class Board {
         theme: this.themeLink.state(),
       }),
       setLayout: (layout) => this.setLayout(layout),
+      setSplit: (split) => this.second.setSplit(split),
       repaint: () => {
         this.themeLink.ask();
         this.repaint();
@@ -397,6 +398,7 @@ export class Board {
     else if (action.kind === 'settings') this.settings.open(this.root);
     else if (action.kind === 'search') this.launcher.open();
     else if (action.kind === 'view') this.setLayout(nextLayout(this.library.settings.layout));
+    else if (action.kind === 'split') this.second.cycleSplit();
     else if (action.kind === 'undo') this.step(this.store.undo());
     else if (action.kind === 'redo') this.step(this.store.redo());
     else if (action.kind === 'history') this.openHistory();
@@ -563,6 +565,7 @@ export class Board {
       ['n', 'new site', () => this.editor.addSite()],
       todos,
       ['v', 'view', () => this.setLayout(nextLayout(this.library.settings.layout))],
+      ['p', `split ${this.second.split()}`, () => this.second.cycleSplit()],
       ...history,
     ];
   }
