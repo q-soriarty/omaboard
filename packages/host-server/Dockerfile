@@ -12,7 +12,7 @@ COPY packages/host-extension/package.json packages/host-extension/
 COPY packages/host-server/package.json packages/host-server/
 # No install scripts: better-sqlite3 ships its native part prebuilt, so nothing is compiled here.
 RUN npm ci --ignore-scripts
-COPY tsconfig.base.json vite.shared.ts ./
+COPY tsconfig.base.json ./
 COPY packages/core packages/core
 COPY packages/host-server packages/host-server
 RUN npm run build --workspace @omaboard/host-server

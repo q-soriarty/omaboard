@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
-import { bundleAnalysis } from '../../vite.shared';
 import { zipBuild } from './src/pack';
 
 const manifest = JSON.parse(readFileSync(new URL('public/manifest.json', import.meta.url), 'utf8')) as {
@@ -12,7 +11,7 @@ const manifest = JSON.parse(readFileSync(new URL('public/manifest.json', import.
 // in this folder.
 export default defineConfig({
   base: './',
-  plugins: [bundleAnalysis('omaboard-host-extension'), zipBuild(manifest.version_name)],
+  plugins: [zipBuild(manifest.version_name)],
   build: {
     modulePreload: { polyfill: false },
     rollupOptions: {

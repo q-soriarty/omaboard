@@ -1,8 +1,6 @@
 # omaboard
 
 [![CI](https://github.com/q-soriarty/omaboard/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/q-soriarty/omaboard/actions/workflows/ci.yml)
-[![codecov](https://codecov.io/gh/q-soriarty/omaboard/graph/badge.svg)](https://codecov.io/gh/q-soriarty/omaboard)
-[![bundle](https://codecov.io/gh/q-soriarty/omaboard/graph/bundle/omaboard-host-extension-esm/badge.svg)](https://codecov.io/gh/q-soriarty/omaboard/bundles/develop/omaboard-host-extension-esm)
 
 A start page for the browser's new tab: your sites in groups you switch with a wheel, a clock, search, todos, and a
 calm character field behind it all. A fork of [h-board](https://github.com/qubernetic/h-board) by Qubernetic (Apache-2.0).
