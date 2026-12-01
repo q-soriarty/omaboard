@@ -22,6 +22,7 @@ export class TodoPane {
   private readonly empty: HTMLElement;
   private readonly add: HTMLButtonElement;
   private readonly entry: HTMLInputElement;
+  private readonly send: HTMLButtonElement;
   private readonly note: HTMLElement;
   private readonly doc: Document;
   private shown: readonly Todo[] | undefined;
@@ -60,7 +61,16 @@ export class TodoPane {
     this.entry.placeholder = 'new to-do';
     this.entry.autocomplete = 'off';
     this.entry.spellcheck = false;
-    line.append(this.add, this.entry);
+    // the mouse's Enter: adds what is typed and keeps the entry open for the next one
+    this.send = make(doc, 'button', 'ob-todo-send');
+    this.send.type = 'button';
+    this.send.hidden = true;
+    this.send.dataset['part'] = 'todo-send';
+    this.send.setAttribute('aria-label', 'Add the to-do');
+    this.send.append(make(doc, 'span', 'ob-key', '↵'), make(doc, 'span', '', 'add'));
+    // a press on it must not take the focus out of the entry, which would close an empty one
+    this.send.addEventListener('mousedown', (event) => event.preventDefault());
+    line.append(this.add, this.entry, this.send);
     this.note = make(doc, 'p', 'ob-todo-note');
     this.note.dataset['part'] = 'todo-note';
     this.note.setAttribute('role', 'alert');
@@ -132,6 +142,10 @@ export class TodoPane {
     if (row && target.closest('[data-remove]')) return this.remove(row);
     if (row && target.closest('.ob-todo-item')) return this.toggle(row);
     if (target.closest('.ob-todo-new')) this.openEntry();
+    else if (target.closest('.ob-todo-send')) {
+      this.submit();
+      this.entry.focus();
+    }
   }
 
   private onKey(event: KeyboardEvent): void {
@@ -183,6 +197,7 @@ export class TodoPane {
   private openEntry(): void {
     this.add.hidden = true;
     this.entry.hidden = false;
+    this.send.hidden = false;
     this.entry.focus();
   }
 
@@ -191,6 +206,7 @@ export class TodoPane {
     if (this.entry.hidden) return;
     this.entry.value = '';
     this.entry.hidden = true;
+    this.send.hidden = true;
     this.add.hidden = false;
     if (refocus) this.add.focus();
   }
