@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import { jumpCode } from '@omaboard/core';
-import type { Group, ImportGroup, Layout, Library } from '@omaboard/core';
+import type { Group, History, ImportGroup, Layout, Library } from '@omaboard/core';
 import type { State, Store } from '@omaboard/store';
 import './board.css';
 import { make } from './dom';
@@ -15,6 +15,7 @@ import { applyPalette, clearPalette, defaultPalette, palette } from './palettes'
 import type { Painting } from './palettes';
 import { memoryPrefs } from './prefs';
 import type { PagePrefs } from './prefs';
+import { RestorePanel } from './restore-panel';
 import { memoryHistory } from './search';
 import type { SearchHistory } from './search';
 import { SettingsWindow, saveFile } from './settings';
@@ -73,6 +74,9 @@ export interface BoardOptions {
 export class Board {
   private readonly doc: Document;
   private library: Library;
+  /** The snapshots the store keeps, for the restore panel. */
+  private history: History;
+  private panel: RestorePanel | null = null;
   /** The id of the group chosen last on this page, or remembered from the last one; see `activeIndex`. */
   private activeId: string | null;
   private readonly prefs: PagePrefs;
@@ -112,6 +116,7 @@ export class Board {
     // a document in a page always has its window
     const win = doc.defaultView as Window;
     this.library = state.library;
+    this.history = state.history;
     this.snapshots = state.history.snapshots.length;
     this.prefs = options.prefs ?? memoryPrefs();
     this.activeId = this.prefs.get('group') ?? null;
@@ -243,6 +248,8 @@ export class Board {
   /** The store's library changed: here, in another page, or by an agent. */
   update(state: State): void {
     this.library = state.library;
+    this.history = state.history;
+    this.panel?.update(state.history);
     this.snapshots = state.history.snapshots.length;
     this.draw();
     this.launcher.update();
@@ -250,6 +257,7 @@ export class Board {
   }
 
   stop(): void {
+    this.panel?.close();
     this.editor.stop();
     for (const stop of this.stops.splice(0)) stop();
     this.settings.close();
@@ -328,6 +336,10 @@ export class Board {
     };
     // the settings window holds the keys while it is open: its own handle them
     if (this.settings.isOpen()) return;
+    if (this.panel) {
+      this.panel.key(event);
+      return;
+    }
     if (this.codes !== null && this.onCodeKey(event, press, this.codes)) return;
     if (this.editor.onKey(event, press)) return;
     const action = keyAction(press, this.library.groups.length);
@@ -337,6 +349,9 @@ export class Board {
     else if (action.kind === 'settings') this.settings.open(this.root);
     else if (action.kind === 'search') this.launcher.open();
     else if (action.kind === 'view') this.setLayout(nextLayout(this.library.settings.layout));
+    else if (action.kind === 'undo') this.step(this.store.undo());
+    else if (action.kind === 'redo') this.step(this.store.redo());
+    else if (action.kind === 'history') this.openHistory();
     else if (action.kind === 'todos') this.side.focusTodos();
     else if (this.activeGroup()?.sites.length) this.setCodes('');
   }
@@ -360,6 +375,31 @@ export class Board {
     const { url } = sites[step.index] as Group['sites'][number];
     if (isWebAddress(url)) (step.background ? (this.options.openBehind ?? this.open) : this.open)(url);
     return true;
+  }
+
+  /** An undo or a redo: the store tells the page of the new library, so only a failure is handled here. */
+  private step(done: Promise<unknown>): void {
+    done.catch((error: unknown) => {
+      console.error('omaboard: the step did not run', error);
+    });
+  }
+
+  /** Opens the restore panel. Nothing happens while it is open or the store keeps no snapshot. */
+  openHistory(): void {
+    if (this.panel || this.history.snapshots.length === 0) return;
+    this.setCodes(null);
+    this.panel = new RestorePanel({
+      doc: this.doc,
+      parent: this.page,
+      history: this.history,
+      restore: (id) => this.store.restore(id),
+      now: () => (this.options.now?.() ?? new Date()).getTime(),
+      done: () => {
+        this.panel = null;
+        this.drawCodes();
+      },
+    });
+    this.drawCodes();
   }
 
   private setCodes(typed: string | null): void {
@@ -441,6 +481,7 @@ export class Board {
                 ['e', 'edit'],
                 ['n', 'new site'],
                 ['t', 'to-do'],
+                ['u', 'undo'],
               ]
             : [
                 ['/', 'search'],
