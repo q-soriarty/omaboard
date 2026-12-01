@@ -241,7 +241,7 @@ test('the extension holds native messaging but no bookmarks or favicon permissio
 });
 
 const cssProperty = (page: Page, name: string): Promise<string> =>
-  page.evaluate((property) => getComputedStyle(document.documentElement).getPropertyValue(property).trim(), name);
+  page.evaluate(`getComputedStyle(document.documentElement).getPropertyValue(${JSON.stringify(name)}).trim()`);
 
 test('without the theme host the board keeps a bundled palette, says the host does not answer, and uses the bundled font', async () => {
   const page = await context.newPage();

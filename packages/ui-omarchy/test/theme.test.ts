@@ -71,7 +71,9 @@ describe('themeFromReport', () => {
   });
 
   it('fills a colour the theme lacks from the bundled palette of its mode', () => {
-    const { lighter_background: _, muted: __, ...rest } = TOKYO.colors;
+    const rest: Record<string, string> = { ...TOKYO.colors };
+    Reflect.deleteProperty(rest, 'lighter_background');
+    Reflect.deleteProperty(rest, 'muted');
     const theme = themeFromReport({ ...TOKYO, colors: { ...rest, red: 'nonsense' } });
     expect(theme?.colors.lighter_background).toBe(palette('tokyo-night').colors.lighter_background);
     expect(theme?.colors.red).toBe(palette('tokyo-night').colors.red);
