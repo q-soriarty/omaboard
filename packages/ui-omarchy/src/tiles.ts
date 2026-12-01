@@ -41,9 +41,17 @@ export function siteIcon(doc: Document, site: Site, mode: IconMode, favicon: Fav
 
 /**
  * A site's tile: a link that opens the site, or a plain tile where the address is not a web address. It carries
- * its jump `code`, which shows while the codes do.
+ * its jump `code`, which shows while the codes do. `details` sit between the name and the code (the list view's
+ * address and description).
  */
-export function tile(doc: Document, site: Site, index: number, code: string, icon: HTMLElement): HTMLElement {
+export function tile(
+  doc: Document,
+  site: Site,
+  index: number,
+  code: string,
+  icon: HTMLElement,
+  details: readonly HTMLElement[] = [],
+): HTMLElement {
   const web = isWebAddress(site.url);
   const node = web ? make(doc, 'a', 'ob-tile') : make(doc, 'div', 'ob-tile');
   if (node instanceof HTMLAnchorElement) {
@@ -55,6 +63,6 @@ export function tile(doc: Document, site: Site, index: number, code: string, ico
   node.dataset['code'] = code;
   const hint = make(doc, 'span', 'ob-code', code);
   hint.setAttribute('aria-hidden', 'true');
-  node.append(icon, make(doc, 'span', 'ob-name', site.name), hint);
+  node.append(icon, make(doc, 'span', 'ob-name', site.name), ...details, hint);
   return node;
 }

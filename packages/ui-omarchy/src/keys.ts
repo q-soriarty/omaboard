@@ -13,13 +13,18 @@ export interface KeyPress {
 }
 
 /** What a key asks the page to do. */
-export type KeyAction = { readonly kind: 'group'; readonly index: number } | { readonly kind: 'codes' };
+export type KeyAction =
+  | { readonly kind: 'group'; readonly index: number }
+  | { readonly kind: 'codes' }
+  /** The next view: grid, list, compact. */
+  | { readonly kind: 'view' };
 
 /** The page's action for a key, or `null` when the page leaves the key to the browser. */
 export function keyAction(press: KeyPress, groups: number): KeyAction | null {
   const { key } = press;
   if (press.typing || press.altKey || press.ctrlKey || press.metaKey) return null;
   if (key === 'f' || key === 'F') return press.repeat ? null : { kind: 'codes' };
+  if (key === 'v' || key === 'V') return press.repeat ? null : { kind: 'view' };
   if (/^[1-9]$/.test(key) && Number(key) <= groups) return { kind: 'group', index: Number(key) - 1 };
   return null;
 }
