@@ -39,6 +39,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Extension: the first tab of a browser start is omaboard. `--load-extension` loads the extension a moment after the browser opened its first tab, so the new tab override did not apply to it and it stayed on the browser's own new tab page. When the worker starts (browser start, and the install event, which is what a loaded unpacked extension gets at each start) it sends every tab on `chrome://newtab/` or `chrome://new-tab-page/` to omaboard, and a page of omaboard the browser blocked at start; no other tab is touched. The extension holds the `tabs` permission for this and nothing else; no address or title is kept, logged or sent (#57).
 - Page: the settings panel keeps every control inside it. Its rows ran past the right edge and `Restore… (v)` wrapped; the panel is now 320 px wide with one column, the library buttons stack one under the other, and no button label wraps. The sample sites carry the brand marks the mock gives them (12 of the 29 in Development), and the density hint draws `[` and `]` as keys instead of something that reads like a checkbox (#35).
 - Page: the chosen option of a settings row (density, icons, motion) is framed on its left edge too, wherever it is in the row (#45).
 - Extension: a stored favicon that is fully transparent counts as none, so the card shows the site's own icon and not an empty tile (#41).

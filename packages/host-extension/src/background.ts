@@ -1,11 +1,14 @@
 // The service worker: wiring only. The toolbar button opens the settings, the toolbar icon is redrawn in the
 // palette's colours whenever a page reports them (see toolbar.ts; the colours are kept for the next start), and the keyword h routes the address bar (see
-// omnibox.ts).
+// omnibox.ts). On the start of the browser, and once after the install, a tab still on the browser's own new tab page
+// is sent to the board (see startup.ts): `--load-extension` loads the extension after the first tab opened.
 import { sampleLibrary } from '@omaboard/core';
 import { peekLibrary } from '@omaboard/store';
 import type { LocalArea } from '@omaboard/store';
 import { routeTyped, watchOmnibox } from './omnibox';
 import type { OmniboxApi, OmniboxTabs } from './omnibox';
+import { replaceStartupTabs } from './startup';
+import type { StartupTabs } from './startup';
 import { followColours, keepColours, restoreColours } from './toolbar';
 import type { ActionApi } from './toolbar';
 
@@ -16,13 +19,14 @@ interface Event<T extends (...args: never[]) => unknown> {
 declare const chrome: {
   action: ActionApi & { onClicked: Event<() => void> };
   omnibox: OmniboxApi;
-  tabs: OmniboxTabs;
+  tabs: OmniboxTabs & StartupTabs;
   storage: { local: LocalArea };
   runtime: {
     getURL(path: string): string;
     openOptionsPage(): Promise<void>;
     onMessage: Event<(message: unknown) => void>;
     onStartup: Event<() => void>;
+    onInstalled: Event<() => void>;
   };
 };
 
@@ -47,3 +51,10 @@ watchOmnibox({
   board: chrome.runtime.getURL('newtab.html'),
   where: (text) => routeTyped(() => peekLibrary(area, { initial: sampleLibrary }), area, text),
 });
+
+// `--load-extension` loads the extension a moment after the browser opened its first tab, so the new tab override did
+// not apply to it, and a start page set to the board is blocked for the same reason. Send that tab over.
+const sweep = (): void =>
+  void replaceStartupTabs(chrome.tabs, chrome.runtime.getURL('newtab.html'), chrome.runtime.getURL('')).catch(() => undefined);
+chrome.runtime.onStartup.addListener(sweep);
+chrome.runtime.onInstalled.addListener(sweep);

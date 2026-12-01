@@ -107,8 +107,10 @@ Open a new tab (Ctrl+T, or Cmd+T on a Mac). The browser may ask whether you mean
 the change, or it turns omaboard off again. The board opens with the sample library, and the keys work at once:
 `f4a` opens the first site of group 4 without a click.
 
-The extension asks for local storage and native messaging (to ask the theme host, which only exists
-after the Omarchy install above). Two permissions are optional and asked for once,
+The extension asks for local storage, native messaging (to ask the theme host, which only exists
+after the Omarchy install above) and tabs (only to replace the browser's own new tab page that opens before
+omaboard loads: when the browser starts, a tab still on that page is sent to omaboard, and no other tab is touched;
+no address or title is kept, logged or sent anywhere). Two permissions are optional and asked for once,
 when you first want them: the bookmarks (`bookmarks`) when you press Import from bookmarks in the settings, and the
 favicons (`favicon`) when you first switch a group or a site to the favicon icon mode. The favicon mode shows only
 the favicons the browser has already stored for the pages you visited; it fetches nothing. If you refuse, the icons
