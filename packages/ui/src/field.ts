@@ -1,10 +1,9 @@
 import markData from '../assets/mark.json';
 
 /**
- * The character field behind the page (M1 and M2 of `MOTION.md`): the faint dots of `field()` in
- * `docs/design/gen/build.py`, the pointer trail of the anatomy sheet, and on home · standby the placeholder mark,
- * all on one grid of characters. The rules are those of the mock's `startField()`. This is the model only: no DOM,
- * the time and the random source come from outside; `field-view.ts` draws it.
+ * The character field behind the page (M1 and M2 of `MOTION.md`): the faint dots of the drawing, the pointer trail
+ * of its anatomy sheet, and on home · standby the placeholder mark, all on one grid of characters. This is the
+ * model only: no DOM, the time and the random source come from outside; `field-view.ts` draws it.
  */
 
 /** The mark's density per cell, as a ramp of characters. */

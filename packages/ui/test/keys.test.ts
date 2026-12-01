@@ -80,7 +80,7 @@ describe('keyAction', () => {
 });
 
 describe('the keymap', () => {
-  it('names every key the page answers; the status bar leaves out the restore panel, as the mock does', () => {
+  it('names every key the page answers; the status bar leaves out the restore panel', () => {
     expect(KEYMAP.map((entry) => entry.keys)).toEqual(['↕ wheel', '1–8', '/', 'e', 's', 'f', 'z', '[ ]', 'v']);
     expect(keyHints(8)).toEqual([
       '↕ wheel: group',

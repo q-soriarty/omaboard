@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
 // The start page as the extension builds it, on the sample library. The screenshots go to test-results/screens/
-// for the comparison with the English frames in docs/design/png/ (`ui-compare`, see the README).
+// for a look at the page in each state (see the README).
 
 /** The time the frames show: Monday, 23 November 2026, 14:32:07. */
 const DRAWN_AT = new Date(2026, 10, 23, 14, 32, 7);
@@ -22,7 +22,7 @@ for (const [w, h, frame] of [
   [2560, 1360, '12-start-2560x1360'],
   [3440, 1360, '14-start-3440x1360'],
 ] as const) {
-  test(`draws the start page at ${w} x ${h}, the size of ${frame}`, async ({ page }) => {
+  test(`draws the start page at ${w} x ${h}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await page.emulateMedia({ colorScheme: 'dark' });
     await open(page);

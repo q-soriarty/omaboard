@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DENSITY, drum, layout, round, wheelLayout } from '../src/index';
 
-// The expected numbers are what `layout()` of docs/design/gen/build.py gives for the same viewport, so the page
-// and the frames in docs/design/png/ agree. 30 tiles: the 29 sites of the drawing's active group and the new-site
-// tile.
+// The expected numbers are the layout rules worked out for the same viewport, so the page and the drawing agree.
+// 30 tiles: the 29 sites of the drawing's active group and the new-site tile.
 describe('layout', () => {
   it('lays out the 1440 x 900 reference frame', () => {
     const L = layout(1440, 900, 'normal', 0, 30);
@@ -158,7 +157,7 @@ describe('the wheel', () => {
     expect(wheelLayout(795)).toEqual({ cy: 398, s: 1.206, fb: 1.206, lh: 51 });
     expect(wheelLayout(1255)).toEqual({ cy: 628, s: 1.6, fb: 1.25, lh: 52 });
     expect(wheelLayout(300)).toMatchObject({ s: 1, fb: 1, lh: 42 });
-    // build.py rounds a half to the even number, as Python does: 42 x 1.25 = 52.5 gives 52
+    // a half rounds to the even number, as Python does: 42 x 1.25 = 52.5 gives 52
     expect(wheelLayout(855)).toEqual({ cy: 428, s: 1.326, fb: 1.25, lh: 52 });
     expect(round(52.5)).toBe(52);
     expect(round(53.5)).toBe(54);

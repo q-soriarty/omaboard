@@ -35,7 +35,7 @@ function coded(library: Library, active: number, text: string): Site | undefined
 }
 
 /**
- * The `/go` router of the mock, for the address bar: a site's name or alias alone opens the site, a jump code
+ * The `/go` router, for the address bar: a site's name or alias alone opens the site, a jump code
  * (`a`, `4a`, or `f4a` as typed on the page) opens a card, a site's name and words search inside the site, and
  * everything else goes to the chosen engine. `active` is the group seen last, for a code without a number.
  * `null` when nothing is typed: the host opens the board.

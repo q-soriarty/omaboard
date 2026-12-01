@@ -11,7 +11,7 @@ export interface SiteForm {
   readonly fields: Omit<Site, 'id'>;
 }
 
-/** The Phosphor icons the picker offers before anything is typed: the mock's list. */
+/** The Phosphor icons the picker offers before anything is typed */
 const GLYPH_STARTERS = [
   'globe',
   'chart-line-up',
@@ -43,7 +43,7 @@ export interface DialogFavicons {
   allow?: () => Promise<boolean>;
 }
 
-/** A short name from a host: `grafana` for grafana.example.local, `github` for github.com. The mock's rule. */
+/** A short name from a host: `grafana` for grafana.example.local, `github` for github.com. */
 export function nameFromHost(host: string): string {
   const parts = host.split('.');
   const first = parts[0] as string;

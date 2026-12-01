@@ -14,6 +14,6 @@ export function downloadFile(doc: Document, name: string, text: string): void {
   doc.body.append(link);
   link.click();
   link.remove();
-  // the download has started by then; the mock waits as long
+  // the download has started by then; free the address a second later
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

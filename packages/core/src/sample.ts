@@ -5,9 +5,11 @@ import type { Group, Library, Site } from './model';
 type SampleSite = readonly [name: string, glyph: string, description: string, host: string];
 
 /**
- * The sample library is the data of the English drawing, `docs/design/gen/build.py`: its `GROUPS`,
- * the `SITES` of its active group as they are, and as many sites in the other groups as its `COUNTS`
- * says. The drawing only counts those, so their sites are made up, on example.com addresses.
+ * The sample library is the data of the omaboard drawing, `docs/design/omaboard.figcraft` (the frame
+ * "Start · Omarchy · 1920×1080"): its groups, the sites of its active group as they are, as many sites in the other
+ * groups as it counts, and its to-dos. The drawing only counts the sites of the other groups, so theirs are made
+ * up, on example.com addresses. The drawing writes its labels in lower case, as the Omarchy style does, so group
+ * names and to-dos are held to it up to letter case. A test reads the drawing and holds the two together.
  */
 const SAMPLE: readonly (readonly [group: string, sites: readonly SampleSite[]])[] = [
   [
@@ -58,7 +60,7 @@ const SAMPLE: readonly (readonly [group: string, sites: readonly SampleSite[]])[
       [
         'devdocs',
         'terminal-window',
-        'The documentation of many languages and libraries in one place.',
+        'The documentation of many languages and libraries.',
         'devdocs.io',
       ],
     ],
@@ -138,8 +140,8 @@ const SAMPLE: readonly (readonly [group: string, sites: readonly SampleSite[]])[
 ];
 
 /**
- * The Simple Icons slug of the sites whose mark the page bundles, by address, as `mock/app.js` gives them. The
- * drawing draws every site with its Phosphor glyph; on the board the group starts on brand marks, as in the mock.
+ * The Simple Icons slug of the sites whose mark the page bundles, by address. The drawing shows a stored favicon
+ * or the Phosphor glyph instead; on the board the group starts on brand marks, which the drawing does not carry.
  */
 const SAMPLE_BRANDS: Readonly<Record<string, string>> = {
   'github.com': 'github',

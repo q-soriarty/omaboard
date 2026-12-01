@@ -23,9 +23,6 @@ export default tseslint.config(
       'coverage/',
       'test-results/',
       'playwright-report/',
-      // The approved concept and the dev prototype: reference only, not part of the build.
-      'mock/',
-      'extension/',
       'docs/',
       'ideas/',
       'plan/',
