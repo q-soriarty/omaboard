@@ -5,7 +5,7 @@ import type { ApplyOptions } from '@omaboard/store';
 import { describe, expect, it, vi } from 'vitest';
 import type { Favicon, FaviconSource } from '../src/index';
 import { library } from './library';
-import { click, flush, hints, mount, names, part, press, title } from './mount';
+import { PAGE_HINTS, click, flush, hints, mount, names, part, press, title } from './mount';
 
 // Editing sites, seen as a user does: keys and clicks on the page, then what the library holds and what undo takes
 // back. Every command goes through the store; the tests read the library from it.
@@ -76,7 +76,7 @@ describe('edit mode', () => {
     expect(part(main, 'pane').hasAttribute('data-edit')).toBe(true);
     expect(title(main)).toBe('1 Start 3 sites · edit mode');
     expect(part(main, 'edit-done').textContent).toBe('escdone');
-    expect(hints(main)).toBe('↵ grab · ←↑↓→ move · m to group · r edit site · x delete · tab groups · esc done');
+    expect(hints(main)).toBe('↵ grab · ←↑↓→ move · m to group · r edit site · x delete · u undo · shift u redo · tab groups · esc done');
     expect(cursor(main)).toBe('Mail');
   });
 
@@ -87,7 +87,7 @@ describe('edit mode', () => {
     expect(part(main, 'page').hasAttribute('data-edit')).toBe(false);
     expect(title(main)).toBe('1 Start 3 sites');
     expect(main.querySelector('[data-part="edit-done"]')).toBeNull();
-    expect(hints(main)).toBe('/ search · 1-3 group · f jump · e edit · n new site · t to-do · u undo');
+    expect(hints(main)).toBe(PAGE_HINTS);
     press('e');
     press('Escape');
     expect(part(main, 'page').hasAttribute('data-edit')).toBe(false);
@@ -130,17 +130,21 @@ describe('edit mode', () => {
     expect(cursor(main)).toBe('Site 2');
   });
 
-  it('takes the cursor with a click, and opens no site in edit mode', async () => {
+  it('takes the cursor with a click and opens the site window, and opens no site in edit mode', async () => {
     const { main } = await start();
     press('e');
     const clicked = new MouseEvent('click', { bubbles: true, cancelable: true });
     part(main, 'grid').querySelector('[data-index="1"]')?.dispatchEvent(clicked);
     expect(clicked.defaultPrevented).toBe(true);
     expect(cursor(main)).toBe('News');
+    expect(part(main, 'window-title').textContent).toBe('edit site');
+    expect(field(main, 'name').value).toBe('News');
+    press('Escape');
     press('e');
     const open = new MouseEvent('click', { bubbles: true, cancelable: true });
     part(main, 'grid').querySelector('[data-index="1"]')?.dispatchEvent(open);
     expect(open.defaultPrevented).toBe(false);
+    expect(noWindow(main)).toBe(true);
   });
 
   it('shows no jump codes: f does nothing in edit mode', async () => {

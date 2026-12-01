@@ -3,6 +3,8 @@ import type { Group, ImportGroup, Library } from '@omaboard/core';
 import type { Store } from '@omaboard/store';
 import './group-edit.css';
 import { make } from './dom';
+import { markDrop } from './drag';
+import type { Drag } from './drag';
 import type { Hint } from './edit';
 import type { FaviconSource } from './favicons';
 import { GroupWindow } from './group-window';
@@ -45,6 +47,14 @@ export interface GroupHost {
   readonly addSite: () => void;
   /** Has the board draw itself again, which calls `draw()` here. */
   readonly redraw: () => void;
+  /** The drag the mouse has in hand (drag.ts), shared with the tiles and the second pane. */
+  readonly drag: Drag;
+  /** Turns edit mode off: the mouse's `esc done`. */
+  readonly leaveEdit: () => void;
+  /** Whether the page is wide enough for the second pane. */
+  readonly secondShown: () => boolean;
+  /** Puts the group in the second pane (a page-local preference, never the library). */
+  readonly setSecond: (id: string) => void;
 }
 
 /** The group in hand: moved with the arrows, dropped with Enter. `to` is the index it would land on. */
@@ -56,6 +66,9 @@ interface Grab {
 const GLYPH = String.fromCodePoint(parseInt((phosphor.regular as Record<string, string>)['folder-dashed'] ?? 'e8f8', 16));
 
 const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
+
+/** What a click on a group row, or on one of its controls, asks (`data-act`). */
+const ROW_ACTS = ['group', 'rename', 'delete', 'confirm', 'relocate', 'cancel', 'second'];
 
 export class GroupEditor {
   /** The groups pane: the host puts it into the side column. */
@@ -92,12 +105,38 @@ export class GroupEditor {
     this.element.append(this.title, this.list);
 
     const onClick = (event: MouseEvent): void => this.onClick(event);
+    const onDragStart = (event: DragEvent): void => this.onDragStart(event);
+    const onDragOver = (event: DragEvent): void => this.onDragOver(event);
+    const onDrop = (event: DragEvent): void => this.onDrop(event);
+    const onDragEnd = (): void => this.endDrag();
     this.element.addEventListener('click', onClick);
     host.empty.addEventListener('click', onClick);
+    this.list.addEventListener('dragstart', onDragStart);
+    this.list.addEventListener('dragover', onDragOver);
+    this.list.addEventListener('drop', onDrop);
+    this.list.addEventListener('dragend', onDragEnd);
     this.stops.push(
       () => this.element.removeEventListener('click', onClick),
       () => host.empty.removeEventListener('click', onClick),
+      () => this.list.removeEventListener('dragstart', onDragStart),
+      () => this.list.removeEventListener('dragover', onDragOver),
+      () => this.list.removeEventListener('drop', onDrop),
+      () => this.list.removeEventListener('dragend', onDragEnd),
     );
+  }
+
+  /** The editing keys act on the sites again: a click on a site while they acted on the groups. */
+  focusSites(): void {
+    if (this.focus === 'sites') return;
+    this.focus = 'sites';
+    this.clearState();
+  }
+
+  /** `tab`, and its hint: the editing keys move between the sites and the groups. */
+  private switchFocus(): void {
+    this.focus = this.focus === 'groups' ? 'sites' : 'groups';
+    this.clearState();
+    this.host.redraw();
   }
 
   stop(): void {
@@ -118,47 +157,52 @@ export class GroupEditor {
   hints(base: readonly Hint[] | null): readonly Hint[] | null {
     if (!this.host.editing()) return base;
     if (this.onGroups) {
+      // a click on a hint does what its key does: the same code path, so the two cannot differ
+      const press = (key: string) => (): void => void this.groupKey(key, false);
+      const done = (): void => this.host.leaveEdit();
       if (this.grab) {
         return [
           ['↑↓', 'move'],
-          ['↵', 'drop'],
-          ['esc', 'cancel'],
+          ['↵', 'drop', press('Enter')],
+          ['esc', 'cancel', press('Escape')],
         ];
       }
       if (this.relocating) {
         return [
           [`1-${Math.min(9, this.groups.length)}`, 'to group'],
-          ['esc', 'cancel'],
+          ['esc', 'cancel', press('Escape')],
         ];
       }
       if (this.confirm !== null) {
         const group = this.groups.find((entry) => entry.id === this.confirm);
         return [
-          ['x', 'again deletes'],
-          ...(group && this.canRelocate(group) ? ([['m', 'moves the sites']] as const) : []),
-          ['esc', 'cancel'],
+          ['x', 'again deletes', press('x')],
+          ...(group && this.canRelocate(group) ? ([['m', 'moves the sites', press('m')]] as const) : []),
+          ['esc', 'cancel', press('Escape')],
         ];
       }
       if (this.groups.length === 0) {
         return [
-          ['n', 'new group'],
-          ...(this.host.bookmarks ? ([['i', 'import bookmarks']] as const) : []),
-          ['esc', 'done'],
+          ['n', 'new group', press('n')],
+          ...(this.host.bookmarks ? ([['i', 'import bookmarks', () => this.importBookmarks()]] as const) : []),
+          ['esc', 'done', done],
         ];
       }
       return [
         ['↵', 'grab'],
         ['↑↓', 'move'],
-        ['r', 'rename'],
-        ['x', 'delete'],
-        ['n', 'new group'],
-        ['tab', 'sites'],
-        ['esc', 'done'],
+        ['r', 'rename', press('r')],
+        ['x', 'delete', press('x')],
+        ['n', 'new group', press('n')],
+        ['tab', 'sites', () => this.switchFocus()],
+        ['esc', 'done', done],
       ];
     }
     // the sites' own hints get tab in front of the last: esc done
     const last = base?.at(-1);
-    if (base && last?.[0] === 'esc' && last[1] === 'done' && this.groups.length > 0) return [...base.slice(0, -1), ['tab', 'groups'], last];
+    if (base && last?.[0] === 'esc' && last[1] === 'done' && this.groups.length > 0) {
+      return [...base.slice(0, -1), ['tab', 'groups', () => this.switchFocus()], last];
+    }
     return base;
   }
 
@@ -193,9 +237,7 @@ export class GroupEditor {
     if (key === 'Tab') {
       if (this.groups.length === 0) return false;
       event.preventDefault();
-      this.focus = this.focus === 'groups' ? 'sites' : 'groups';
-      this.clearState();
-      this.host.redraw();
+      this.switchFocus();
       return true;
     }
     if (!this.onGroups) return false;
@@ -403,15 +445,96 @@ export class GroupEditor {
     } else if (act === 'import') {
       event.preventDefault();
       this.importBookmarks();
-    } else if (act === 'group') {
-      const row = target.closest<HTMLElement>('[data-index]');
-      if (this.window || !row) return;
-      event.preventDefault();
-      this.clearState();
-      if (this.host.editing()) this.focus = 'groups';
-      this.host.choose(Number(row.dataset['index']));
-      this.host.redraw();
+    } else if (act !== undefined && ROW_ACTS.includes(act)) this.onRowAct(event, act);
+  }
+
+  /**
+   * A click on a group row or on one of its controls. The row shows the group (with the groups in edit mode's focus);
+   * while the sites of a group wait to be moved, it is the group they go to. The controls are the mouse's keys:
+   * `rename` is `r`, the × is `x`, `delete` and `cancel` answer it, `move the sites…` is `m`, `◨` is `shift 1-8`.
+   */
+  private onRowAct(event: MouseEvent, act: string): void {
+    const target = event.target as Element;
+    const row = target.closest<HTMLElement>('[data-index]');
+    const index = Number(row?.dataset['index']);
+    const group = this.groups[index];
+    if (this.window || !row || !group) return;
+    event.preventDefault();
+    if (act === 'second') {
+      this.host.setSecond(group.id);
+      return;
     }
+    if (act === 'group' && this.relocating) {
+      const moving = this.groups.find((entry) => entry.id === this.confirm);
+      if (moving) void this.relocate(moving, index);
+      return;
+    }
+    const editing = this.host.editing();
+    if (act === 'cancel') this.clearState();
+    else if (act === 'relocate') {
+      // `m`: the sites of the group that asks move first; the next click on a group names where
+      this.relocating = true;
+    } else if (act === 'confirm') {
+      const waiting = this.groups.find((entry) => entry.id === this.confirm);
+      this.clearState();
+      if (waiting) void this.remove(waiting, this.groups.indexOf(waiting));
+    } else {
+      this.clearState();
+      if (editing) this.focus = 'groups';
+      this.host.choose(index);
+      if (act === 'rename') this.openWindow(group);
+      else if (act === 'delete') this.confirm = group.id;
+    }
+    this.host.redraw();
+  }
+
+  // ---------------------------------------------------------------- drag and drop
+
+  /** The mouse takes a group in hand: a group may go to another place of the list (edit mode) or to the second pane. */
+  private onDragStart(event: DragEvent): void {
+    const row = (event.target as Element).closest<HTMLElement>('.ob-grow');
+    const group = this.groups[Number(row?.dataset['index'])];
+    if (!row || !group || this.window || this.grab) return;
+    this.host.drag.start(event, { group: group.id }, group.name);
+    row.dataset['dragging'] = '';
+  }
+
+  /** The row under what is dragged is where it would drop: a group among the groups, a site into the group of the row. */
+  private onDragOver(event: DragEvent): void {
+    const { drag } = this.host;
+    if (!this.host.editing() || (drag.group === null && drag.site === null)) return;
+    const row = (event.target as Element).closest('.ob-grow');
+    if (!row) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+    markDrop(this.list, row);
+  }
+
+  /**
+   * The drop, one command and one snapshot: a group moves to the place of the row it fell on (`group.move`), a site
+   * goes to the end of the group of that row (`site.move`), as `m` and a number key send it.
+   */
+  private onDrop(event: DragEvent): void {
+    const { drag } = this.host;
+    const { group: dragged, site } = drag;
+    if (!this.host.editing() || (dragged === null && site === null)) return;
+    const row = (event.target as Element).closest<HTMLElement>('.ob-grow');
+    event.preventDefault();
+    this.endDrag();
+    const to = Number(row?.dataset['index']);
+    const target = this.groups[to];
+    if (!target) return;
+    if (dragged !== null) {
+      if (this.groups.findIndex((entry) => entry.id === dragged) !== to) void this.run('group.move', { group: dragged, to });
+    } else if (site !== null && target.id !== this.host.group()?.id) {
+      void this.run('site.move', { site, group: target.id, to: target.sites.length });
+    }
+  }
+
+  private endDrag(): void {
+    this.host.drag.end();
+    markDrop(this.list, null);
+    for (const row of this.list.querySelectorAll('[data-dragging]')) row.removeAttribute('data-dragging');
   }
 
   /** Draws the groups pane and the focus on what the board just drew. Called after every drawing. */
@@ -459,16 +582,43 @@ export class GroupEditor {
         size.append(' ', mark);
       }
       row.append(make(doc, 'span', 'ob-num', String(place + 1)), make(doc, 'span', 'ob-grow-name', group.name), size);
+      // the mouse's way to move a group, rename it, delete it, and put it in the second pane
+      row.draggable = true;
+      const tools = make(doc, 'span', 'ob-grow-tools');
+      if (second !== group.id && this.host.secondShown()) {
+        tools.append(this.tool('◨', 'second', `Show ${group.name} in the second pane`));
+      }
+      if (editing) {
+        tools.append(this.tool('rename', 'rename', `Rename ${group.name}`), this.tool('×', 'delete', `Delete ${group.name}`));
+      }
+      if (tools.childElementCount > 0) {
+        row.dataset['tools'] = '';
+        row.append(tools);
+      }
       let note: string | undefined;
+      let buttons: HTMLElement[] = [];
       if (grab?.group === group.id) {
         state('grab');
         note = '↑↓ move   ↵ drop';
       } else if (this.confirm === group.id) {
         state('confirm');
-        if (this.relocating) note = `1-${Math.min(9, groups.length)} moves the sites there`;
-        else note = count > 0 ? `x again deletes ${plural(count, 'site', 'sites')}${this.canRelocate(group) ? ' · m moves them' : ''}` : 'x again deletes';
+        if (this.relocating) {
+          note = `1-${Math.min(9, groups.length)} moves the sites there`;
+          buttons = [this.tool('cancel', 'cancel', 'Keep the group')];
+        } else {
+          note = count > 0 ? `x again deletes ${plural(count, 'site', 'sites')}${this.canRelocate(group) ? ' · m moves them' : ''}` : 'x again deletes';
+          buttons = [
+            this.tool('delete', 'confirm', `Delete ${group.name} for good`),
+            ...(this.canRelocate(group) ? [this.tool('move the sites…', 'relocate', `Move the sites of ${group.name} to another group first`)] : []),
+            this.tool('cancel', 'cancel', 'Keep the group'),
+          ];
+        }
       }
-      if (note) row.append(make(doc, 'span', 'ob-grow-note', note));
+      if (note) {
+        const line = make(doc, 'span', 'ob-grow-ask');
+        line.append(make(doc, 'span', 'ob-grow-note', note), ...buttons);
+        row.append(line);
+      }
       return row;
     });
     const add = make(doc, 'button', 'ob-gp-add');
@@ -479,6 +629,16 @@ export class GroupEditor {
     this.list.replaceChildren(...rows, add);
     if (onGroups) this.list.querySelector('[data-cursor]')?.scrollIntoView?.({ block: 'nearest' });
     this.drawEmpty();
+  }
+
+  /** A small control of a group row: a button out of the tab order (the keys are the keyboard's way to the same thing). */
+  private tool(text: string, act: string, label: string): HTMLButtonElement {
+    const button = make(this.host.doc, 'button', 'ob-grow-tool', text);
+    button.type = 'button';
+    button.tabIndex = -1;
+    button.dataset['act'] = act;
+    button.setAttribute('aria-label', label);
+    return button;
   }
 
   /** The block of a group without sites (or of a library without groups): what to do next, as the drawing has it. */

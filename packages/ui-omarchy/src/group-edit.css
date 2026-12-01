@@ -114,15 +114,73 @@
 }
 
 /* the note takes the whole row under the name, in the yellow, or in the red when the row asks */
-.ob-grow-note {
+.ob-grow-ask {
   grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
   padding-bottom: 6px;
+}
+
+.ob-grow-note {
+  /* the whole line: the buttons of a row that asks go under it */
+  flex: 1 1 100%;
   color: var(--yellow);
   font-size: 12px;
 }
 
 .ob-grow[data-confirm] .ob-grow-note {
   color: var(--red);
+}
+
+/* the mouse's controls of a row: at its end, in the dim role (the second pane's ◨, and in edit mode rename and ×) */
+.ob-grow[data-tools] {
+  grid-template-columns: 3ch minmax(0, 1fr) auto auto;
+}
+
+.ob-grow-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ob-grow-tool {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ob-grow-ask .ob-grow-tool {
+  font-size: 12px;
+}
+
+.ob-grow-tool:hover,
+.ob-grow-tool:focus-visible {
+  color: var(--text-bright);
+  outline: none;
+}
+
+.ob-grow-tool[data-act="delete"]:hover,
+.ob-grow-tool[data-act="confirm"] {
+  color: var(--red);
+}
+
+.ob-grow-tool[data-act="confirm"]:hover {
+  color: var(--text-bright);
+}
+
+/* a group in the mouse's hand is dimmed; the row it would drop on is outlined in the accent */
+.ob-grow[data-dragging] {
+  opacity: 0.5;
+}
+
+.ob-grow[data-drop] {
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .ob .ob-gp-add {

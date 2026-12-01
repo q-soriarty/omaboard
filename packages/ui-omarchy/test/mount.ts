@@ -77,6 +77,20 @@ export const hints = (main: HTMLElement): string =>
     .map((hint) => [...hint.children].map((node) => node.textContent ?? '').join(' '))
     .join(' · ');
 
+/** The status line of a page on a library with groups, and without them: every key that names an action, in order. */
+export const PAGE_HINTS =
+  '/ search · 1-3 group · f jump · e edit · n new site · t to-do · v view · u undo · shift u redo · shift r restore · s settings';
+export const PAGE_HINTS_WIDE =
+  '/ search · 1-3 group · f jump · e edit · tab other pane · n new site · t to-do · v view · u undo · shift u redo · shift r restore · s settings';
+export const BARE_HINTS = '/ search · t to-do · u undo · shift u redo · shift r restore · s settings';
+
+/** The status line's hint whose key is `key`, a button when it names an action. */
+export const hint = (main: HTMLElement, key: string): HTMLElement => {
+  const found = [...part(main, 'keys').querySelectorAll<HTMLElement>('.ob-hint')].find((node) => node.querySelector('.ob-key')?.textContent === key);
+  if (!found) throw new Error(`no hint ${key}`);
+  return found;
+};
+
 /** The pane's title as it reads: number, group name, count. */
 export const title = (main: HTMLElement): string =>
   [...part(main, 'pane-title').children].map((node) => node.textContent ?? '').join(' ');

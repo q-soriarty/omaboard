@@ -5,7 +5,7 @@ import type { ApplyOptions } from '@omaboard/store';
 import { describe, expect, it, vi } from 'vitest';
 import type { FaviconSource } from '../src/index';
 import { library } from './library';
-import { click, flush, hints, mount, names, part, press, title } from './mount';
+import { BARE_HINTS, click, flush, hints, mount, names, part, press, title } from './mount';
 
 // Editing groups, seen as a user does: keys and clicks on the page, then what the library holds and what undo takes
 // back. The library of the tests has Start (3 sites), Work (30) and Empty (0); Work is in view first.
@@ -29,8 +29,14 @@ const groupNames = async (store: Loads): Promise<string[]> => (await store.load(
 const snapshots = async (store: Loads): Promise<number> => (await store.load()).history.snapshots.length;
 
 /** The rows of the groups pane as they read: number, name and what stands after them. */
+/** A row as it reads: its number, name and count, and the note it carries (not its buttons). */
 const rows = (main: HTMLElement): string[] =>
-  [...part(main, 'group-list').querySelectorAll('.ob-grow')].map((row) => [...row.children].map((node) => node.textContent ?? '').join(' '));
+  [...part(main, 'group-list').querySelectorAll('.ob-grow')].map((row) =>
+    [...row.children]
+      .filter((node) => !node.matches('.ob-grow-tools'))
+      .map((node) => (node.matches('.ob-grow-ask') ? (node.querySelector('.ob-grow-note')?.textContent ?? '') : (node.textContent ?? '')))
+      .join(' '),
+  );
 const cursorRow = (main: HTMLElement): string => part(main, 'group-list').querySelector('[data-cursor] .ob-grow-name')?.textContent ?? '';
 const windowOf = (main: HTMLElement): HTMLElement => part(main, 'window');
 const noWindow = (main: HTMLElement): boolean => main.querySelector('[data-part="window"]') === null;
@@ -88,10 +94,10 @@ describe('moving the focus', () => {
     expect(part(main, 'groups-pane').hasAttribute('data-focus')).toBe(true);
     expect(part(main, 'groups-pane').querySelector('.ob-pane-title')?.textContent).toBe('groups · edit mode3');
     expect(cursorRow(main)).toBe('Start');
-    expect(hints(main)).toBe('↵ grab · ↑↓ move · r rename · x delete · n new group · tab sites · esc done');
+    expect(hints(main)).toBe('↵ grab · ↑↓ move · r rename · x delete · n new group · u undo · shift u redo · tab sites · esc done');
     press('Tab');
     expect(part(main, 'page').hasAttribute('data-groups-focus')).toBe(false);
-    expect(hints(main)).toBe('↵ grab · ←↑↓→ move · m to group · r edit site · x delete · tab groups · esc done');
+    expect(hints(main)).toBe('↵ grab · ←↑↓→ move · m to group · r edit site · x delete · u undo · shift u redo · tab groups · esc done');
   });
 
   it('leaves the groups when edit mode ends, and keeps the sites keys to the sites', async () => {
@@ -379,7 +385,7 @@ describe('adding a group', () => {
 
   it('adds to a library without groups with n, in or out of edit mode', async () => {
     const { main, store } = await mount(emptyLibrary());
-    expect(hints(main)).toBe('/ search · t to-do');
+    expect(hints(main)).toBe(BARE_HINTS);
     expect(press('n').defaultPrevented).toBe(true);
     expect(part(main, 'window-in').textContent).toBe('as1st group');
     expect(press('n', { repeat: true }, field(main, 'name')).defaultPrevented).toBe(false);
@@ -496,7 +502,7 @@ describe('deleting a group', () => {
     press('x');
     expect(hints(main)).not.toContain('moves the sites');
     press('m');
-    expect(hints(main)).toBe('↵ grab · ↑↓ move · r rename · x delete · n new group · tab sites · esc done');
+    expect(hints(main)).toBe('↵ grab · ↑↓ move · r rename · x delete · n new group · u undo · shift u redo · tab sites · esc done');
     expect(calls).toEqual([]);
   });
 

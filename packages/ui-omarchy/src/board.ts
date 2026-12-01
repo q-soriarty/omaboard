@@ -3,6 +3,7 @@ import type { Group, History, ImportGroup, Layout, Library } from '@omaboard/cor
 import type { State, Store } from '@omaboard/store';
 import './board.css';
 import { make } from './dom';
+import { Drag } from './drag';
 import { SiteEditor } from './edit';
 import type { Hint } from './edit';
 import { FaviconCache } from './favicons';
@@ -97,6 +98,7 @@ export class Board {
   /** How many snapshots the store keeps, for the settings window. */
   private snapshots: number;
   private readonly stops: (() => void)[] = [];
+  private readonly drag = new Drag();
   private readonly editor: SiteEditor;
   private readonly groupEditor: GroupEditor;
 
@@ -196,6 +198,10 @@ export class Board {
       siteWindow: () => this.editor.busy,
       addSite: () => this.editor.addSite(),
       redraw: () => this.draw(),
+      drag: this.drag,
+      leaveEdit: () => this.editor.setEditing(false),
+      secondShown: () => this.second.shown(),
+      setSecond: (id) => this.second.put(id),
     });
     this.side = new Side(doc, store, options.now ?? (() => new Date()), this.groupEditor.element);
     const favicons = options.favicons;
@@ -228,6 +234,7 @@ export class Board {
       wide: options.wide ?? win.matchMedia(ULTRAWIDE_QUERY),
       library: () => this.library,
       redraw: () => this.draw(),
+      drag: this.drag,
     });
     // the grid puts the search pane at the top; in the page's order it comes after the panes, so Tab reaches the
     // tiles first and the line opens the results only when it is asked for
@@ -245,6 +252,8 @@ export class Board {
       group: () => this.activeGroup(),
       choose: (index) => this.choose(index),
       redraw: () => this.draw(),
+      drag: this.drag,
+      focusSites: () => this.groupEditor.focusSites(),
     });
 
     this.scheme = options.colorScheme ?? win.matchMedia('(prefers-color-scheme: dark)');
@@ -488,36 +497,73 @@ export class Board {
       node.classList.toggle('off', typed !== null && !this.second.focused() && !(node.dataset['code'] ?? '').startsWith(typed));
     }
     this.second.drawCodes(typed);
-    const count = this.library.groups.length;
     const hints: readonly Hint[] =
       typed === null
-        ? (this.groupEditor.hints(this.editor.hints()) ??
-          (count > 0
-            ? [
-                ['/', 'search'],
-                [count > 1 ? `1-${Math.min(9, count)}` : '1', 'group'],
-                ['f', 'jump'],
-                ['e', 'edit'],
-                ...(this.second.shown() ? [['tab', 'other pane'] as Hint] : []),
-                ['n', 'new site'],
-                ['t', 'to-do'],
-                ['u', 'undo'],
-              ]
-            : [
-                ['/', 'search'],
-                ['t', 'to-do'],
-              ]))
+        ? this.editHints(this.groupEditor.hints(this.editor.hints())) ?? this.pageHints()
         : [
             [typed ? `${typed}…` : 'letter', 'open'],
             ['shift', 'behind'],
-            ['esc', 'cancel'],
+            ['esc', 'cancel', () => this.setCodes(null)],
           ];
     this.keys.replaceChildren(
-      ...hints.map(([key, does]) => {
-        const hint = make(this.doc, 'span', 'ob-hint');
+      ...hints.map(([key, does, act]) => {
+        // a hint with an action is a button: a click does what the key does
+        const hint = act ? make(this.doc, 'button', 'ob-hint') : make(this.doc, 'span', 'ob-hint');
+        if (hint instanceof HTMLButtonElement && act) {
+          hint.type = 'button';
+          // the keys are the keyboard's way: Tab does not stop here, so its order is what it was
+          hint.tabIndex = -1;
+          hint.addEventListener('click', act);
+        }
         hint.append(make(this.doc, 'span', 'ob-key', key), make(this.doc, 'span', 'ob-does', does));
         return hint;
       }),
     );
+  }
+
+  /**
+   * The hints of edit mode, with undo and redo in them while nothing is in hand: `u` works in edit mode, and so must
+   * its mouse path (a drag, a rename or a deletion is taken back without leaving it). They go before `tab` and `esc
+   * done`, which end the line. `null` when edit mode is off.
+   */
+  private editHints(hints: readonly Hint[] | null): readonly Hint[] | null {
+    const last = hints?.at(-1);
+    if (!hints || last?.[0] !== 'esc' || last[1] !== 'done') return hints;
+    const at = hints.at(-2)?.[0] === 'tab' ? hints.length - 2 : hints.length - 1;
+    return [
+      ...hints.slice(0, at),
+      ['u', 'undo', () => this.step(this.store.undo())],
+      ['shift u', 'redo', () => this.step(this.store.redo())],
+      ...hints.slice(at),
+    ];
+  }
+
+  /**
+   * The key hints of the page itself, as the status line shows them when no editor has its own. Every hint that names
+   * an action is a button ("keyboard first, never keyboard only"); `1-3 group`, `f jump` and `tab other pane` name
+   * what a click on a group, a site or a pane already does.
+   */
+  private pageHints(): readonly Hint[] {
+    const count = this.library.groups.length;
+    const search: Hint = ['/', 'search', () => this.launcher.open()];
+    const todos: Hint = ['t', 'to-do', () => this.side.focusTodos()];
+    const history: readonly Hint[] = [
+      ['u', 'undo', () => this.step(this.store.undo())],
+      ['shift u', 'redo', () => this.step(this.store.redo())],
+      ['shift r', 'restore', () => this.openHistory()],
+      ['s', 'settings', () => this.settings.open(this.root)],
+    ];
+    if (count === 0) return [search, todos, ...history];
+    return [
+      search,
+      [count > 1 ? `1-${Math.min(9, count)}` : '1', 'group'],
+      ['f', 'jump'],
+      ['e', 'edit', () => this.editor.setEditing(true)],
+      ...(this.second.shown() ? [['tab', 'other pane'] as Hint] : []),
+      ['n', 'new site', () => this.editor.addSite()],
+      todos,
+      ['v', 'view', () => this.setLayout(nextLayout(this.library.settings.layout))],
+      ...history,
+    ];
   }
 }
