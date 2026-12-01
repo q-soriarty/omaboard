@@ -13,8 +13,8 @@ export interface FaviconAccess {
 }
 
 const PERMISSION = { permissions: ['favicon'] };
-/** The size the cards ask for: twice the largest tile icon, for sharp edges on a dense screen. */
-const SIZE = 32;
+/** The size the tiles ask for: a 24 px icon box on a screen of twice the density, and then some, for sharp edges. */
+const SIZE = 64;
 /** A page no browser has a favicon of (`.invalid` is reserved, RFC 2606): its favicon is the default globe. */
 const NO_FAVICON = 'https://omaboard.invalid/';
 
