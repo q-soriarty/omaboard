@@ -1,8 +1,8 @@
 {
-  "name": "@h-board/store",
+  "name": "@omaboard/store",
   "version": "0.0.0",
   "private": true,
-  "description": "The Store interface of H-Board and its implementations.",
+  "description": "The Store interface of omaboard and its implementations.",
   "license": "Apache-2.0",
   "type": "module",
   "exports": {
@@ -13,6 +13,6 @@
     "build": "vite build"
   },
   "dependencies": {
-    "@h-board/core": "0.0.0"
+    "@omaboard/core": "0.0.0"
   }
 }

@@ -1,5 +1,5 @@
-import { drum, wheelLayout } from '@h-board/core';
-import type { Group, IconMode, Library, PageLayout, Site } from '@h-board/core';
+import { drum, wheelLayout } from '@omaboard/core';
+import type { Group, IconMode, Library, PageLayout, Site } from '@omaboard/core';
 import { brandMark } from './brands';
 import { make, pad2, place } from './dom';
 import { glyph, hasGlyph } from './icons';

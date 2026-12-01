@@ -1,4 +1,4 @@
-import type { Store } from '@h-board/store';
+import type { Store } from '@omaboard/store';
 import { Board } from './board';
 import type { BoardOptions } from './board';
 

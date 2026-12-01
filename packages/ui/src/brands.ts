@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { hostOf } from '@h-board/core';
+import { hostOf } from '@omaboard/core';
 
 /** A bundled brand mark: its Simple Icons slug, its title and its SVG path on a 24 x 24 box. */
 export interface Brand {

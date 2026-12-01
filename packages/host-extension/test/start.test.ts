@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { sampleLibrary } from '@h-board/core';
-import { SCHEMA } from '@h-board/store';
+import { sampleLibrary } from '@omaboard/core';
+import { SCHEMA } from '@omaboard/store';
 import { afterEach, describe, expect, it } from 'vitest';
 import { startBoard } from '../src/index';
 import type { BookmarkNode, ExtensionApi } from '../src/index';

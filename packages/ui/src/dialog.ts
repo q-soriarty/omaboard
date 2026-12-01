@@ -1,5 +1,5 @@
-import { ICON_MODES, addressOf, hostOf } from '@h-board/core';
-import type { Group, IconMode, Site } from '@h-board/core';
+import { ICON_MODES, addressOf, hostOf } from '@omaboard/core';
+import type { Group, IconMode, Site } from '@omaboard/core';
 import { BRANDS, brandMark, guessBrand } from './brands';
 import { make, pad2 } from './dom';
 import { GLYPH_NAMES, hasGlyph } from './icons';

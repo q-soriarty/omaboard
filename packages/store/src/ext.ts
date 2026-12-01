@@ -1,5 +1,5 @@
-import { emptyLibrary } from '@h-board/core';
-import type { Library } from '@h-board/core';
+import { emptyLibrary } from '@omaboard/core';
+import type { Library } from '@omaboard/core';
 import { KeptStore } from './kept-store';
 import type { Kept, Keeper } from './kept-store';
 import type { StoreOptions } from './store';
@@ -49,7 +49,7 @@ async function readItems(
   const schema = items.schema ?? 1;
   const current = migrations.length + 1;
   if (!Number.isSafeInteger(schema) || (schema as number) < 1 || (schema as number) > current) {
-    throw new Error(`The stored library has schema ${String(schema)}, newer than this H-Board knows (${current}). Update the extension.`);
+    throw new Error(`The stored library has schema ${String(schema)}, newer than this omaboard knows (${current}). Update the extension.`);
   }
   for (const migrate of migrations.slice((schema as number) - 1)) items = migrate(items);
   return { items, migrated: (schema as number) < current };

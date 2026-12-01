@@ -1,8 +1,8 @@
 {
-  "name": "@h-board/core",
+  "name": "@omaboard/core",
   "version": "0.0.0",
   "private": true,
-  "description": "The model and the commands of H-Board. No I/O, no DOM.",
+  "description": "The model and the commands of omaboard. No I/O, no DOM.",
   "license": "Apache-2.0",
   "type": "module",
   "exports": {

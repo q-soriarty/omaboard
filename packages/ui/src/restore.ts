@@ -1,5 +1,5 @@
-import { emptyHistory, previewRestore } from '@h-board/core';
-import type { History } from '@h-board/core';
+import { emptyHistory, previewRestore } from '@omaboard/core';
+import type { History } from '@omaboard/core';
 import { make, pad2 } from './dom';
 import { sitesLabel } from './parts';
 

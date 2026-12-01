@@ -1,4 +1,4 @@
-import type { Group } from '@h-board/core';
+import type { Group } from '@omaboard/core';
 import { make } from './dom';
 import { icon } from './parts';
 

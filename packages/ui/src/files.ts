@@ -1,8 +1,8 @@
 import { pad2 } from './dom';
 
-/** The name of an exported library: `h-board-2026-11-23.json`, by the local day. */
+/** The name of an exported library: `omaboard-2026-11-23.json`, by the local day. */
 export function exportName(now: Date): string {
-  return `h-board-${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}.json`;
+  return `omaboard-${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}.json`;
 }
 
 /** Saves `text` as the file `name` through the browser's downloads: a link to a blob, clicked once. */

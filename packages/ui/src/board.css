@@ -2,7 +2,7 @@
  * The look of the start page. The colours, type sizes and spacing are the values of the design file,
  * docs/design/h-board.figcraft: it has no variables, so they come from the THEMES and the drawing functions of
  * docs/design/gen/build.py that wrote its layers. Positions that depend on the viewport are set by page.ts
- * from the layout rules of @h-board/core.
+ * from the layout rules of @omaboard/core.
  */
 
 @font-face {

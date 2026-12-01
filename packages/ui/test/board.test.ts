@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-import { emptyLibrary, sampleLibrary } from '@h-board/core';
-import type { Library } from '@h-board/core';
-import { MemoryStore } from '@h-board/store';
+import { emptyLibrary, sampleLibrary } from '@omaboard/core';
+import type { Library } from '@omaboard/core';
+import { MemoryStore } from '@omaboard/store';
 import { afterEach, describe, expect, it } from 'vitest';
 import { mountBoard } from '../src/index';
 import type { BoardOptions } from '../src/index';
@@ -55,7 +55,7 @@ describe('the start page', () => {
     expect(text(main, '[data-part="section"]')).toBe('[ 02 ]Development · 29 sites');
     expect(text(main, '[data-part="status-left"]')).toBe('8 groups · 84 sites');
     expect(text(main, '[data-part="keys"]')).toContain('1–8: jump');
-    expect(main.querySelector('h1')?.textContent).toBe('H-Board');
+    expect(main.querySelector('h1')?.textContent).toBe('omaboard');
   });
 
   it('places the grid by the layout rules', async () => {
@@ -102,7 +102,7 @@ describe('the start page', () => {
         },
       ],
     });
-    expect([...main.querySelectorAll('img')].map((img) => img.alt)).toEqual(['Qubernetic']);
+    expect([...main.querySelectorAll('img')].map((img) => img.alt)).toEqual(['omaboard']);
     expect(main.querySelector('b, i')).toBeNull();
     const cards = main.querySelectorAll('[data-part="grid"] .card:not([data-part="add-site"])');
     expect(cards[0]?.querySelector('.name')?.textContent).toBe('<img src=x onerror=alert(1)>');

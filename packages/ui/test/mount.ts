@@ -1,6 +1,6 @@
-import { sampleLibrary } from '@h-board/core';
-import type { Library } from '@h-board/core';
-import { MemoryStore } from '@h-board/store';
+import { sampleLibrary } from '@omaboard/core';
+import type { Library } from '@omaboard/core';
+import { MemoryStore } from '@omaboard/store';
 import { afterEach } from 'vitest';
 import { mountBoard } from '../src/index';
 import type { BoardOptions } from '../src/index';

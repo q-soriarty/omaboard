@@ -1,5 +1,5 @@
-import { BURST_MS, CommandError, emptyLibrary, sampleLibrary } from '@h-board/core';
-import type { Library } from '@h-board/core';
+import { BURST_MS, CommandError, emptyLibrary, sampleLibrary } from '@omaboard/core';
+import type { Library } from '@omaboard/core';
 import { describe, expect, it } from 'vitest';
 import type { State, Store, StoreOptions } from '../src/index';
 
@@ -80,7 +80,7 @@ export function storeContract(name: string, make: (options: StoreOptions) => Sto
     it('keeps no snapshot for a command that changes nothing', async () => {
       const store = make({});
       const outcome = await store.apply('library.export');
-      expect(outcome.value).toEqual(expect.stringContaining('"app": "h-board"'));
+      expect(outcome.value).toEqual(expect.stringContaining('"app": "omaboard"'));
       expect((await store.load()).history.snapshots).toHaveLength(1);
     });
 

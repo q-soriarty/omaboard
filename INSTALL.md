@@ -1,4 +1,4 @@
-# Installing the H-Board beta
+# Installing the omaboard beta
 
 The beta (`0.1.0-beta.1`) is a Manifest V3 extension for Chromium browsers. It is not in any extension store yet:
 you load it unpacked, in developer mode. These steps are the same in Chrome, Brave, Edge and Helium; only the
@@ -6,7 +6,7 @@ address of the extensions page and the place of the developer mode switch differ
 
 ## 1. Get the build
 
-Either unzip `h-board-0.1.0-beta.1.zip` into a folder, or build it from a clone of this repository (Node 22.13 or
+Either unzip `omaboard-0.1.0-beta.1.zip` into a folder, or build it from a clone of this repository (Node 22.13 or
 newer):
 
 ```bash
@@ -14,7 +14,7 @@ npm ci && npm run build
 ```
 
 The build writes the unpacked extension into `packages/host-extension/dist/` and the same files as
-`packages/host-extension/h-board-0.1.0-beta.1.zip`.
+`packages/host-extension/omaboard-0.1.0-beta.1.zip`.
 
 Keep the folder where it is. The browser loads the extension from that folder every time it starts, and it knows
 the extension by the folder's path: load it from another folder and you get a second extension, which starts
@@ -23,8 +23,8 @@ again from the sample library.
 ## 2. Turn off other new-tab extensions
 
 Only one extension can take over the new tab. If another one does (Monknow, Momentum, Infinity New Tab and the
-like), the browser shows that one and H-Board never opens. Turn the other one off on the extensions page before you
-load H-Board, or remove it.
+like), the browser shows that one and omaboard never opens. Turn the other one off on the extensions page before you
+load omaboard, or remove it.
 
 ## 3. Load it
 
@@ -39,11 +39,11 @@ load H-Board, or remove it.
 2. Turn developer mode on.
 3. Press **Load unpacked** and choose the folder: `packages/host-extension/dist/`, or the folder you unzipped into
    (the one that holds `manifest.json`).
-4. H-Board appears in the list as version `0.1.0-beta.1`. Pin its toolbar button if you want the settings one
+4. omaboard appears in the list as version `0.1.0-beta.1`. Pin its toolbar button if you want the settings one
    click away.
 
 Open a new tab (Ctrl+T, or Cmd+T on a Mac). The browser may ask whether you meant to change the new tab page; keep
-the change, or it turns H-Board off again. The board opens with the sample library, and the keys work at once:
+the change, or it turns omaboard off again. The board opens with the sample library, and the keys work at once:
 `f4a` opens the first site of group 4 without a click.
 
 The extension asks for local storage and an offscreen page only. Two permissions are optional and asked for once,
@@ -60,5 +60,5 @@ library. Before either, open the settings and press Export: the JSON file it sav
 
 ## A newer build
 
-Replace the files in the same folder with the new build, then press the reload arrow on H-Board's card on the
+Replace the files in the same folder with the new build, then press the reload arrow on omaboard's card on the
 extensions page. The library stays.

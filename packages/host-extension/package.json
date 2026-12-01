@@ -1,8 +1,8 @@
 {
-  "name": "@h-board/host-extension",
+  "name": "@omaboard/host-extension",
   "version": "0.1.0-beta.1",
   "private": true,
-  "description": "H-Board as a Manifest V3 browser extension.",
+  "description": "omaboard as a Manifest V3 browser extension.",
   "license": "Apache-2.0",
   "type": "module",
   "exports": {
@@ -15,8 +15,8 @@
     "preview": "vite preview --port 4173 --strictPort"
   },
   "dependencies": {
-    "@h-board/core": "0.0.0",
-    "@h-board/store": "0.0.0",
-    "@h-board/ui": "0.0.0"
+    "@omaboard/core": "0.0.0",
+    "@omaboard/store": "0.0.0",
+    "@omaboard/ui": "0.0.0"
   }
 }

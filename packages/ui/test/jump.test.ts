@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { emptyLibrary, sampleLibrary } from '@h-board/core';
-import type { Library } from '@h-board/core';
+import { emptyLibrary, sampleLibrary } from '@omaboard/core';
+import type { Library } from '@omaboard/core';
 import { describe, expect, it, vi } from 'vitest';
 import { flush, mount, part, press } from './mount';
 

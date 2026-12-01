@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
-import { emptyLibrary, readLibraryFile, sampleLibrary, writeLibraryFile } from '@h-board/core';
-import type { Group, Library } from '@h-board/core';
+import { emptyLibrary, readLibraryFile, sampleLibrary, writeLibraryFile } from '@omaboard/core';
+import type { Group, Library } from '@omaboard/core';
 import { describe, expect, it, vi } from 'vitest';
 import { downloadFile, exportName } from '../src/files';
 import { click, flush, mount, part } from './mount';
 
 /** Hands `content` to the import's file field, as a pick in the browser's file dialog would. */
-function pick(main: HTMLElement, content: string, name = 'h-board.json'): void {
+function pick(main: HTMLElement, content: string, name = 'omaboard.json'): void {
   const input = part(main, 'import-file') as HTMLInputElement;
   Object.defineProperty(input, 'files', { value: [new File([content], name, { type: 'application/json' })], configurable: true });
   input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -30,19 +30,19 @@ describe('export in the settings', () => {
     await flush();
     expect(save).toHaveBeenCalledTimes(1);
     const [name, text] = save.mock.calls[0] as [string, string];
-    expect(name).toBe('h-board-2026-11-23.json');
+    expect(name).toBe('omaboard-2026-11-23.json');
     const { library, problems } = readLibraryFile(text);
     expect(problems).toEqual([]);
     expect(library).toEqual(sampleLibrary());
-    expect(toastText(main)).toBe('exported: h-board-2026-11-23.json');
+    expect(toastText(main)).toBe('exported: omaboard-2026-11-23.json');
   });
 
   it('names the file by the local day', () => {
-    expect(exportName(new Date(2026, 0, 5, 23, 59))).toBe('h-board-2026-01-05.json');
+    expect(exportName(new Date(2026, 0, 5, 23, 59))).toBe('omaboard-2026-01-05.json');
   });
 
   it('downloads the file through a link to a blob when the host gives no other way', () => {
-    const made = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:h-board');
+    const made = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:omaboard');
     const freed = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
     let clicked: HTMLAnchorElement | undefined;
     const onClick = (event: Event): void => {
@@ -51,16 +51,16 @@ describe('export in the settings', () => {
     };
     document.addEventListener('click', onClick);
     vi.useFakeTimers();
-    downloadFile(document, 'h-board.json', '{}');
+    downloadFile(document, 'omaboard.json', '{}');
     expect(freed).not.toHaveBeenCalled();
     vi.runAllTimers();
     vi.useRealTimers();
     document.removeEventListener('click', onClick);
     expect(made).toHaveBeenCalledTimes(1);
-    expect(clicked?.download).toBe('h-board.json');
-    expect(clicked?.href).toBe('blob:h-board');
+    expect(clicked?.download).toBe('omaboard.json');
+    expect(clicked?.href).toBe('blob:omaboard');
     expect(clicked?.isConnected).toBe(false);
-    expect(freed).toHaveBeenCalledWith('blob:h-board');
+    expect(freed).toHaveBeenCalledWith('blob:omaboard');
     made.mockRestore();
     freed.mockRestore();
   });
@@ -102,13 +102,13 @@ describe('import in the settings', () => {
     const error = part(main, 'import-error');
     expect(error.hidden).toBe(false);
     expect(error.getAttribute('role')).toBe('alert');
-    expect(error.textContent).toBe('notes.json cannot be imported:\napp: must be "h-board"\nschema: must be 1');
+    expect(error.textContent).toBe('notes.json cannot be imported:\napp: must be "omaboard"\nschema: must be 1');
     expect((await store.load()).library).toEqual(sampleLibrary());
     expect(part(main, 'settings-panel').hidden).toBe(false);
     // the error stays while the page draws again, and goes when the settings close
     click(part(main, 'settings-panel').querySelector('[data-density="dense"]'));
     await flush();
-    expect(part(main, 'import-error').textContent).toContain('app: must be "h-board"');
+    expect(part(main, 'import-error').textContent).toContain('app: must be "omaboard"');
     click(part(main, 'settings'));
     click(part(main, 'settings'));
     expect(part(main, 'import-error').hidden).toBe(true);

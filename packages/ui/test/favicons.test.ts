@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { emptyLibrary } from '@h-board/core';
-import type { IconMode, Library, Site } from '@h-board/core';
+import { emptyLibrary } from '@omaboard/core';
+import type { IconMode, Library, Site } from '@omaboard/core';
 import { describe, expect, it } from 'vitest';
 import type { FaviconSource } from '../src/index';
 import { click, flush, mount, part, press } from './mount';

@@ -26,7 +26,7 @@ function exported(lib: Library): string {
 
 /** An exported file with some of its top-level fields replaced. */
 function file(fields: object): string {
-  return JSON.stringify({ app: 'h-board', ...library, ...fields });
+  return JSON.stringify({ app: 'omaboard', ...library, ...fields });
 }
 
 function importError(text: string): CommandError {
@@ -40,9 +40,9 @@ function importError(text: string): CommandError {
 }
 
 describe('library.export and library.import', () => {
-  it('writes a readable JSON file marked as H-Board', () => {
+  it('writes a readable JSON file marked as omaboard', () => {
     const data = JSON.parse(exported(library)) as Record<string, unknown>;
-    expect(data.app).toBe('h-board');
+    expect(data.app).toBe('omaboard');
     expect(data.schema).toBe(1);
     expect(exported(library)).toContain('\n  "groups"');
   });
@@ -85,7 +85,7 @@ describe('library.export and library.import', () => {
   it('refuses a file of another app', () => {
     const error = importError(file({ app: 'other' }));
     expect(error.code).toBe('invalid');
-    expect(error.message).toBe('app: must be "h-board"');
+    expect(error.message).toBe('app: must be "omaboard"');
   });
 
   it('reads a file exported before the favicon mode, and one that uses it', () => {

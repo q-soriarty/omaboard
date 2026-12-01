@@ -23,7 +23,7 @@ describe('openDatabase', () => {
   });
 
   it('keeps the data in the file between openings', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'h-board-db-'));
+    const dir = mkdtempSync(join(tmpdir(), 'omaboard-db-'));
     try {
       const file = join(dir, 'test.sqlite');
       const first = openDatabase(file);

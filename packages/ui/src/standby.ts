@@ -1,4 +1,4 @@
-import type { Library, Motion } from '@h-board/core';
+import type { Library, Motion } from '@omaboard/core';
 import { clockParts, standbyDate } from './clock';
 import { make, place } from './dom';
 import type { FieldView } from './field-view';

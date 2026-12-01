@@ -100,7 +100,7 @@ describe('route', () => {
       url: 'https://github.com/search?q=Rust%20lang',
     });
     expect(urlOf('docs tokio')).toBe('https://docs.rs/releases/search?query=tokio');
-    expect(urlOf('GitHub  h-board')).toBe('https://github.com/search?q=h-board');
+    expect(urlOf('GitHub  omaboard')).toBe('https://github.com/search?q=omaboard');
     expect(urlOf('yt lo-fi & rain')).toBe('https://www.youtube.com/results?search_query=lo-fi%20%26%20rain');
   });
 
