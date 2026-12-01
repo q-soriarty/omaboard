@@ -41,22 +41,27 @@ test('shows favicon mode with no request leaving the browser, and the Phosphor i
   const base = new URL('.', worker.url()).href;
   const page = await context.newPage();
   await page.goto(`${base}board.html`);
-  await expect(page.locator('[data-part="lens-name"]')).toHaveText('Development');
-  await page.locator('[data-part="settings"]').click();
-  await page.locator('[data-icon-mode="favicon"]').click();
-  await expect(page.locator('[data-icon-mode="favicon"]')).toHaveAttribute('aria-pressed', 'true');
+  const tiles = page.locator('[data-part="grid"] .ob-tile');
+  await expect(tiles.first()).toBeVisible();
+  const count = await tiles.count();
+  // the page has no switch for the icon mode yet: a group key makes the store keep the library, and the test
+  // puts the group in view in the favicon mode in the stored library, as the settings will
+  await page.keyboard.press('1');
+  await page.keyboard.press('2');
+  await expect.poll(() => worker.evaluate('chrome.storage.local.get("library").then((items) => items.library?.settings.activeGroup ?? null)')).toBe('g2');
+  await worker.evaluate(`chrome.storage.local.get('library').then(({ library }) => chrome.storage.local.set({
+    library: { ...library, groups: library.groups.map((group) => group.id === 'g2' ? { ...group, iconMode: 'favicon' } : group) },
+  }))`);
 
   // from here on, every request the browser makes, of any page or worker
   const requests: string[] = [];
   context.on('request', (request) => requests.push(request.url()));
   await page.reload();
-  await expect(page.locator('[data-part="lens-name"]')).toHaveText('Development');
-  await page.locator('[data-part="settings"]').click();
-  // a fresh profile has stored no favicon: every card shows its Phosphor icon, none shows Chrome's default globe
-  await expect(page.locator('[data-part="icons-hint"]')).toHaveText('Per group. Favicons: 0 / 29, the rest show their Phosphor icon.');
-  await expect.poll(() => requests.filter((url) => url.includes('/_favicon/')).length).toBeGreaterThan(29);
-  await expect(page.locator('[data-part="grid"] .card:not(.add) .tile .ph')).toHaveCount(29);
-  await expect(page.locator('[data-part="grid"] .tile img')).toHaveCount(0);
+  await expect(tiles.first()).toBeVisible();
+  // a fresh profile has stored no favicon: every tile shows its Phosphor glyph, none shows Chrome's default globe
+  await expect.poll(() => requests.filter((url) => url.includes('/_favicon/')).length).toBeGreaterThan(count);
+  await expect(page.locator('[data-part="grid"] .ob-tile .ob-glyph')).toHaveCount(count);
+  await expect(page.locator('[data-part="grid"] .ob-tile img')).toHaveCount(0);
   expect(requests.length).toBeGreaterThan(0);
   expect(requests.filter((url) => !url.startsWith('chrome-extension://'))).toEqual([]);
   await page.close();

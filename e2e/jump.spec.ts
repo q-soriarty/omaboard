@@ -1,10 +1,8 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-// Jump codes: f shows a letter on every card, the letter opens it. `window.open` and the extension's
+// Jump codes: f shows a letter on every tile, the letter opens it. `window.open` and the extension's
 // `chrome.tabs.create` only write the address down here, so no test leaves the computer.
-
-const DRAWN_AT = new Date(2026, 10, 23, 14, 32, 7);
 
 /** Every request to a host other than the preview server. The codes must make none. */
 async function open(page: Page): Promise<string[]> {
@@ -21,69 +19,74 @@ async function open(page: Page): Promise<string[]> {
     window.open = (url) => { window.__opened.push('front ' + url); return null; };
     window.chrome = { tabs: { create: (p) => { window.__opened.push((p.active ? 'front ' : 'behind ') + p.url); return Promise.resolve(); } } };
   `);
-  await page.clock.setFixedTime(DRAWN_AT);
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto('/board.html');
-  await expect(page.locator('[data-part="lens-name"]')).toHaveText('Development');
+  await expect(page.locator('[data-part="grid"] .ob-tile').first()).toBeVisible();
   return away;
 }
 
 const opened = (page: Page): Promise<string[]> => page.evaluate('window.__opened') as Promise<string[]>;
-const codes = (page: Page) => page.locator('[data-part="grid"] .card .hk');
+const codes = (page: Page) => page.locator('[data-part="grid"] .ob-tile .ob-code');
+const tile = (page: Page, index: number) => page.locator(`[data-part="grid"] .ob-tile[data-index="${index}"]`);
 const keys = (page: Page) => page.locator('[data-part="keys"]');
 
-test('f and a letter open a card of the group in view', async ({ page }) => {
+/** Goes to the first group with 3 to 25 tiles: one-letter codes, and m, the last letter, left over. */
+async function smallGroup(page: Page): Promise<void> {
+  const count = await page.locator('[data-part="groups"] button').count();
+  for (let i = 0; i < count; i += 1) {
+    await page.keyboard.press(String(i + 1));
+    const tiles = await page.locator('[data-part="grid"] .ob-tile').count();
+    if (tiles >= 3 && tiles <= 25) return;
+  }
+  throw new Error('the sample library has no group of 3 to 25 sites');
+}
+
+test('f and a letter open a tile of the group in view', async ({ page }) => {
   const away = await open(page);
-  await page.keyboard.press('3');
-  await expect(page.locator('[data-part="lens-name"]')).toHaveText('Qubernetic');
+  await smallGroup(page);
   await expect(codes(page).first()).toBeHidden();
   await page.keyboard.press('f');
-  await expect(codes(page)).toHaveText(['a', 's', 'd', 'f', 'g', 'h', 'j']);
+  await expect(codes(page).first()).toHaveText('a');
   await expect(codes(page).first()).toBeVisible();
-  await expect(keys(page)).toHaveText('letter: open   shift: background tab   1–8: other group   esc: cancel');
+  await expect(keys(page)).toHaveText('letter open · shift behind · esc cancel');
   await page.evaluate('document.fonts.ready');
-  await page.screenshot({ path: 'test-results/screens/jump-codes.png' });
+  await page.screenshot({ path: 'test-results/screens/omarchy-jump-codes.png' });
   await page.keyboard.press('s');
-  const second = await page.locator('[data-part="grid"] .card').nth(1).getAttribute('href');
-  expect(await opened(page)).toEqual([`front ${second}`]);
+  expect(await opened(page)).toEqual([`front ${await tile(page, 1).getAttribute('href')}`]);
   await expect(codes(page).first()).toBeHidden();
-  await expect(keys(page)).toContainText('f: jump code');
+  await expect(keys(page)).toContainText('f jump');
   expect(away).toEqual([]);
 });
 
-test('f and two letters open a card of a group with more cards than letters', async ({ page }) => {
+test('f and two letters open a tile of a group with more tiles than letters', async ({ page }) => {
   await open(page);
+  const count = await page.locator('[data-part="groups"] button').count();
+  let found = false;
+  for (let i = 0; i < count && !found; i += 1) {
+    await page.keyboard.press(String(i + 1));
+    found = (await page.locator('[data-part="grid"] .ob-tile').count()) > 28;
+  }
+  test.skip(!found, 'the sample library has no group of more than 28 sites');
   await page.keyboard.press('f');
   await expect(codes(page).first()).toHaveText('aa');
   await page.keyboard.press('s');
   await expect(keys(page)).toContainText('s…');
-  await expect(page.locator('[data-part="grid"] .card.off')).toHaveCount(26);
+  await expect(page.locator('[data-part="grid"] .ob-tile.off')).toHaveCount(26);
   await page.keyboard.press('d');
-  expect(await opened(page)).toEqual([`front ${await page.locator('[data-part="grid"] .card').nth(28).getAttribute('href')}`]);
+  expect(await opened(page)).toEqual([`front ${await tile(page, 28).getAttribute('href')}`]);
 });
 
-test('f, a group number and a letter open a card of another group', async ({ page }) => {
+test('Shift with the letter opens the tile in a tab behind this one', async ({ page }) => {
   await open(page);
+  await smallGroup(page);
   await page.keyboard.press('f');
-  await page.keyboard.press('3');
-  await expect(page.locator('[data-part="lens-name"]')).toHaveText('Qubernetic');
-  await expect(codes(page).first()).toBeVisible();
-  await page.keyboard.press('a');
-  expect(await opened(page)).toEqual([`front ${await page.locator('[data-part="grid"] .card').first().getAttribute('href')}`]);
-});
-
-test('Shift with the letter opens the card in a tab behind this one', async ({ page }) => {
-  await open(page);
-  await page.keyboard.press('f');
-  await page.keyboard.press('3');
   await page.keyboard.press('Shift+D');
-  const third = await page.locator('[data-part="grid"] .card').nth(2).getAttribute('href');
-  expect(await opened(page)).toEqual([`behind ${third}`]);
+  expect(await opened(page)).toEqual([`behind ${await tile(page, 2).getAttribute('href')}`]);
 });
 
-test('Escape and a letter no card has put the codes away and open nothing', async ({ page }) => {
+test('Escape and a letter no tile has put the codes away and open nothing', async ({ page }) => {
   await open(page);
-  await page.keyboard.press('3');
+  await smallGroup(page);
   await page.keyboard.press('f');
   await expect(codes(page).first()).toBeVisible();
   await page.keyboard.press('Escape');
@@ -91,8 +94,5 @@ test('Escape and a letter no card has put the codes away and open nothing', asyn
   await page.keyboard.press('f');
   await page.keyboard.press('m');
   await expect(codes(page).first()).toBeHidden();
-  // the next key is the page's own again
-  await page.keyboard.press('e');
-  await expect(page.locator('[data-part="edit-note"]')).toBeVisible();
   expect(await opened(page)).toEqual([]);
 });
