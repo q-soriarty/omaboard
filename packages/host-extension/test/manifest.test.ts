@@ -9,6 +9,7 @@ const manifest = JSON.parse(readFileSync(publicDir + 'manifest.json', 'utf8')) a
   manifest_version: number;
   version: string;
   version_name?: string;
+  key?: string;
   permissions?: string[];
   optional_permissions?: string[];
   host_permissions?: string[];
@@ -30,11 +31,17 @@ it('is a Manifest V3 extension that takes over the new tab', () => {
   expect(manifest.chrome_url_overrides.newtab).toBe('newtab.html');
 });
 
-it('asks for storage and offscreen, bookmarks and favicons only when the user wants them, and no hosts', () => {
-  expect(manifest.permissions).toEqual(['storage', 'offscreen']);
+it('asks for storage, offscreen and native messaging, bookmarks and favicons only when the user wants them, and no hosts', () => {
+  expect(manifest.permissions).toEqual(['storage', 'offscreen', 'nativeMessaging']);
   expect(manifest.optional_permissions).toEqual(['bookmarks', 'favicon']);
   expect(manifest.host_permissions ?? []).toEqual([]);
   expect(manifest.optional_host_permissions ?? []).toEqual([]);
+});
+
+it('carries a public key, so the extension has one fixed id that the host manifests name', () => {
+  expect(manifest.key).toMatch(/^MII[A-Za-z0-9+/]+=*$/);
+  expect(manifest.key).not.toMatch(/PRIVATE/);
+  expect(Buffer.from(manifest.key ?? '', 'base64').subarray(0, 4).toString('hex')).toBe('30820122');
 });
 
 it('runs no script in other pages, takes no messages from them and keeps the default content policy', () => {
