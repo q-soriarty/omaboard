@@ -1,17 +1,31 @@
+import { PALETTE_IDS } from './palettes';
+import type { PaletteId } from './palettes';
+
 /**
  * The page-local preferences: what one browser remembers about how it shows the board. They are not library fields:
  * they never go through the Store, never enter a snapshot or an export, and undo never touches them. The host
  * chooses where they live (the extension's local storage); the page reads them synchronously, so the host loads
  * them before it mounts the page.
  *
- * `group` is the group shown last. The settings (`palette`) and the second pane (`secondGroup`) add their own keys.
+ * `group` is the group shown last, `palette` the palette the settings window chose. The second pane (`secondGroup`)
+ * adds its own key.
  */
 export interface PrefValues {
   /** The id of the group shown last; the page opens on it while the library still has it. */
   readonly group?: string;
+  /** `omarchy` (the Omarchy theme; without it the bundled palette of the colour scheme) or the id of a bundled palette. */
+  readonly palette?: PaletteChoice;
 }
 
 export type PrefName = keyof PrefValues;
+
+/** What the palette preference holds: `omarchy` follows the theme, a palette id keeps that palette. */
+export type PaletteChoice = 'omarchy' | PaletteId;
+
+/** Whether `value` is a palette choice: `omarchy` or the id of a bundled palette. */
+export function isPaletteChoice(value: unknown): value is PaletteChoice {
+  return value === 'omarchy' || (PALETTE_IDS as readonly unknown[]).includes(value);
+}
 
 export interface PagePrefs {
   get<K extends PrefName>(name: K): PrefValues[K];
@@ -24,8 +38,11 @@ export interface PagePrefs {
  */
 export function readPrefs(kept: unknown): PrefValues {
   if (typeof kept !== 'object' || kept === null) return {};
-  const { group } = kept as Record<string, unknown>;
-  return typeof group === 'string' && group !== '' ? { group } : {};
+  const { group, palette } = kept as Record<string, unknown>;
+  return {
+    ...(typeof group === 'string' && group !== '' && { group }),
+    ...(isPaletteChoice(palette) && { palette }),
+  };
 }
 
 /**

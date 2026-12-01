@@ -1,0 +1,443 @@
+import { ENGINES, ICON_MODES, LAYOUTS, SEARCH_ENGINES, checkLibraryFile } from '@omaboard/core';
+import type { Engine, Group, IconMode, Layout, Library } from '@omaboard/core';
+import type { Store } from '@omaboard/store';
+import { make } from './dom';
+import { floatingWindow } from './floating';
+import type { Floating } from './floating';
+import { PALETTES, PALETTE_IDS } from './palettes';
+import type { Palette } from './palettes';
+import type { PaletteChoice, PagePrefs } from './prefs';
+import './settings.css';
+
+/**
+ * The settings window, after the drawing's Settings frame: two columns, every change saved at once.
+ *
+ * Left: the view, the icon mode of the group in view, the search engine. Right: the library (export and import) and
+ * the appearance (the palette, and the place of the native host's switch). The view, the icon mode and the engine are
+ * library fields and change through core commands; the palette is a page-local preference (prefs.ts) and never
+ * enters the library, a snapshot or an export.
+ */
+
+/** What the window shows, read fresh every time it draws. */
+export interface SettingsState {
+  readonly library: Library;
+  /** The group in view: the one whose icon mode the window sets. */
+  readonly group: Group | undefined;
+  /** How many snapshots the store keeps of the library. */
+  readonly snapshots: number;
+  /** The palette the page paints now. */
+  readonly shown: Palette;
+}
+
+/** What the window needs of the page around it. */
+export interface SettingsHost {
+  readonly store: Store;
+  readonly prefs: PagePrefs;
+  state(): SettingsState;
+  /** The view changes as the `v` key changes it. */
+  setLayout(layout: Layout): void;
+  /** The palette preference changed: paint the page again. */
+  repaint(): void;
+  /** Asks the browser for the favicon permission. Left out when the host has no favicon source. */
+  readonly allowFavicons?: () => Promise<boolean>;
+  /** Hands a file to the user. */
+  save(filename: string, text: string): void;
+}
+
+interface Choice {
+  readonly value: string;
+  readonly label: string;
+}
+
+/** A line or more about one section: what an action did, or what went wrong, each as text. */
+interface Note {
+  readonly kind: 'ok' | 'problem';
+  readonly lines: readonly string[];
+}
+
+const ENGINE_CHOICES: readonly Choice[] = ENGINES.map((value) => ({ value, label: SEARCH_ENGINES[value].name.toLowerCase() }));
+const PALETTE_CHOICES: readonly Choice[] = [
+  { value: 'omarchy', label: 'omarchy' },
+  ...PALETTE_IDS.map((value) => ({ value, label: (PALETTES.find((entry) => entry.id === value) as Palette).name.toLowerCase() })),
+];
+
+const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`;
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+/**
+ * A row of choices, one of them chosen: a radio group. Tab reaches the chosen one; the arrow keys choose the
+ * neighbour and apply it at once. `chips` lay the choices out as separate boxes that wrap, for the palettes; else
+ * they are one segmented box.
+ */
+function choices(
+  doc: Document,
+  field: string,
+  label: string,
+  options: readonly Choice[],
+  current: string,
+  pick: (value: string) => void,
+  chips = false,
+  disabled = false,
+): HTMLElement {
+  const group = make(doc, 'div', chips ? 'ob-set-chips' : 'ob-set-seg');
+  group.dataset['field'] = field;
+  group.setAttribute('role', 'radiogroup');
+  group.setAttribute('aria-label', label);
+  const stop = options.some((option) => option.value === current) ? current : options[0]?.value;
+  for (const option of options) {
+    const button = make(doc, 'button', 'ob-set-choice', option.label);
+    button.type = 'button';
+    button.dataset['value'] = option.value;
+    button.dataset['focus'] = `${field}:${option.value}`;
+    button.setAttribute('role', 'radio');
+    button.setAttribute('aria-checked', String(option.value === current));
+    button.tabIndex = option.value === stop ? 0 : -1;
+    button.disabled = disabled;
+    group.append(button);
+  }
+  group.addEventListener('click', (event) => {
+    const button = (event.target as Element).closest<HTMLElement>('button[data-value]');
+    if (button) pick(button.dataset['value'] as string);
+  });
+  group.addEventListener('keydown', (event) => {
+    const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
+    const from = (event.target as Element).closest<HTMLElement>('button[data-value]');
+    if (!step || !from || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    const at = options.findIndex((option) => option.value === from.dataset['value']);
+    const next = options[(at + step + options.length) % options.length] as Choice;
+    pick(next.value);
+    // the change redraws the window; the focus follows the choice
+    group.querySelector<HTMLElement>(`[data-value="${next.value}"]`)?.focus();
+  });
+  return group;
+}
+
+/** Hands `text` to the user as a downloaded file `filename`: the page's own way, with no host involved. */
+export function saveFile(doc: Document, filename: string, text: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const link = make(doc, 'a');
+  link.href = url;
+  link.download = filename;
+  doc.body.append(link);
+  link.click();
+  link.remove();
+  // the download has started by the click; the address may go a moment later
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export class SettingsWindow {
+  private readonly window: Floating;
+  /** What the last action of a section said, by section; shown until the next action or the next opening. */
+  private readonly notes = new Map<string, Note>();
+
+  constructor(
+    private readonly doc: Document,
+    private readonly host: SettingsHost,
+  ) {
+    this.window = floatingWindow(doc, {
+      title: 'settings',
+      part: 'settings',
+      note: 'saved at once',
+      keys: [
+        ['tab', 'next field'],
+        ['←→', 'change'],
+        ['esc', 'close'],
+      ],
+      onClose: () => this.close(),
+    });
+  }
+
+  isOpen(): boolean {
+    return this.window.isOpen();
+  }
+
+  /** Opens the window over the page in `into`, on the first field. */
+  open(into: HTMLElement): void {
+    if (this.window.isOpen()) return;
+    this.notes.clear();
+    this.draw();
+    this.window.open(into);
+  }
+
+  close(): void {
+    this.window.close();
+  }
+
+  /** The page's state changed: draw what the window shows again, keeping the focus on its field. */
+  refresh(): void {
+    if (this.window.isOpen()) this.draw();
+  }
+
+  private note(section: string, note: Note | undefined): void {
+    if (note) this.notes.set(section, note);
+    else this.notes.delete(section);
+    this.refresh();
+  }
+
+  /** Runs a store action for `section`; a refusal is the section's note, in red. */
+  private run(section: string, action: Promise<unknown>, done?: () => Note | undefined): void {
+    this.notes.delete(section);
+    action.then(
+      () => this.note(section, done?.()),
+      (error: unknown) => this.note(section, { kind: 'problem', lines: messageOf(error).split('\n') }),
+    );
+  }
+
+  private noteOf(doc: Document, section: string): HTMLElement | undefined {
+    const note = this.notes.get(section);
+    if (!note) return undefined;
+    const list = make(doc, 'ul', 'ob-set-notes');
+    list.dataset['part'] = `settings-${section}-notes`;
+    list.dataset['kind'] = note.kind;
+    list.setAttribute('role', note.kind === 'problem' ? 'alert' : 'status');
+    for (const line of note.lines) list.append(make(doc, 'li', '', line));
+    return list;
+  }
+
+  private draw(): void {
+    const doc = this.doc;
+    const { library, group, snapshots, shown } = this.host.state();
+    const frame = this.window.frame;
+    const focus = frame.contains(doc.activeElement) ? ((doc.activeElement as HTMLElement).dataset['focus'] ?? null) : null;
+
+    const left = make(doc, 'div', 'ob-set-column');
+    left.append(this.viewSection(doc, library), this.iconSection(doc, group), this.searchSection(doc, library));
+    const right = make(doc, 'div', 'ob-set-column');
+    right.append(this.librarySection(doc, snapshots), this.appearanceSection(doc, shown));
+    this.window.body.replaceChildren(left, right);
+
+    if (focus !== null) {
+      const again = [...this.window.body.querySelectorAll<HTMLElement>('[data-focus]')].find((node) => node.dataset['focus'] === focus);
+      again?.focus();
+    }
+  }
+
+  // ---------------------------------------------------------------- left column
+
+  private viewSection(doc: Document, library: Library): HTMLElement {
+    const section = this.section(doc, 'view', 'view');
+    const control = choices(
+      doc,
+      'layout',
+      'view',
+      LAYOUTS.map((value) => ({ value, label: value })),
+      library.settings.layout,
+      (value) => this.host.setLayout(value as Layout),
+    );
+    section.append(this.row(doc, 'layout', control));
+    return section;
+  }
+
+  private iconSection(doc: Document, group: Group | undefined): HTMLElement {
+    const section = this.section(doc, 'icons', group ? `icons · ${group.name}` : 'icons');
+    if (!group) {
+      section.append(make(doc, 'p', 'ob-set-help', 'No groups yet.'));
+      return section;
+    }
+    const control = choices(
+      doc,
+      'icons',
+      `icon mode of ${group.name}`,
+      ICON_MODES.map((value) => ({ value, label: value })),
+      group.iconMode,
+      (value) => this.pickIconMode(group, value as IconMode),
+    );
+    section.append(this.row(doc, 'mode', control));
+    if (group.iconMode === 'favicon') {
+      section.append(
+        make(
+          doc,
+          'p',
+          'ob-set-help',
+          'the board shows only icons the browser has already stored; a site without one shows its phosphor glyph.',
+        ),
+      );
+    }
+    const note = this.noteOf(doc, 'icons');
+    if (note) section.append(note);
+    return section;
+  }
+
+  /** Sets the icon mode of `group`. Favicons need the browser's permission, asked in this click; a refusal leaves the mode. */
+  private pickIconMode(group: Group, iconMode: IconMode): void {
+    if (iconMode === group.iconMode) return;
+    const set = (): void =>
+      this.run('icons', this.host.store.apply('group.setIconMode', { group: group.id, iconMode }, { alone: true }));
+    const allow = this.host.allowFavicons;
+    if (iconMode !== 'favicon' || !allow) return set();
+    const refuse = (why: string): void =>
+      this.note('icons', { kind: 'problem', lines: [`favicons not shown: ${why}, ${group.name} stays on ${group.iconMode}`] });
+    allow().then(
+      (allowed) => (allowed ? set() : refuse('the browser did not allow it')),
+      (error: unknown) => refuse(messageOf(error)),
+    );
+  }
+
+  private searchSection(doc: Document, library: Library): HTMLElement {
+    const section = this.section(doc, 'search', 'search');
+    const control = choices(doc, 'engine', 'search engine', ENGINE_CHOICES, library.settings.engine, (value) =>
+      this.run('search', this.host.store.apply('settings.set', { engine: value as Engine }, { alone: true })),
+    );
+    section.append(
+      this.row(doc, 'engine', control),
+      make(
+        doc,
+        'p',
+        'ob-set-help',
+        'in the address bar, h and a space hand the rest to the board: h gh opens a site, h 4a a card of group 4, h docs tokio searches inside docs.rs.',
+      ),
+    );
+    const note = this.noteOf(doc, 'search');
+    if (note) section.append(note);
+    return section;
+  }
+
+  // ---------------------------------------------------------------- right column
+
+  private librarySection(doc: Document, snapshots: number): HTMLElement {
+    const section = this.section(doc, 'library', 'library');
+    section.append(make(doc, 'p', 'ob-set-line', plural(snapshots, 'snapshot')));
+    const actions = make(doc, 'div', 'ob-set-actions');
+    const exportButton = this.button(doc, 'export', () => this.exportLibrary());
+    const input = make(doc, 'input');
+    input.type = 'file';
+    input.accept = 'application/json,.json';
+    input.hidden = true;
+    input.dataset['part'] = 'settings-import-file';
+    input.addEventListener('change', () => {
+      const file = input.files?.[0];
+      input.value = '';
+      if (file) void this.importFile(file);
+    });
+    const importButton = this.button(doc, 'import', () => input.click());
+    actions.append(exportButton, importButton, input);
+    section.append(
+      actions,
+      make(doc, 'p', 'ob-set-help', 'export saves the library as a JSON file; import replaces it with one. undo takes an import back.'),
+    );
+    const note = this.noteOf(doc, 'library');
+    if (note) section.append(note);
+    return section;
+  }
+
+  private button(doc: Document, label: string, click: () => void): HTMLButtonElement {
+    const button = make(doc, 'button', 'ob-set-button', label);
+    button.type = 'button';
+    button.dataset['focus'] = `button:${label}`;
+    button.addEventListener('click', click);
+    return button;
+  }
+
+  private exportLibrary(): void {
+    const name = `omaboard-${new Date().toISOString().slice(0, 10)}.json`;
+    this.notes.delete('library');
+    this.host.store.apply('library.export').then(
+      (outcome) => {
+        this.host.save(name, outcome.value as string);
+        this.note('library', { kind: 'ok', lines: [`exported ${name}`] });
+      },
+      (error: unknown) => this.note('library', { kind: 'problem', lines: messageOf(error).split('\n') }),
+    );
+  }
+
+  /** Reads the file, shows every problem it has by field, and only a file without any replaces the library. */
+  private async importFile(file: File): Promise<void> {
+    let text: string;
+    try {
+      text = await file.text();
+    } catch (error) {
+      return this.note('library', { kind: 'problem', lines: [`${file.name}: ${messageOf(error)}`] });
+    }
+    const problems = checkLibraryFile(text);
+    if (problems.length > 0) {
+      return this.note('library', { kind: 'problem', lines: [`${file.name} was not imported:`, ...problems] });
+    }
+    this.notes.delete('library');
+    this.host.store.apply('library.import', { text }, { alone: true }).then(
+      (outcome) => {
+        const { groups, sites, todos } = outcome.value as { groups: number; sites: number; todos: number };
+        this.note('library', {
+          kind: 'ok',
+          lines: [`imported ${[plural(groups, 'group'), plural(sites, 'site'), plural(todos, 'to-do')].join(', ')}`],
+        });
+      },
+      (error: unknown) => this.note('library', { kind: 'problem', lines: [`${file.name} was not imported:`, ...messageOf(error).split('\n')] }),
+    );
+  }
+
+  private appearanceSection(doc: Document, shown: Palette): HTMLElement {
+    const section = this.section(doc, 'appearance', 'appearance');
+    const chosen: PaletteChoice = this.host.prefs.get('palette') ?? 'omarchy';
+    section.append(
+      this.row(
+        doc,
+        'palette',
+        choices(doc, 'palette', 'palette', PALETTE_CHOICES, chosen, (value) => this.pickPalette(value as PaletteChoice), true),
+      ),
+      make(
+        doc,
+        'p',
+        'ob-set-help',
+        chosen === 'omarchy'
+          ? 'omarchy follows the Omarchy theme; until the page can read it, the bundled palette of your light or dark preference.'
+          : `the page keeps ${shown.name.toLowerCase()}, whatever the Omarchy theme is.`,
+      ),
+    );
+    const colors = shown.colors;
+    const swatches = make(doc, 'div', 'ob-set-swatches');
+    swatches.dataset['part'] = 'settings-swatches';
+    swatches.setAttribute('aria-hidden', 'true');
+    for (const key of ['background', 'lighter_background', 'selection', 'foreground', 'accent', 'green', 'yellow', 'red'] as const) {
+      const swatch = make(doc, 'span', 'ob-set-swatch');
+      swatch.style.background = colors[key];
+      swatches.append(swatch);
+    }
+    section.append(swatches, make(doc, 'p', 'ob-set-line', `${shown.name.toLowerCase()} · ${shown.mode}`));
+
+    // The native host's switch (the optional nativeMessaging permission, asked for in the click) is wired by the
+    // extension in its own change. The place is here, in the drawing's order, and does nothing yet.
+    const host = this.row(
+      doc,
+      'theme host',
+      choices(
+        doc,
+        'theme-host',
+        'theme host',
+        [
+          { value: 'off', label: 'off' },
+          { value: 'on', label: 'on' },
+        ],
+        'off',
+        () => undefined,
+        false,
+        true,
+      ),
+    );
+    host.dataset['part'] = 'settings-native-host';
+    section.append(host, make(doc, 'p', 'ob-set-help', 'reads the active Omarchy theme through the native host. not connected yet.'));
+    return section;
+  }
+
+  private pickPalette(choice: PaletteChoice): void {
+    if (choice === (this.host.prefs.get('palette') ?? 'omarchy')) return;
+    this.host.prefs.set('palette', choice);
+    this.host.repaint();
+    this.refresh();
+  }
+
+  // ---------------------------------------------------------------- pieces
+
+  private section(doc: Document, key: string, title: string): HTMLElement {
+    const section = make(doc, 'section', 'ob-set-section');
+    section.dataset['part'] = `settings-${key}`;
+    section.append(make(doc, 'h3', 'ob-set-section-title', title));
+    return section;
+  }
+
+  private row(doc: Document, label: string, control: HTMLElement): HTMLElement {
+    const row = make(doc, 'div', 'ob-set-row');
+    row.append(make(doc, 'span', 'ob-set-label', label), control);
+    return row;
+  }
+}
