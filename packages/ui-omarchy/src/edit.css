@@ -15,12 +15,23 @@
   color: var(--yellow);
 }
 
-/* "esc done" in the top right of the border, in front of the view switch */
+/* "esc done" in the top right of the border, in front of the view switch: the mouse's way out of edit mode */
 .ob-pane-right {
   display: flex;
   gap: 8px;
-  margin-right: 12px;
+  margin: 0 12px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--text-dim);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ob-pane-right:hover,
+.ob-pane-right:focus-visible {
+  color: var(--text);
+  outline: none;
 }
 
 .ob[data-edit] .ob-key {
@@ -60,6 +71,73 @@
 
 .ob[data-edit] .ob-tile[data-confirm] .ob-tile-note {
   color: var(--red);
+}
+
+/* ------------------------------------------------------------------ the mouse in edit mode */
+
+/* a tile in edit mode holds its × (the mouse's `x`) in the top right corner, where its jump code is while the codes show */
+.ob[data-edit] .ob-tile {
+  position: relative;
+}
+
+.ob-tile-x,
+.ob-tile-do {
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.ob-tile-x {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  padding: 0 4px;
+  font-size: 16px;
+  line-height: 20px;
+}
+
+.ob-tile-x:hover {
+  color: var(--red);
+}
+
+/* the question of a tile that asks: its note, and the answers as buttons, the yes in the red */
+.ob-tile-ask {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 8px;
+}
+
+.ob-tile-ask .ob-tile-note {
+  flex: 1;
+  padding-bottom: 0;
+}
+
+.ob-tile-do {
+  font-size: 12px;
+}
+
+.ob-tile-do:hover {
+  color: var(--text-bright);
+}
+
+.ob-tile-do[data-act="confirm"] {
+  color: var(--red);
+}
+
+.ob-tile-do[data-act="confirm"]:hover {
+  color: var(--text-bright);
+}
+
+/* a tile in the mouse's hand is dimmed; the place it would drop on is outlined in the accent */
+.ob-tile[data-dragging] {
+  opacity: 0.5;
+}
+
+.ob[data-edit] .ob-tile[data-drop],
+.ob .ob-add[data-drop] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .ob-edit-problem {

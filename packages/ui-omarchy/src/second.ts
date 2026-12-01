@@ -1,6 +1,7 @@
 import type { Group, Layout, Library } from '@omaboard/core';
 import './second.css';
 import { make } from './dom';
+import type { Drag } from './drag';
 import type { FaviconCache } from './favicons';
 import type { KeyPress } from './keys';
 import type { PagePrefs } from './prefs';
@@ -41,6 +42,8 @@ export interface SecondHost {
   readonly library: () => Library;
   /** Has the board draw itself again, which calls `draw()` here. */
   readonly redraw: () => void;
+  /** The drag the mouse has in hand (drag.ts): a group dropped on the pane is the group it shows. */
+  readonly drag: Drag;
 }
 
 export class SecondPane {
@@ -69,6 +72,50 @@ export class SecondPane {
     const changed = (): void => host.redraw();
     host.wide.addEventListener('change', changed);
     this.stops.push(() => host.wide.removeEventListener('change', changed));
+
+    // the mouse's `tab`: a click on the space of a pane gives it the focus (a tile or a button does its own thing)
+    const listen = <E extends Event>(node: Element, type: string, handler: (event: E) => void): void => {
+      node.addEventListener(type, handler as EventListener);
+      this.stops.push(() => node.removeEventListener(type, handler as EventListener));
+    };
+    listen<MouseEvent>(this.element, 'click', (event) => this.focus(true, event));
+    listen<MouseEvent>(host.first, 'click', (event) => this.focus(false, event));
+    // the mouse's `shift 1-8`: a group dropped on this pane is the group it shows
+    listen<DragEvent>(this.element, 'dragover', (event) => {
+      if (host.drag.group === null) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+      this.element.toggleAttribute('data-drop', true);
+    });
+    listen<DragEvent>(this.element, 'drop', (event) => {
+      const id = host.drag.group;
+      if (id === null) return;
+      event.preventDefault();
+      host.drag.end();
+      this.element.removeAttribute('data-drop');
+      this.put(id);
+    });
+    listen<DragEvent>(this.element, 'dragleave', (event) => {
+      if (!this.element.contains(event.relatedTarget as Node | null)) this.element.removeAttribute('data-drop');
+    });
+    listen<DragEvent>(host.page, 'dragend', () => {
+      host.drag.end();
+      this.element.removeAttribute('data-drop');
+    });
+  }
+
+  /** Puts the group in this pane: the page-local preference, never the library. */
+  put(id: string): void {
+    this.host.prefs.set('secondGroup', id);
+    this.host.redraw();
+  }
+
+  /** A click on the space of a pane: the focus goes there. Not in edit mode (it works on the first pane only). */
+  private focus(second: boolean, event: MouseEvent): void {
+    if (!this.shown() || this.editing() || this.second === second) return;
+    if ((event.target as Element).closest('a, button, input')) return;
+    this.second = second;
+    this.host.redraw();
   }
 
   stop(): void {
@@ -136,7 +183,7 @@ export class SecondPane {
     this.grid.replaceChildren(...siteTiles(doc, group, layout, this.host.favicons));
     this.grid.hidden = sites.length === 0;
     this.empty.hidden = sites.length > 0;
-    this.empty.textContent = group ? 'No sites in this group yet.' : 'Shift and a number key puts a group here.';
+    this.empty.textContent = group ? 'No sites in this group yet.' : 'Shift and a number key, or a group dragged here, puts a group here.';
 
     // the pane without the focus says how to get it, as the drawing's second pane does
     if (!editing) {

@@ -5,7 +5,7 @@ import { MemoryStore } from '@omaboard/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sourceText, whenText } from '../src/restore-panel';
 import { library } from './library';
-import { click, flush, hints, mount, names, part, press, title } from './mount';
+import { PAGE_HINTS, click, flush, hints, mount, names, part, press, title } from './mount';
 
 // Undo, redo and the restore panel, seen as a user does: keys and clicks on the page, then what the store holds.
 // The clock is fixed (only `Date`, so timers still run) and moves when a test says so.
@@ -176,7 +176,7 @@ describe('undo and redo', () => {
 
   it('names the key in the status line', async () => {
     const { main } = await start();
-    expect(hints(main)).toBe('/ search · 1-3 group · f jump · e edit · n new site · t to-do · u undo');
+    expect(hints(main)).toBe(PAGE_HINTS);
   });
 
   it('logs a failed step and keeps the page', async () => {
@@ -364,7 +364,7 @@ describe('the restore panel', () => {
     expect(panelOpen(main)).toBe(true);
     expect([...part(main, 'restore').querySelectorAll('.ob-window-keys .ob-hint')].map((hint) => [...hint.children].map((node) => text(node)).join(' ')).join(' · ')).toBe('↑↓ choose · ↵ restore · esc close');
     press('Escape');
-    expect(hints(main)).toBe('/ search · 1-3 group · f jump · e edit · n new site · t to-do · u undo');
+    expect(hints(main)).toBe(PAGE_HINTS);
   });
 
   it('does not take plain r, in or out of edit mode', async () => {

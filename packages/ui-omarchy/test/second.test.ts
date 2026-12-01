@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { memoryPrefs } from '../src/index';
 import type { PagePrefs, PrefValues } from '../src/index';
 import { library } from './library';
-import { fakeScheme, flush, hints, mount, names, part, press, title } from './mount';
+import { PAGE_HINTS, PAGE_HINTS_WIDE, fakeScheme, flush, hints, mount, names, part, press, title } from './mount';
 
 // The second pane on ultrawide screens: shown from 2800 CSS px, `secondGroup` its group, `shift+1-8` puts a group in
 // it, `tab` moves the focus between the panes, the jump codes act on the pane with the focus.
@@ -104,7 +104,7 @@ describe('the second pane', () => {
   it('says how to put a group in it while the preference names none', async () => {
     const { main } = await wideBoard(null);
     expect(secondTitle(main)).toBe('no group');
-    expect(part(main, 'empty-second').textContent).toBe('Shift and a number key puts a group here.');
+    expect(part(main, 'empty-second').textContent).toBe('Shift and a number key, or a group dragged here, puts a group here.');
     expect(part(main, 'grid-second').hidden).toBe(true);
   });
 
@@ -116,9 +116,9 @@ describe('the second pane', () => {
 
   it('adds the tab hint to the status line only while it shows', async () => {
     const { main, wide } = await wideBoard();
-    expect(hints(main)).toBe('/ search · 1-3 group · f jump · e edit · tab other pane · n new site · t to-do · u undo');
+    expect(hints(main)).toBe(PAGE_HINTS_WIDE);
     wide.set(false);
-    expect(hints(main)).toBe('/ search · 1-3 group · f jump · e edit · n new site · t to-do · u undo');
+    expect(hints(main)).toBe(PAGE_HINTS);
   });
 });
 

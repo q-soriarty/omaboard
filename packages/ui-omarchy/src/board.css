@@ -247,13 +247,34 @@ a.ob-tile:focus-visible {
 /* each hint is its key in the accent and what it does, dim; 22 px between hints (the Start frame) */
 .ob-keys {
   display: flex;
-  gap: 22px;
+  flex-wrap: wrap;
+  gap: 2px 22px;
   white-space: nowrap;
 }
 
 .ob-hint {
   display: inline-flex;
   gap: 6px;
+}
+
+/* a hint with an action is a button: the same hint, and a click does what its key does; hover changes the colour only */
+button.ob-hint {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button.ob-hint:hover .ob-does,
+button.ob-hint:focus-visible .ob-does {
+  color: var(--text);
+}
+
+button.ob-hint:focus-visible {
+  outline: none;
 }
 
 .ob-key {

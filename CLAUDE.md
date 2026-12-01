@@ -122,6 +122,11 @@ ui-omarchy:
 - It lays out with CSS grid, panes and a column count from the width. It never calls core `layout()`.
 - It has no motion at all: no `transition`, no `animation`, no motion setting. A test fails on either word in its
   CSS.
+- Keyboard first, never keyboard only: every action has a mouse path. A key that does something is a row in the
+  one key table (`keys.ts`) with the mouse's way to the same thing, and the status line, the window footers and the
+  settings window's keys list are drawn from it; a test fails for a key without a row. A hint that names an action is
+  a button; one that names a click or a drag (a group, a site, a pane, a tile in hand) stays text. The keys and their
+  behaviour do not change for it.
 - It changes data only through `Store` and the core commands, and knows no host.
 - Colours are roles (bg, surface, selection, border, border bright, text, text bright, text dim, accent, red,
   yellow, green) filled from one of seven bundled palettes or from the native host's theme. The active pane's border is the accent, edit mode is

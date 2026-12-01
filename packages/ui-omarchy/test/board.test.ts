@@ -6,7 +6,7 @@ import type { ApplyOptions } from '@omaboard/store';
 import { describe, expect, it } from 'vitest';
 import { memoryPrefs, mountBoard } from '../src/index';
 import { library, site } from './library';
-import { click, fakeScheme, flush, hints, mount, names, part, press, title } from './mount';
+import { BARE_HINTS, PAGE_HINTS, click, fakeScheme, flush, hints, mount, names, part, press, title } from './mount';
 
 describe('the grid pane', () => {
   it('shows the active group as a pane of tiles, its title in the border', async () => {
@@ -26,8 +26,8 @@ describe('the grid pane', () => {
     const groups = [...part(main, 'group-list').querySelectorAll('.ob-grow')];
     expect(groups.map((row) => row.textContent)).toEqual(['1Start3', '2Work30', '3Emptyempty']);
     expect(groups.map((row) => row.hasAttribute('data-active'))).toEqual([false, true, false]);
-    expect(part(main, 'status').querySelector('nav, button, [data-part="groups"]')).toBeNull();
-    expect(hints(main)).toBe('/ search · 1-3 group · f jump · e edit · n new site · t to-do · u undo');
+    expect(part(main, 'status').querySelector('nav, [data-part="groups"]')).toBeNull();
+    expect(hints(main)).toBe(PAGE_HINTS);
   });
 
   it('opens on the first group when the library names none, or one it does not have', async () => {
@@ -58,7 +58,7 @@ describe('the grid pane', () => {
     const bare = await mount(emptyLibrary());
     expect(title(bare.main)).toBe('no groups');
     expect(part(bare.main, 'empty').querySelector('.ob-empty-title')?.textContent).toBe('no groups yet');
-    expect(hints(bare.main)).toBe('/ search · t to-do');
+    expect(hints(bare.main)).toBe(BARE_HINTS);
   });
 
   it('shows names and addresses as text, never as markup', async () => {
@@ -219,7 +219,7 @@ describe('the jump codes', () => {
     press('s');
     expect(opened).toEqual(['front https://news.example.org/']);
     expect(shown(main)).toBe(false);
-    expect(hints(main)).toBe('/ search · 1-3 group · f jump · e edit · n new site · t to-do · u undo');
+    expect(hints(main)).toBe(PAGE_HINTS);
   });
 
   it('take two letters in a group with more tiles than letters, and dim the tiles the first leaves out', async () => {

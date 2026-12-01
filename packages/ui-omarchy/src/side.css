@@ -100,6 +100,7 @@
 .ob-todo-empty[hidden],
 .ob-todo-new[hidden],
 .ob-todo-input[hidden],
+.ob-todo-send[hidden],
 .ob-todo-note[hidden] {
   display: none;
 }
@@ -184,6 +185,9 @@
 }
 
 .ob-todo-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin-top: 8px;
   padding: 0 calc(22px - var(--line)) 14px;
   font-size: 13px;
@@ -215,7 +219,9 @@
 
 .ob-todo-input {
   display: block;
+  flex: 1;
   width: 100%;
+  min-width: 0;
   min-height: 28px;
   margin: 0;
   padding: 0;
@@ -224,6 +230,30 @@
   background: none;
   color: var(--text-bright);
   font: inherit;
+  outline: none;
+}
+
+/* the mouse's way to add the typed to-do: the key of the line, as a button */
+.ob-todo-send {
+  flex: none;
+  display: inline-flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ob-todo-send .ob-key {
+  color: var(--accent);
+}
+
+.ob-todo-send:hover,
+.ob-todo-send:focus-visible {
+  color: var(--text-bright);
   outline: none;
 }
 

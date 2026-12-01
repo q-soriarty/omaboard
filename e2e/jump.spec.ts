@@ -56,7 +56,7 @@ test('f and a letter open a tile of the group in view', async ({ page }) => {
   await page.keyboard.press('s');
   expect(await opened(page)).toEqual([`front ${await tile(page, 1).getAttribute('href')}`]);
   await expect(codes(page).first()).toBeHidden();
-  await expect(keys(page)).toHaveText(['/', /^1-[2-9]$/, 'f', 'e', 'n', 't', 'u']);
+  await expect(keys(page)).toHaveText(['/', /^1-[2-9]$/, 'f', 'e', 'n', 't', 'v', 'u', 'shift u', 'shift r', 's']);
   expect(away).toEqual([]);
 });
 

@@ -23,6 +23,8 @@
 
 .ob-window-scrim[data-size="large"] {
   display: grid;
+  /* the one area is as large as the scrim, whatever the body holds: a long body scrolls inside the window */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   overflow: visible;
   /* 20 px more below than above: the drawing's window sits 10 px above the centre */

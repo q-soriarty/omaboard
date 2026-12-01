@@ -213,3 +213,34 @@
 .ob-set-swatch {
   flex: 1;
 }
+
+/* ------------------------------------------------------------------ the keys of the page (the drawing's keys section) */
+
+.ob-set-keys {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 20px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* a section of the list: its name, dim, over its rows */
+.ob-set-keys-title {
+  grid-column: 1 / -1;
+  margin-top: 10px;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.ob-set-keys-title:first-child {
+  margin-top: 0;
+}
+
+.ob-set-key {
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.ob-set-does {
+  color: var(--text);
+}

@@ -19,7 +19,7 @@ test('shows two groups side by side at 3440 x 1440, as the two-group frame has i
   await open(page, 3440, 1440);
   await expect(second(page)).toBeVisible();
   // nothing chosen yet: the pane says how to put a group in it
-  await expect(page.locator('[data-part="empty-second"]')).toHaveText('Shift and a number key puts a group here.');
+  await expect(page.locator('[data-part="empty-second"]')).toHaveText('Shift and a number key, or a group dragged here, puts a group here.');
   await page.keyboard.press('Shift+Digit4');
   await expect(second(page).locator('.ob-tile').first()).toBeVisible();
   const groups = await page.locator('[data-part="group-list"] .ob-grow-name').allTextContents();

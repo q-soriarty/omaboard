@@ -23,6 +23,12 @@
   color: var(--text-dim);
 }
 
+/* a group dragged over the pane: it would be the group the pane shows */
+.ob-pane-second[data-drop] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
 /* the jump codes show on the pane they act on only */
 .ob[data-codes] .ob-pane:not([data-active]) .ob-code {
   display: none;

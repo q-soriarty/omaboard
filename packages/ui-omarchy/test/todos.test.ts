@@ -301,3 +301,37 @@ describe('the keys', () => {
     expect(part(main, 'keys').textContent).toContain('to-do');
   });
 });
+
+describe('the to-do pane by mouse', () => {
+  it('adds a to-do with the add button next to the entry, and keeps the entry open for the next one', async () => {
+    const { main, store } = await mount({ ...library(), todos: [] });
+    const calls = commands(store);
+    expect(part(main, 'todo-send').hidden).toBe(true);
+    click(newLine(main));
+    expect(part(main, 'todo-send').hidden).toBe(false);
+    entry(main).value = 'call the plumber';
+    click(part(main, 'todo-send'));
+    await flush();
+    expect(calls).toEqual([['todo.add', { text: 'call the plumber' }]]);
+    expect(entry(main).value).toBe('');
+    expect(entry(main).hidden).toBe(false);
+    entry(main).value = '   ';
+    click(part(main, 'todo-send'));
+    await flush();
+    expect(calls.length).toBe(1);
+    expect(await stored(store)).toEqual(['- call the plumber']);
+  });
+
+  it('hides the add button with the entry, ticks with a click and removes with the ×', async () => {
+    const { main, store } = await mount(withTodos([todo('t1', 'one')]));
+    click(newLine(main));
+    press('Escape', {}, entry(main));
+    expect(part(main, 'todo-send').hidden).toBe(true);
+    click(rows(main)[0]);
+    await flush();
+    expect(await stored(store)).toEqual(['x one']);
+    click(part(main, 'todo').querySelector('[data-remove]'));
+    await flush();
+    expect(await stored(store)).toEqual([]);
+  });
+});
