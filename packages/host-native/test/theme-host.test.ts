@@ -16,11 +16,27 @@ describe('omaboard-theme-host: a theme request', () => {
     expect(reply).toEqual({
       type: 'theme',
       name: 'catppuccin',
+      mode: 'dark',
       colors: SAMPLE_PARSED,
       font: 'JetBrainsMono Nerd Font',
     });
     expect(code).toBe(0);
     expect(stderr).toBe('');
+  });
+
+  it('reports the theme mode: dark or light as the file says, a quoted or commented one too, else null', async () => {
+    const ask = async (colors: string): Promise<unknown> => {
+      const home = scratch();
+      currentTheme(home, 'm', colors);
+      return ((await run({ input: THEME, home })).reply as { mode: unknown }).mode;
+    };
+    expect(await ask('mode = "light"\naccent = "#111111"\n')).toBe('light');
+    expect(await ask("  mode='dark'  # a dark one\naccent = \"#111111\"\n")).toBe('dark');
+    expect(await ask('accent = "#111111"\nmode = "light"\r\n')).toBe('light');
+    expect(await ask('accent = "#111111"\n')).toBeNull();
+    expect(await ask('mode = "sepia"\naccent = "#111111"\n')).toBeNull();
+    // a mode inside a table is not the theme's
+    expect(await ask('accent = "#111111"\n[extra]\nmode = "light"\n')).toBeNull();
   });
 
   it('skips comments, other values, tables and bad hex, and reads CRLF files', async () => {
