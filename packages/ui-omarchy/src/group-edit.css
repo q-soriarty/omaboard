@@ -75,6 +75,11 @@
   color: var(--accent);
 }
 
+/* the group of the second pane (ultrawide): its number in the accent, no bar and no tint, so it reads apart from the group in view */
+.ob-grow[data-second] .ob-num {
+  color: var(--accent);
+}
+
 /* the cursor of the groups in edit mode, in the yellow */
 .ob-grow[data-cursor] {
   background: color-mix(in srgb, var(--text) 12%, transparent);

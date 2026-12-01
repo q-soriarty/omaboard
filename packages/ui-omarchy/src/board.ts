@@ -187,6 +187,7 @@ export class Board {
       library: () => this.library,
       group: () => this.activeGroup(),
       activeIndex: () => this.activeIndex(),
+      secondGroup: () => (this.second.shown() ? (this.second.group()?.id ?? null) : null),
       choose: (index) => this.choose(index),
       bookmarks: options.bookmarks,
       editing: () => this.editor.editing,
