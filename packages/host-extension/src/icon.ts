@@ -26,11 +26,25 @@ export interface Box {
  * (128 px: 16, 40 and 8; 16 px: 2, 5 and 1).
  */
 export function inkBoxes(size: number): Box[] {
+  return [...filledBoxes(size), ...outlineBoxes(size)];
+}
+
+/** The size checked, and the lengths the drawing is made of at it. */
+function measures(size: number): { margin: number; tile: number; line: number } {
   if (!Number.isInteger(size) || size < 16 || size % 16 !== 0) throw new RangeError(`no icon of ${String(size)} px`);
-  const margin = size / 8;
-  const tile = (size * 5) / 16;
-  const line = size / 16;
-  const boxes: Box[] = [{ x: margin, y: margin, width: tile, height: tile }];
+  return { margin: size / 8, tile: (size * 5) / 16, line: size / 16 };
+}
+
+/** The boxes of the filled tile, the top-left one: the whole tile. */
+export function filledBoxes(size: number): Box[] {
+  const { margin, tile } = measures(size);
+  return [{ x: margin, y: margin, width: tile, height: tile }];
+}
+
+/** The boxes of the three hollow tiles: four strips each. */
+export function outlineBoxes(size: number): Box[] {
+  const { margin, tile, line } = measures(size);
+  const boxes: Box[] = [];
   for (const [column, row] of [
     [1, 0],
     [0, 1],
@@ -58,18 +72,24 @@ export interface Surface {
 /** A blank surface of `size` x `size` pixels. */
 export type MakeSurface = (size: number) => Surface;
 
-/** The two colours of the toolbar icon: the palette's accent and its background. */
+/**
+ * The three colours of the toolbar icon, roles of the palette: the accent of the filled tile, the text colour the
+ * hollow tiles are outlined in (as the drawing has it), and the background.
+ */
 export interface Colours {
   readonly accent: string;
   readonly bg: string;
+  readonly text: string;
 }
 
-/** Draws the icon on `surface`: `bg` over the whole of it, then the tiles in `accent`. */
-export function drawIcon(surface: Surface, size: number, { accent, bg }: Colours): void {
+/** Draws the icon on `surface`: `bg` over the whole of it, the filled tile in `accent`, the outlined ones in `text`. */
+export function drawIcon(surface: Surface, size: number, { accent, bg, text }: Colours): void {
   surface.fillStyle = bg;
   surface.fillRect(0, 0, size, size);
   surface.fillStyle = accent;
-  for (const box of inkBoxes(size)) surface.fillRect(box.x, box.y, box.width, box.height);
+  for (const box of filledBoxes(size)) surface.fillRect(box.x, box.y, box.width, box.height);
+  surface.fillStyle = text;
+  for (const box of outlineBoxes(size)) surface.fillRect(box.x, box.y, box.width, box.height);
 }
 
 /** What the toolbar icon is drawn at: the two sizes the toolbar asks for, at one and at two pixels per point. */

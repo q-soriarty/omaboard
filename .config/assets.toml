@@ -24,6 +24,10 @@ id = "phosphor-web"
 version = "2.1.1"
 
 [[source]]
+id = "jetbrains-mono"
+version = "2.304"
+
+[[source]]
 id = "simple-icons"
 version = "16.38.1"
 
@@ -104,6 +108,24 @@ sha256 = "687fbe52d0eb5c2353eca27a4037e889145ee0b584d3b1abf67581c4a4a4e47c"
 path = "packages/ui-omarchy/assets/fonts/phosphor-map.json"
 source = "rendered"
 sha256 = "c36537f8d67f6f2d4e3a2ffb256f34084d3cf36e46433c5eaaa319cb9bdf5785"
+
+[[file]]
+path = "packages/ui-omarchy/assets/fonts/JetBrainsMono-Regular.woff2"
+source = "jetbrains-mono"
+from = "fonts/webfonts/JetBrainsMono-Regular.woff2"
+sha256 = "a9cb1cd82332b23a47e3a1239d25d13c86d16c4220695e34b243effa999f45f2"
+
+[[file]]
+path = "packages/ui-omarchy/assets/fonts/JetBrainsMono-Bold.woff2"
+source = "jetbrains-mono"
+from = "fonts/webfonts/JetBrainsMono-Bold.woff2"
+sha256 = "c503cc5ec5f8b2c7666b7ecda1adf44bd45f2e6579b2eba0fc292150416588a2"
+
+[[file]]
+path = "packages/ui-omarchy/assets/fonts/OFL-JetBrainsMono.txt"
+source = "jetbrains-mono"
+from = "OFL.txt"
+sha256 = "30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad"
 
 [[file]]
 path = "packages/ui/assets/img/lockup-horizontal-dark.svg"

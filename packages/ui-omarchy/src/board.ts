@@ -12,7 +12,7 @@ import { codeStep, keyAction } from './keys';
 import type { KeyPress } from './keys';
 import { Launcher } from './launcher';
 import { applyPalette, clearPalette, defaultPalette, palette } from './palettes';
-import type { Palette } from './palettes';
+import type { Painting } from './palettes';
 import { memoryPrefs } from './prefs';
 import type { PagePrefs } from './prefs';
 import { RestorePanel } from './restore-panel';
@@ -22,6 +22,8 @@ import { SecondPane, ULTRAWIDE_QUERY } from './second';
 import { SettingsWindow, saveFile } from './settings';
 import { Side } from './side';
 import { siteTiles } from './sites';
+import { ThemeLink, applyFont } from './theme';
+import type { ThemeHost } from './theme';
 import { isWebAddress } from './tiles';
 import { nextLayout, viewSwitch } from './views';
 
@@ -60,6 +62,12 @@ export interface BoardOptions {
   readonly wide?: SchemeQuery;
   /** The time source of the clock pane, for tests. The system clock when left out. */
   readonly now?: () => Date;
+  /**
+   * Where the Omarchy theme comes from (theme.ts). With the palette preference `omarchy` the page asks it on load and
+   * whenever the page is shown again, and paints the colours and the font it answers; without it, or without an
+   * answer, the bundled palette of the colour scheme.
+   */
+  readonly theme?: ThemeHost;
 }
 
 /**
@@ -82,6 +90,7 @@ export class Board {
   private codes: string | null = null;
   private readonly open: (url: string) => void;
   private readonly scheme: SchemeQuery;
+  private readonly themeLink: ThemeLink;
   private readonly favicons: FaviconCache;
   private readonly launcher: Launcher;
   private readonly settings: SettingsWindow;
@@ -117,6 +126,14 @@ export class Board {
     this.snapshots = state.history.snapshots.length;
     this.prefs = options.prefs ?? memoryPrefs();
     this.activeId = this.prefs.get('group') ?? null;
+    this.themeLink = new ThemeLink(
+      options.theme,
+      () => this.wantsTheme(),
+      () => {
+        this.repaint();
+        this.settings.refresh();
+      },
+    );
     this.open = options.open ?? ((url) => void win.open(url, '_blank', 'noopener'));
     this.favicons = new FaviconCache(options.favicons, () => this.draw());
 
@@ -186,11 +203,21 @@ export class Board {
     this.settings = new SettingsWindow(doc, {
       store,
       prefs: this.prefs,
-      state: () => ({ library: this.library, group: this.activeGroup(), snapshots: this.snapshots, shown: this.shownPalette() }),
+      state: () => ({
+        library: this.library,
+        group: this.activeGroup(),
+        snapshots: this.snapshots,
+        shown: this.shownPalette(),
+        theme: this.themeLink.state(),
+      }),
       setLayout: (layout) => this.setLayout(layout),
-      repaint: () => this.repaint(),
+      repaint: () => {
+        this.themeLink.ask();
+        this.repaint();
+      },
       ...(favicons && { allowFavicons: () => this.allowFavicons(favicons) }),
       save: options.save ?? ((filename, text) => saveFile(doc, filename, text)),
+      openHistory: () => this.openHistory(),
     });
     this.second = new SecondPane({
       doc,
@@ -241,6 +268,13 @@ export class Board {
     this.views.addEventListener('click', onView);
     this.stops.push(() => this.views.removeEventListener('click', onView));
     this.stops.push(() => this.side.stop());
+    // the theme can change while the page is in a background tab: ask again when it is shown
+    const onShown = (): void => {
+      if (doc.visibilityState === 'visible') this.themeLink.ask();
+    };
+    doc.addEventListener('visibilitychange', onShown);
+    this.stops.push(() => doc.removeEventListener('visibilitychange', onShown));
+    this.themeLink.ask();
     this.stops.push(() => this.second.stop());
 
     this.draw();
@@ -265,6 +299,7 @@ export class Board {
     for (const stop of this.stops.splice(0)) stop();
     this.settings.close();
     clearPalette(this.doc.documentElement);
+    applyFont(this.doc, null);
   }
 
   /**
@@ -298,14 +333,23 @@ export class Board {
     this.draw();
   }
 
-  /** The palette the page paints: the one the preference names, else the bundled one of the colour scheme. */
-  private shownPalette(): Palette {
+  /** Whether the palette preference asks for the Omarchy theme. */
+  private wantsTheme(): boolean {
+    return (this.prefs.get('palette') ?? 'omarchy') === 'omarchy';
+  }
+
+  /**
+   * What the page paints: with the preference `omarchy` the theme the host answered, else (no host, no answer) the
+   * bundled palette of the colour scheme; with any other choice, that palette.
+   */
+  private shownPalette(): Painting {
     const choice = this.prefs.get('palette') ?? 'omarchy';
-    return choice === 'omarchy' ? defaultPalette(this.scheme.matches) : palette(choice);
+    return choice === 'omarchy' ? (this.themeLink.painting() ?? defaultPalette(this.scheme.matches)) : palette(choice);
   }
 
   private repaint(): void {
     applyPalette(this.doc.documentElement, this.shownPalette());
+    applyFont(this.doc, this.themeLink.painting()?.font ?? null);
   }
 
   /** Asks for the favicon permission; once it is given, the sites the browser had no answer for are asked again. */

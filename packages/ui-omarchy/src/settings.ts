@@ -5,15 +5,16 @@ import { make } from './dom';
 import { floatingWindow } from './floating';
 import type { Floating } from './floating';
 import { PALETTES, PALETTE_IDS } from './palettes';
-import type { Palette } from './palettes';
+import type { Painting, Palette } from './palettes';
 import type { PaletteChoice, PagePrefs } from './prefs';
+import type { ThemeStatus } from './theme';
 import './settings.css';
 
 /**
  * The settings window, after the drawing's Settings frame: two columns, every change saved at once.
  *
- * Left: the view, the icon mode of the group in view, the search engine. Right: the library (export and import) and
- * the appearance (the palette, and the place of the native host's switch). The view, the icon mode and the engine are
+ * Left: the view, the icon mode of the group in view, the search engine. Right: the library (export, import and restore) and
+ * the appearance (the palette, and what the native theme host says). The view, the icon mode and the engine are
  * library fields and change through core commands; the palette is a page-local preference (prefs.ts) and never
  * enters the library, a snapshot or an export.
  */
@@ -25,8 +26,10 @@ export interface SettingsState {
   readonly group: Group | undefined;
   /** How many snapshots the store keeps of the library. */
   readonly snapshots: number;
-  /** The palette the page paints now. */
-  readonly shown: Palette;
+  /** What the page paints now: a bundled palette, or the theme the native host reported. */
+  readonly shown: Painting;
+  /** Whether the native theme host answered. */
+  readonly theme: ThemeStatus;
 }
 
 /** What the window needs of the page around it. */
@@ -42,6 +45,8 @@ export interface SettingsHost {
   readonly allowFavicons?: () => Promise<boolean>;
   /** Hands a file to the user. */
   save(filename: string, text: string): void;
+  /** Opens the restore panel; the window has closed itself by then. */
+  openHistory(): void;
 }
 
 interface Choice {
@@ -60,6 +65,29 @@ const PALETTE_CHOICES: readonly Choice[] = [
   { value: 'omarchy', label: 'omarchy' },
   ...PALETTE_IDS.map((value) => ({ value, label: (PALETTES.find((entry) => entry.id === value) as Palette).name.toLowerCase() })),
 ];
+
+/** What the theme host line says, what its help says, and for a host that did not answer, why. */
+function hostLines(theme: ThemeStatus): [line: string, help: string, why?: string] {
+  switch (theme.kind) {
+    case 'connected':
+      return [
+        `answered · ${theme.name}`,
+        'colours and font follow the Omarchy theme. switch it with omarchy theme set; the board follows when this tab is shown again.',
+      ];
+    case 'absent':
+      return [
+        'not answering',
+        'the bundled palette of your light or dark preference is painted until the host answers. INSTALL.md says how to install it.',
+        theme.why,
+      ];
+    case 'asking':
+      return ['asking …', 'reads the active Omarchy theme through the native host.'];
+    case 'idle':
+      return ['not asked', 'the page keeps the palette chosen above; choose omarchy to ask the native host for the Omarchy theme.'];
+    case 'none':
+      return ['none in this page', 'this page has no native host (the preview, a plain browser tab): the bundled palette of your light or dark preference.'];
+  }
+}
 
 const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`;
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -197,14 +225,14 @@ export class SettingsWindow {
 
   private draw(): void {
     const doc = this.doc;
-    const { library, group, snapshots, shown } = this.host.state();
+    const { library, group, snapshots, shown, theme } = this.host.state();
     const frame = this.window.frame;
     const focus = frame.contains(doc.activeElement) ? ((doc.activeElement as HTMLElement).dataset['focus'] ?? null) : null;
 
     const left = make(doc, 'div', 'ob-set-column');
     left.append(this.viewSection(doc, library), this.iconSection(doc, group), this.searchSection(doc, library));
     const right = make(doc, 'div', 'ob-set-column');
-    right.append(this.librarySection(doc, snapshots), this.appearanceSection(doc, shown));
+    right.append(this.librarySection(doc, snapshots), this.appearanceSection(doc, shown, theme));
     this.window.body.replaceChildren(left, right);
 
     if (focus !== null) {
@@ -311,10 +339,14 @@ export class SettingsWindow {
       if (file) void this.importFile(file);
     });
     const importButton = this.button(doc, 'import', () => input.click());
-    actions.append(exportButton, importButton, input);
+    const restoreButton = this.button(doc, 'restore…', () => {
+      this.close();
+      this.host.openHistory();
+    });
+    actions.append(exportButton, importButton, restoreButton, input);
     section.append(
       actions,
-      make(doc, 'p', 'ob-set-help', 'export saves the library as a JSON file; import replaces it with one. undo takes an import back.'),
+      make(doc, 'p', 'ob-set-help', 'export saves the library as a JSON file; import replaces it with one. undo takes an import back. restore… lists the snapshots.'),
     );
     const note = this.noteOf(doc, 'library');
     if (note) section.append(note);
@@ -366,7 +398,7 @@ export class SettingsWindow {
     );
   }
 
-  private appearanceSection(doc: Document, shown: Palette): HTMLElement {
+  private appearanceSection(doc: Document, shown: Painting, theme: ThemeStatus): HTMLElement {
     const section = this.section(doc, 'appearance', 'appearance');
     const chosen: PaletteChoice = this.host.prefs.get('palette') ?? 'omarchy';
     section.append(
@@ -380,7 +412,7 @@ export class SettingsWindow {
         'p',
         'ob-set-help',
         chosen === 'omarchy'
-          ? 'omarchy follows the Omarchy theme; until the page can read it, the bundled palette of your light or dark preference.'
+          ? 'omarchy follows the Omarchy theme through the native host; without its answer, the bundled palette of your light or dark preference.'
           : `the page keeps ${shown.name.toLowerCase()}, whatever the Omarchy theme is.`,
       ),
     );
@@ -395,27 +427,15 @@ export class SettingsWindow {
     }
     section.append(swatches, make(doc, 'p', 'ob-set-line', `${shown.name.toLowerCase()} · ${shown.mode}`));
 
-    // The native host's switch (the optional nativeMessaging permission, asked for in the click) is wired by the
-    // extension in its own change. The place is here, in the drawing's order, and does nothing yet.
-    const host = this.row(
-      doc,
-      'theme host',
-      choices(
-        doc,
-        'theme-host',
-        'theme host',
-        [
-          { value: 'off', label: 'off' },
-          { value: 'on', label: 'on' },
-        ],
-        'off',
-        () => undefined,
-        false,
-        true,
-      ),
-    );
+    // The native host is a required permission of the extension: nothing to switch, only to say whether it answered.
+    const [line, help, why] = hostLines(theme);
+    const status = make(doc, 'span', 'ob-set-status', line);
+    status.setAttribute('role', 'status');
+    status.dataset['state'] = theme.kind;
+    const host = this.row(doc, 'theme host', status);
     host.dataset['part'] = 'settings-native-host';
-    section.append(host, make(doc, 'p', 'ob-set-help', 'reads the active Omarchy theme through the native host. not connected yet.'));
+    section.append(host, make(doc, 'p', 'ob-set-help', help));
+    if (why) section.append(make(doc, 'p', 'ob-set-help', why));
     return section;
   }
 

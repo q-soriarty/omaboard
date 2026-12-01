@@ -35,9 +35,11 @@ folder:
   the folder back on the flags files if the update rewrote them.
 
 Restart the browser (every window, so it reads its flags again). The new tab is omaboard. The extension holds the
-`nativeMessaging` permission from the start (it is in the manifest, nothing to switch on), so the page can ask the
-theme host for the colours and font of the active Omarchy theme as soon as that part of the page is built (epic
-#1, slice #17); without the host, or on a machine that is not Omarchy, it uses a bundled palette.
+`nativeMessaging` permission from the start (it is in the manifest, nothing to switch on). With the palette set to
+`omarchy` (the default) the page asks the theme host for the colours and font of the active Omarchy theme when it
+opens and whenever the tab is shown again, so `omarchy theme set` shows on the board without a reload. The settings
+say whether the host answered, and with which theme. Without the host, or on a machine that is not Omarchy, the page
+uses a bundled palette and JetBrains Mono.
 
 You can run `install` again at any time, for example after a new build: it replaces the copy and leaves the flags
 files as they are. To take everything away again:
@@ -105,7 +107,7 @@ Open a new tab (Ctrl+T, or Cmd+T on a Mac). The browser may ask whether you mean
 the change, or it turns omaboard off again. The board opens with the sample library, and the keys work at once:
 `f4a` opens the first site of group 4 without a click.
 
-The extension asks for local storage, an offscreen page and native messaging (to ask the theme host, which only exists
+The extension asks for local storage and native messaging (to ask the theme host, which only exists
 after the Omarchy install above). Two permissions are optional and asked for once,
 when you first want them: the bookmarks (`bookmarks`) when you press Import from bookmarks in the settings, and the
 favicons (`favicon`) when you first switch a group or a site to the favicon icon mode. The favicon mode shows only

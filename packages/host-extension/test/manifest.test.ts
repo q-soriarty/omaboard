@@ -31,8 +31,9 @@ it('is a Manifest V3 extension that takes over the new tab', () => {
   expect(manifest.chrome_url_overrides.newtab).toBe('newtab.html');
 });
 
-it('asks for storage, offscreen and native messaging, bookmarks and favicons only when the user wants them, and no hosts', () => {
-  expect(manifest.permissions).toEqual(['storage', 'offscreen', 'nativeMessaging']);
+it('asks for storage and native messaging, bookmarks and favicons only when the user wants them, and no hosts', () => {
+  // no offscreen page: the worker draws the toolbar icon itself, on an OffscreenCanvas, which needs no permission
+  expect(manifest.permissions).toEqual(['storage', 'nativeMessaging']);
   expect(manifest.optional_permissions).toEqual(['bookmarks', 'favicon']);
   expect(manifest.host_permissions ?? []).toEqual([]);
   expect(manifest.optional_host_permissions ?? []).toEqual([]);

@@ -1,43 +1,147 @@
 import { chromium, expect, test } from '@playwright/test';
 import type { BrowserContext, Page, Worker } from '@playwright/test';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // The unpacked build, loaded into headless Chromium as a user would load it from chrome://extensions.
 const dist = fileURLToPath(new URL('../packages/host-extension/dist', import.meta.url));
 
+// The native theme host of the repository, and the extension id the manifest `key` fixes (INSTALL.md names it too).
+const hostScript = fileURLToPath(new URL('../packages/host-native/bin/omaboard-theme-host', import.meta.url));
+const EXTENSION_ID = 'licldddiohffdlaabippnmkflcbgihmi';
+
+/** A theme as Omarchy writes it: `colors.toml` and its name beside it, and the font `omarchy-font-set` records. */
+interface FakeTheme {
+  readonly name: string;
+  readonly mode: 'dark' | 'light';
+  readonly colors: Readonly<Record<string, string>>;
+  readonly font: string;
+}
+
+const NIGHT: FakeTheme = {
+  name: 'e2e-night',
+  mode: 'dark',
+  font: 'DejaVu Sans Mono',
+  colors: {
+    background: '#101820',
+    lighter_background: '#182430',
+    selection: '#223344',
+    muted: '#3a4a5a',
+    dark_foreground: '#5a6a7a',
+    foreground: '#d8e0ea',
+    bright_foreground: '#ffffff',
+    accent: '#ff5fa2',
+    red: '#e5484d',
+    yellow: '#f5d90a',
+    green: '#30a46c',
+  },
+};
+
+const PAPER: FakeTheme = {
+  name: 'e2e-paper',
+  mode: 'light',
+  font: 'DejaVu Sans Mono',
+  colors: { ...NIGHT.colors, background: '#f6f1e7', foreground: '#2b2b2b', accent: '#0a7d5a' },
+};
+
+/** Writes the theme into a home folder, where the host reads it. Only ever a temporary home, never the real one. */
+function writeTheme(home: string, theme: FakeTheme): void {
+  const current = join(home, '.local', 'state', 'omarchy', 'current');
+  const colors = Object.entries(theme.colors)
+    .map(([key, value]) => `${key} = "${value}"\n`)
+    .join('');
+  const files: Record<string, string> = {
+    [join(current, 'theme.name')]: `${theme.name}\n`,
+    [join(current, 'theme', 'colors.toml')]: `mode = "${theme.mode}"\n${colors}`,
+    [join(home, '.config', 'fontconfig', 'fonts.conf')]:
+      '<?xml version="1.0"?>\n<fontconfig>\n  <match target="pattern">\n' +
+      '    <test name="family" qual="any"><string>monospace</string></test>\n' +
+      `    <edit name="family" mode="prepend_first" binding="strong"><string>${theme.font}</string></edit>\n` +
+      '  </match>\n</fontconfig>\n',
+  };
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, text);
+  }
+}
+
+interface Launched {
+  context: BrowserContext;
+  worker: Worker;
+  profile: string;
+  home: string;
+}
+
 /**
  * A fresh profile with the extension loaded, in the browser language `locale` (`en_US`, `hu_HU`). On Linux Chromium
  * takes its interface language from the environment, so the language goes there as well as to `--lang`.
+ *
+ * The browser gets a home folder of its own, so it never sees the real one (nor a theme host the owner installed in
+ * it). With a `theme` that folder holds the Omarchy theme and the profile holds the manifest of the native theme host,
+ * which is where a browser looks for one; without a theme there is no host, and the page must fall back.
  */
-async function launch(locale: string): Promise<{ context: BrowserContext; worker: Worker; profile: string }> {
+async function launch(locale: string, theme?: FakeTheme): Promise<Launched> {
   const profile = mkdtempSync(join(tmpdir(), 'omaboard-'));
+  const home = mkdtempSync(join(tmpdir(), 'omaboard-home-'));
+  if (theme) {
+    writeTheme(home, theme);
+    chmodSync(hostScript, 0o755);
+    const hosts = join(profile, 'NativeMessagingHosts');
+    mkdirSync(hosts, { recursive: true });
+    writeFileSync(
+      join(hosts, 'com.omaboard.theme.json'),
+      JSON.stringify({
+        name: 'com.omaboard.theme',
+        description: 'omaboard end-to-end test theme host',
+        path: hostScript,
+        type: 'stdio',
+        allowed_origins: [`chrome-extension://${EXTENSION_ID}/`],
+      }),
+    );
+  }
   const language = locale.split('_')[0] as string;
   const context = await chromium.launchPersistentContext(profile, {
     channel: 'chromium',
     headless: true,
     locale: locale.replace('_', '-'),
-    env: { ...process.env, LANGUAGE: language, LC_ALL: `${locale}.UTF-8`, LANG: `${locale}.UTF-8` },
+    env: {
+      ...process.env,
+      HOME: home,
+      XDG_CONFIG_HOME: join(home, '.config'),
+      XDG_CACHE_HOME: join(home, '.cache'),
+      XDG_DATA_HOME: join(home, '.local', 'share'),
+      XDG_STATE_HOME: join(home, '.local', 'state'),
+      LANGUAGE: language,
+      LC_ALL: `${locale}.UTF-8`,
+      LANG: `${locale}.UTF-8`,
+    },
     viewport: { width: 1440, height: 900 },
     args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`, `--lang=${language}`],
   });
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
-  return { context, worker, profile };
+  return { context, worker, profile, home };
+}
+
+/** Closes a launched browser and removes its folders. */
+async function close(launched: Launched): Promise<void> {
+  await launched.context.close();
+  rmSync(launched.profile, { recursive: true, force: true });
+  rmSync(launched.home, { recursive: true, force: true });
 }
 
 let context: BrowserContext;
 let worker: Worker;
-let profile: string;
+let shared: Launched;
 
 test.beforeAll(async () => {
-  ({ context, worker, profile } = await launch('en_US'));
+  shared = await launch('en_US');
+  ({ context, worker } = shared);
 });
 
 test.afterAll(async () => {
-  await context.close();
-  rmSync(profile, { recursive: true, force: true });
+  await close(shared);
 });
 
 const base = (): string => new URL('.', worker.url()).href;
@@ -87,8 +191,7 @@ test('titles the new tab in Hungarian when the browser speaks Hungarian', async 
     const { board } = await newTab(hu.context, hu.worker);
     await expect(board).toHaveTitle('Új lap');
   } finally {
-    await hu.context.close();
-    rmSync(hu.profile, { recursive: true, force: true });
+    await close(hu);
   }
 });
 
@@ -126,13 +229,83 @@ test('the settings page shows the board', async () => {
   await page.close();
 });
 
-test('the extension holds native messaging but no bookmarks or favicon permission yet, and opens no offscreen page', async () => {
-  expect(await worker.evaluate('chrome.offscreen.hasDocument()')).toBe(false);
+test('the extension holds native messaging but no bookmarks or favicon permission yet, and no offscreen permission', async () => {
+  // the toolbar icon is drawn by the worker on an OffscreenCanvas, which needs no permission and no page
+  expect(await worker.evaluate('typeof chrome.offscreen')).toBe('undefined');
   // Chrome counts the new tab override as a permission of its own
   expect(await worker.evaluate('chrome.permissions.getAll().then((all) => all.permissions.sort())')).toEqual([
     'nativeMessaging',
     'newTabPageOverride',
-    'offscreen',
     'storage',
   ]);
+});
+
+const cssProperty = (page: Page, name: string): Promise<string> =>
+  page.evaluate(`getComputedStyle(document.documentElement).getPropertyValue(${JSON.stringify(name)}).trim()`);
+
+test('without the theme host the board keeps a bundled palette, says the host does not answer, and uses the bundled font', async () => {
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto(`${base()}board.html`);
+  await expect(page.locator('[data-part="grid"] .ob-tile').first()).toBeVisible();
+  await page.keyboard.press('s');
+  const status = page.locator('[data-part="settings-native-host"] [role="status"]');
+  await expect(status).toHaveText('not answering');
+  await expect(status).toHaveAttribute('data-state', 'absent');
+  // the browser's own reason, shown as text
+  await expect(page.locator('[data-part="settings-appearance"] .ob-set-help').last()).toContainText('native messaging host');
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'tokyo-night');
+  expect(await cssProperty(page, '--accent')).toBe('#7aa2f7');
+  expect(await cssProperty(page, '--font')).toBe('');
+  // the fallback typeface is part of the build: the browser loads both weights from the extension
+  await page.evaluate('document.fonts.load("14px \\"JetBrains Mono\\"")');
+  await page.evaluate('document.fonts.load("700 14px \\"JetBrains Mono\\"")');
+  expect(await page.evaluate('[...document.fonts].filter((face) => face.family.includes("JetBrains Mono") && face.status === "loaded").length')).toBe(2);
+  await page.screenshot({ path: 'test-results/screens/omarchy-theme-fallback-1920x1080.png' });
+  await page.close();
+});
+
+test('with the theme host the board paints the Omarchy theme and font, follows a change when shown again, and the toolbar icon is kept in it', async () => {
+  const live = await launch('en_US', NIGHT);
+  try {
+    const page = await live.context.newPage();
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto(`${new URL('.', live.worker.url()).href}board.html`);
+    await expect(page.locator('html')).toHaveAttribute('data-palette', 'omarchy');
+    expect(await cssProperty(page, '--accent')).toBe('#ff5fa2');
+    expect(await cssProperty(page, '--bg')).toBe('#101820');
+    expect(await cssProperty(page, '--font')).toContain('DejaVu Sans Mono');
+    await page.keyboard.press('s');
+    const status = page.locator('[data-part="settings-native-host"] [role="status"]');
+    await expect(status).toHaveText('answered · e2e-night');
+    await expect(status).toHaveAttribute('data-state', 'connected');
+    await page.screenshot({ path: 'test-results/screens/omarchy-theme-live-1920x1080.png' });
+    await page.keyboard.press('Escape');
+
+    // the worker kept the colours it drew the toolbar icon in, for the next start of the browser
+    await expect
+      .poll(() => live.worker.evaluate('chrome.storage.local.get("toolbarColours").then((items) => items.toolbarColours ?? null)'))
+      .toEqual({ accent: '#ff5fa2', bg: '#101820', text: '#d8e0ea' });
+
+    // `omarchy theme set` writes another theme; the page asks again when it is shown
+    writeTheme(live.home, PAPER);
+    await page.evaluate('document.dispatchEvent(new Event("visibilitychange"))');
+    await expect.poll(() => cssProperty(page, '--accent')).toBe('#0a7d5a');
+    await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
+    await expect
+      .poll(() => live.worker.evaluate('chrome.storage.local.get("toolbarColours").then((items) => items.toolbarColours.accent)'))
+      .toBe('#0a7d5a');
+
+    // a bundled palette chosen in the settings takes the theme away, and the host is no longer asked
+    await page.keyboard.press('s');
+    await page.locator('[data-field="palette"] [data-value="gruvbox"]').click();
+    await expect(page.locator('html')).toHaveAttribute('data-palette', 'gruvbox');
+    await expect(status).toHaveText('not asked');
+    expect(await cssProperty(page, '--font')).toBe('');
+    await page.close();
+  } finally {
+    await close(live);
+  }
 });

@@ -5,6 +5,23 @@
  * in this package (motion.test.ts).
  */
 
+/* The fallback typeface, bundled: used when the native theme host names no font (theme.ts sets --font to one it does). */
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fonts/JetBrainsMono-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../assets/fonts/JetBrainsMono-Bold.woff2") format("woff2");
+}
+
 @font-face {
   font-family: "Phosphor";
   font-style: normal;
@@ -34,7 +51,7 @@ body {
   padding: var(--gap);
   background: var(--bg);
   color: var(--text);
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-family: var(--font, "JetBrains Mono"), ui-monospace, monospace;
   font-size: 14px;
   line-height: 1.4;
 }

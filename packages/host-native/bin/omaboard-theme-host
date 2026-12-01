@@ -6,7 +6,8 @@
 # stdout gets one reply in the same framing, and the script exits.
 #
 #   request  {"type":"theme"}
-#   reply    {"type":"theme","name":"<theme dir name>","colors":{"<key>":"#hex",...},"font":"<family>"|null}
+#   reply    {"type":"theme","name":"<theme dir name>","mode":"dark"|"light"|null,
+#             "colors":{"<key>":"#hex",...},"font":"<family>"|null}
 #   problem  {"type":"error","message":"..."}   (also framed; the script never ends without a reply)
 #
 # Needs bash 4+ and coreutils (dd, od, timeout, head, readlink) and nothing else: no jq, no python.
@@ -98,6 +99,21 @@ colors_json() {
   printf '%s' "$out"
 }
 
+# mode_value <file>: "dark" or "light", from the first top-level `mode = "..."` line of a colors.toml, or nothing.
+mode_value() {
+  local line
+  local re='^[[:space:]]*mode[[:space:]]*=[[:space:]]*["'"'"'](dark|light)["'"'"'][[:space:]]*(#.*)?$'
+  local header_re='^[[:space:]]*\['
+  while IFS= read -r line || [[ -n $line ]]; do
+    line=${line//$'\r'/}
+    [[ $line =~ $header_re ]] && break
+    if [[ $line =~ $re ]]; then
+      printf '%s' "${BASH_REMATCH[1]}"
+      return
+    fi
+  done <"$1"
+}
+
 # font_name: the monospace family, or nothing.
 font_name() {
   local conf=$HOME/.config/fontconfig/fonts.conf line in_edit=0 font=''
@@ -173,14 +189,21 @@ main() {
   colors=$(colors_json "$dir/colors.toml")
   [[ -n $colors ]] || fail 'the theme has no colours in its colors.toml'
 
-  # 4. The font.
+  # 4. The mode: whether the theme says it is dark or light; null when it does not say.
+  local mode mode_json=null
+  mode=$(mode_value "$dir/colors.toml")
+  if [[ -n $mode ]]; then
+    mode_json="\"$mode\""
+  fi
+
+  # 5. The font.
   local font font_json=null
   font=$(font_name)
   if [[ -n $font ]]; then
     font_json="\"$(json_escape "$font")\""
   fi
 
-  reply "{\"type\":\"theme\",\"name\":\"$(json_escape "$name")\",\"colors\":{$colors},\"font\":$font_json}"
+  reply "{\"type\":\"theme\",\"name\":\"$(json_escape "$name")\",\"mode\":$mode_json,\"colors\":{$colors},\"font\":$font_json}"
 }
 
 main

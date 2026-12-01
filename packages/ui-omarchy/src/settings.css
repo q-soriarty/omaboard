@@ -81,6 +81,23 @@
   font-size: 13px;
 }
 
+/* what the native theme host says: the line itself in the text colour, the accent once it answered */
+.ob-set-status {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-dim);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.ob-set-status[data-state="connected"] {
+  color: var(--accent);
+}
+
+.ob-set-status[data-state="absent"] {
+  color: var(--yellow);
+}
+
 /* ------------------------------------------------------------------ the choices: one box of segments, or chips */
 
 .ob-set-seg {

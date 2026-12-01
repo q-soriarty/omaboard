@@ -36,9 +36,9 @@ It copies the built extension to `~/.local/share/omaboard/extension`, adds it to
 flags file of each installed browser (Chromium, Helium, Brave, Brave Origin) in the way Omarchy's own migrations do,
 installs the native theme host and its manifest with the extension's fixed id for each of them, and adds a
 post-update hook that keeps the line after an Omarchy update. Restart the browser and the new tab is omaboard. It
-writes only under your home folder. The theme host answers the page's colour and font request; the page side is
-planned, [#17](https://github.com/q-soriarty/omaboard/issues/17). The `nativeMessaging` permission is part of the
-extension from the start.
+writes only under your home folder. The theme host answers the page's colour and font request: the page asks it
+when it opens and whenever the tab is shown again, so `omarchy theme set` shows on the board at once. The
+`nativeMessaging` permission is part of the extension from the start.
 
 Other Chromium browsers (Chrome 137 and newer ignore `--load-extension`) load the beta unpacked by hand: see
 [`INSTALL.md`](INSTALL.md), which also lists everything the installer writes.
