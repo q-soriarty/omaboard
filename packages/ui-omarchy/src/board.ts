@@ -196,6 +196,7 @@ export class Board {
       bookmarks: options.bookmarks,
       editing: () => this.editor.editing,
       siteWindow: () => this.editor.busy,
+      movingSite: () => this.editor.picking,
       addSite: () => this.editor.addSite(),
       redraw: () => this.draw(),
       drag: this.drag,
@@ -258,6 +259,7 @@ export class Board {
       redraw: () => this.draw(),
       drag: this.drag,
       focusSites: () => this.groupEditor.focusSites(),
+      other: () => this.otherGroup(),
     });
 
     this.scheme = options.colorScheme ?? win.matchMedia('(prefers-color-scheme: dark)');
@@ -330,6 +332,12 @@ export class Board {
   /** The group the jump codes act on: the one in the pane that has the focus (second.ts). */
   private focusedGroup(): Group | undefined {
     return this.second.focused() ? this.second.group() : this.activeGroup();
+  }
+
+  /** The group of the second pane while two panes show, unless it is the group in view: where `m` and `tab` send a site. */
+  private otherGroup(): Group | undefined {
+    const group = this.second.shown() ? this.second.group() : undefined;
+    return group && group.id !== this.activeGroup()?.id ? group : undefined;
   }
 
   /** Puts group `index` in view and remembers it in the preferences. The library does not change: nothing to undo. */

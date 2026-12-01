@@ -87,6 +87,7 @@ export const KEY_ROWS: readonly KeyRow[] = [
   { section: 'edit', keys: '↵', does: 'take the site in hand, or drop it where it lies', mouse: 'drag the site' },
   { section: 'edit', keys: '←↑↓→', does: 'move the cursor, or the site in hand', mouse: 'drag the site to the place it goes' },
   { section: 'edit', keys: 'm', does: 'send the site to another group: then the number of the group', mouse: 'drag the site onto a group in the groups pane' },
+  { section: 'edit', keys: 'm tab', does: 'send the site to the group of the other pane (two panes): m, then tab', mouse: 'drag the site onto the other pane' },
   { section: 'edit', keys: 'r', does: 'edit the site', mouse: 'click the site' },
   { section: 'edit', keys: 'x', does: 'delete the site: x again confirms', mouse: 'the × on the site, then delete in red' },
   { section: 'edit', keys: 'tab', does: 'switch between the sites and the groups', mouse: 'click a site or a group' },

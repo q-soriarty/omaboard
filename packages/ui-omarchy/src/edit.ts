@@ -37,6 +37,8 @@ export interface EditHost {
   readonly drag: Drag;
   /** The editing keys act on the sites again (a click on a site while they acted on the groups). */
   readonly focusSites: () => void;
+  /** The group of the other pane while two panes show and it is not the group in view; `undefined` otherwise. */
+  readonly other: () => Group | undefined;
 }
 
 /**
@@ -111,6 +113,11 @@ export class SiteEditor {
     if (on !== this.on) this.toggle(on);
   }
 
+  /** Whether `m` waits for the group the site goes to: `tab` names the other pane's group then, not the groups pane. */
+  get picking(): boolean {
+    return this.moving;
+  }
+
   /** Whether the site window is open: it takes every key. */
   get busy(): boolean {
     return this.window !== null;
@@ -167,6 +174,7 @@ export class SiteEditor {
       const count = Math.min(9, this.host.library().groups.length);
       return [
         [count > 1 ? `1-${count}` : '1', 'to group'],
+        ...(this.host.other() ? [['tab', 'other pane', press('Tab')] as Hint] : []),
         ['esc', 'cancel', press('Escape')],
       ];
     }
@@ -230,7 +238,8 @@ export class SiteEditor {
     const site = this.sites()[this.cursorIndex()];
     if (this.moving) {
       if (key === 'Escape') this.moving = false;
-      else if (/^[1-9]$/.test(key) && site) this.moveToGroup(site, Number(key) - 1);
+      else if (/^[1-9]$/.test(key) && site) this.moveToGroup(site, this.host.library().groups[Number(key) - 1]);
+      else if (key === 'Tab' && site && this.host.other()) this.moveToGroup(site, this.host.other());
       else return false;
       this.host.redraw();
       return true;
@@ -293,9 +302,9 @@ export class SiteEditor {
     this.run('site.move', { site: grab.site, to: grab.to });
   }
 
-  private moveToGroup(site: Site, index: number): void {
+  /** Sends the site to the end of `target`, as `m` and the group's number do; the group in view is no target. */
+  private moveToGroup(site: Site, target: Group | undefined): void {
     this.moving = false;
-    const target = this.host.library().groups[index];
     if (!target || target.id === this.host.group()?.id) return;
     this.run('site.move', { site: site.id, group: target.id, to: target.sites.length });
   }

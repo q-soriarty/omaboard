@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { writeLibraryFile } from '@omaboard/core';
 import type { Layout, Library } from '@omaboard/core';
+import type { ApplyOptions } from '@omaboard/store';
 import { afterEach, describe, expect, it } from 'vitest';
 import { memoryPrefs } from '../src/index';
 import type { PagePrefs, PrefValues } from '../src/index';
@@ -482,5 +483,82 @@ describe('the split preference', () => {
     expect(JSON.stringify(state)).not.toContain('"split"');
     expect(writeLibraryFile(state.library)).not.toContain('split');
     expect(panes(main)).toBe(2);
+  });
+});
+
+describe('m and tab: the keyboard way to the other pane', () => {
+  const watchApply = (store: { apply: (id: string, params?: unknown, options?: ApplyOptions) => Promise<unknown> }): unknown[][] => {
+    const calls: unknown[][] = [];
+    const apply = store.apply.bind(store);
+    store.apply = (id, params, options) => {
+      calls.push([id, params, options]);
+      return apply(id, params, options);
+    };
+    return calls;
+  };
+
+  it('sends the cursor\'s site to the end of the other pane\'s group: one command, one snapshot, one undo', async () => {
+    const { main, store } = await wideBoard();
+    const calls = watchApply(store);
+    const before = (await store.load()).history.snapshots.length;
+    press('e');
+    press('m');
+    expect(hints(main)).toBe('1-3 to group · tab other pane · esc cancel');
+    expect(press('Tab').defaultPrevented).toBe(true);
+    await flush();
+    expect(calls).toEqual([['site.move', { site: 's10', group: 'g1', to: 3 }, { alone: true }]]);
+    expect(secondNames(main)).toEqual(['Mail', 'News', 'Note', 'Site 1']);
+    expect(names(main)).toHaveLength(29);
+    expect((await store.load()).history.snapshots.length).toBe(before + 1);
+    // `m` is over, and tab is the group editor's again
+    expect(hints(main)).toContain('↵ grab');
+    press('u');
+    await flush();
+    expect(secondNames(main)).toEqual(['Mail', 'News', 'Note']);
+    expect(names(main)).toHaveLength(30);
+  });
+
+  it('is a button in the status line, and shows only while another group is in the other pane', async () => {
+    const { main, store } = await wideBoard();
+    const calls = watchApply(store);
+    press('e');
+    press('m');
+    click(hint(main, 'tab'));
+    await flush();
+    expect(calls).toHaveLength(1);
+    // the group in view in both panes: nowhere to go
+    press('e');
+    press('Escape');
+    shiftDigit(2);
+    press('e');
+    press('m');
+    expect(hints(main)).toBe('1-3 to group · esc cancel');
+    press('Tab');
+    await flush();
+    expect(calls).toHaveLength(1);
+  });
+
+  it('leaves tab to the group editor when m is not waiting, and the number keys working as before', async () => {
+    const { main, store } = await wideBoard();
+    const calls = watchApply(store);
+    press('e');
+    expect(press('Tab').defaultPrevented).toBe(true);
+    expect(part(main, 'page').hasAttribute('data-groups-focus')).toBe(true);
+    press('Tab');
+    press('m');
+    press('1');
+    await flush();
+    expect(calls).toEqual([['site.move', { site: 's10', group: 'g1', to: 3 }, { alone: true }]]);
+  });
+
+  it('works at a narrow width with the split on', async () => {
+    const wide = fakeScheme(false);
+    const prefs: PagePrefs = memoryPrefs({ secondGroup: SECOND, split: 'on' });
+    const { main } = await mount(library(), { wide, prefs });
+    press('e');
+    press('m');
+    press('Tab');
+    await flush();
+    expect(secondNames(main)).toEqual(['Mail', 'News', 'Note', 'Site 1']);
   });
 });
