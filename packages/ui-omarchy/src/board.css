@@ -1,0 +1,269 @@
+/*
+ * The page in Omarchy's visual language: tiled panes with 2 px borders, 10 px gaps and square corners, the pane
+ * title cut into the top border (btop style), the active pane drawn in the accent. Colours come only from the
+ * palette's custom properties on the root (palettes.ts). Nothing moves: no transition and no animation, anywhere
+ * in this package (motion.test.ts).
+ */
+
+@font-face {
+  font-family: "Phosphor";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("../assets/fonts/Phosphor.ttf") format("truetype");
+}
+
+:root {
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  margin: 0;
+}
+
+.ob {
+  --gap: 10px;
+  --line: 2px;
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--gap);
+  padding: var(--gap);
+  background: var(--bg);
+  color: var(--text);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.ob *,
+.ob *::before,
+.ob *::after {
+  box-sizing: border-box;
+  border-radius: 0;
+}
+
+/* ------------------------------------------------------------------ the pane */
+
+.ob-pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: var(--line) solid var(--border);
+}
+
+.ob-pane[data-active] {
+  border-color: var(--accent);
+}
+
+/*
+ * The title is cut into the top border: an 18 px line centred on the border's outer edge, 14 px in from the pane's
+ * outer left edge (the drawing's Start frame), on the page's own background. Positions count from inside the border.
+ */
+.ob-pane-title {
+  position: absolute;
+  top: calc(-9px - var(--line));
+  left: calc(14px - var(--line));
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0 6px;
+  background: var(--bg);
+  color: var(--text-bright);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.ob-pane[data-active] .ob-pane-title .ob-num {
+  color: var(--accent);
+}
+
+.ob-pane-title .ob-count {
+  color: var(--text-dim);
+}
+
+/*
+ * Columns from the width: as many as fit, never one narrower than a tile's minimum. The tiles start 30 px below and
+ * 24 px in from the pane's outer edges, 12 px apart (the Start frame).
+ */
+.ob-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  align-content: start;
+  gap: 12px;
+  padding: calc(30px - var(--line)) calc(24px - var(--line)) calc(24px - var(--line));
+  overflow: auto;
+}
+
+.ob-grid[hidden],
+.ob-empty[hidden] {
+  display: none;
+}
+
+.ob-empty {
+  margin: 0;
+  padding: calc(30px - var(--line)) calc(24px - var(--line));
+  color: var(--text-dim);
+}
+
+/* ------------------------------------------------------------------ the tiles */
+
+/* A tile is a faint wash of the text colour outlined in the selection colour; the one in focus is the accent's. */
+.ob-tile {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 16px;
+  border: 1px solid var(--selection);
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+  color: var(--text-bright);
+  font-size: 15px;
+  text-decoration: none;
+}
+
+a.ob-tile:hover {
+  border-color: var(--border-bright);
+}
+
+a.ob-tile:focus-visible {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--accent);
+  outline: none;
+}
+
+.ob-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--text);
+}
+
+.ob-glyph {
+  font-family: "Phosphor";
+  font-size: 22px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.ob-initial {
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.ob-favicon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+/* a favicon too dark for a dark palette, or too light for a light one, gets a ground of the text colour */
+:root[data-mode="dark"] .ob-favicon[data-tone="dark"],
+:root[data-mode="light"] .ob-favicon[data-tone="light"] {
+  background: var(--text);
+  outline: 2px solid var(--text);
+}
+
+.ob-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ the jump codes */
+
+.ob-code {
+  display: none;
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.ob[data-codes] .ob-code {
+  display: inline;
+}
+
+.ob[data-codes] .ob-tile.off {
+  color: var(--text-dim);
+}
+
+.ob[data-codes] .ob-tile.off .ob-code,
+.ob[data-codes] .ob-tile.off .ob-icon {
+  visibility: hidden;
+}
+
+/* ------------------------------------------------------------------ the status line */
+
+.ob-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--gap);
+  min-width: 0;
+  /* the hints start 14 px in from the page's edge, as the pane titles do */
+  padding: 0 4px;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.ob-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2ch;
+  min-width: 0;
+}
+
+.ob-group {
+  display: inline-flex;
+  gap: 1ch;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ob-group:hover,
+.ob-group:focus-visible {
+  color: var(--text);
+  outline: none;
+}
+
+.ob-group[aria-current] {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* each hint is its key in the accent and what it does, dim; 22 px between hints (the Start frame) */
+.ob-keys {
+  display: flex;
+  gap: 22px;
+  white-space: nowrap;
+}
+
+.ob-hint {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.ob-key {
+  color: var(--accent);
+}
+
+.ob-notice {
+  margin: 0;
+  color: var(--red);
+}

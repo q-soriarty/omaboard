@@ -17,6 +17,6 @@
   "dependencies": {
     "@omaboard/core": "0.0.0",
     "@omaboard/store": "0.0.0",
-    "@omaboard/ui": "0.0.0"
+    "@omaboard/ui-omarchy": "0.0.0"
   }
 }

@@ -111,8 +111,10 @@ Library, snapshots and stores:
   migrates the old form.
 - `settings.layout` is `grid`, `list` or `compact`, and is a library field: it travels with the library to every
   browser on the same server.
-- The page-local preferences `palette` (`omarchy` or a palette name) and `secondGroup` (a group id or null) are
-  not library fields. They never enter the model, a snapshot or an export; pane focus is page state only.
+- The page-local preferences `group` (the group shown last), `palette` (`omarchy` or a palette name) and
+  `secondGroup` (a group id or null) are not library fields. They never enter the model, a snapshot or an export;
+  the page reads them through `PagePrefs` (`packages/ui-omarchy/src/prefs.ts`) and the host keeps them. Switching
+  the group in view and pane focus are page state only, never a command.
 
 ui-omarchy (planned, #7 and later):
 
@@ -120,8 +122,8 @@ ui-omarchy (planned, #7 and later):
 - It has no motion at all: no `transition`, no `animation`, no motion setting. A test fails on either word in its
   CSS.
 - It changes data only through `Store` and the core commands, and knows no host.
-- Colours are roles (bg, surface, border, border bright, text, text dim, accent, red, yellow, green) filled from one
-  of seven bundled palettes or from the native host's theme. The active pane's border is the accent, edit mode is
+- Colours are roles (bg, surface, selection, border, border bright, text, text bright, text dim, accent, red,
+  yellow, green) filled from one of seven bundled palettes or from the native host's theme. The active pane's border is the accent, edit mode is
   the yellow, a destructive confirmation is the red. The drawing shows how.
 - The design is `docs/design/omaboard.figcraft`, page "Omarchy native". A slice with no frame there (to-dos, the
   restore panel) takes its visual language from the nearest frames.

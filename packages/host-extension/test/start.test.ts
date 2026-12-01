@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 import { sampleLibrary } from '@omaboard/core';
+import type { Library } from '@omaboard/core';
 import { SCHEMA } from '@omaboard/store';
 import { afterEach, describe, expect, it } from 'vitest';
 import { startBoard } from '../src/index';
-import type { BookmarkNode, ExtensionApi } from '../src/index';
+import type { ExtensionApi, StartOptions } from '../src/index';
 import { FakeArea } from './area';
 
 const flush = async (): Promise<void> => {
@@ -16,6 +17,9 @@ const part = (root: ParentNode, name: string): HTMLElement => {
   return node;
 };
 
+/** A dark system, without the window's media queries. */
+const scheme = { matches: true, addEventListener: (): void => undefined, removeEventListener: (): void => undefined };
+
 let stops: (() => void)[] = [];
 
 afterEach(() => {
@@ -24,91 +28,78 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-async function start(chrome: ExtensionApi | undefined, settings = false): Promise<HTMLElement> {
+async function start(chrome: ExtensionApi | undefined, options: Omit<StartOptions, 'options'> = {}): Promise<HTMLElement> {
   const root = document.createElement('main');
   document.body.append(root);
-  stops.push(await startBoard(root, chrome, { settings, options: { viewport: () => ({ w: 1440, h: 900 }), systemReducedMotion: () => true } }));
+  stops.push(await startBoard(root, chrome, { ...options, options: { colorScheme: scheme } }));
   return root;
 }
 
-const tree: BookmarkNode[] = [{ title: '', children: [{ title: 'Bookmarks bar', children: [{ title: 'Mail', url: 'https://mail.example.com/' }] }] }];
+const sample = sampleLibrary();
+const groupName = (root: HTMLElement): string | null | undefined => part(root, 'pane-title').querySelector('.ob-title-name')?.textContent;
+
+/** The sample library with the group in view in the favicon mode, as the extension keeps it. */
+async function faviconArea(): Promise<FakeArea> {
+  const area = new FakeArea();
+  const library: Library = {
+    ...sample,
+    groups: sample.groups.map((group) => (group.id === sample.settings.activeGroup ? { ...group, iconMode: 'favicon' } : group)),
+  };
+  await area.set({ schema: SCHEMA, library });
+  return area;
+}
 
 describe('startBoard', () => {
-  it('keeps the library in the local area, starting from the sample library', async () => {
+  it('starts on the sample library, and keeps the group shown last as a preference, not in the library', async () => {
     const area = new FakeArea();
     const root = await start({ storage: { local: area } });
-    expect(area.read('library')).toBeUndefined();
-    click(part(root, 'theme'));
+    expect(groupName(root)).toBe(sample.groups.find((group) => group.id === sample.settings.activeGroup)?.name);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '3', bubbles: true }));
     await flush();
+    expect(area.read('prefs')).toEqual({ group: sample.groups[2]?.id });
+    // a switch is no change of the library: nothing is written for it
+    expect(area.read('library')).toBeUndefined();
+    for (const stop of stops.splice(0)) stop();
+    const again = await start({ storage: { local: area } });
+    expect(groupName(again)).toBe(sample.groups[2]?.name);
+  });
+
+  it('keeps the library in the local area', async () => {
+    const area = await faviconArea();
+    const root = await start({ storage: { local: area } });
     expect(area.read('schema')).toBe(SCHEMA);
-    const library = area.read('library') as ReturnType<typeof sampleLibrary>;
-    expect(library.groups).toEqual(sampleLibrary().groups);
-    expect(library.settings.theme).not.toBe(sampleLibrary().settings.theme);
+    expect((area.read('library') as Library).groups.map((group) => group.name)).toEqual(sample.groups.map((group) => group.name));
+    expect(part(root, 'grid').querySelectorAll('.ob-tile').length).toBeGreaterThan(0);
   });
 
   it('keeps the group in view in the local area, for the codes of the address bar', async () => {
     const area = new FakeArea();
     await start({ storage: { local: area } });
-    expect(area.read('group')).toBe(sampleLibrary().settings.activeGroup);
+    expect(area.read('group')).toBe(sample.settings.activeGroup);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: '3', bubbles: true }));
-    expect(area.read('group')).toBe(sampleLibrary().groups[2]?.id);
+    expect(area.read('group')).toBe(sample.groups[2]?.id);
   });
 
-  it('goes on when the local area refuses the group in view', async () => {
+  it('goes on when the local area refuses the group in view and the preferences', async () => {
     const area = new FakeArea();
-    area.set = (items) => ('group' in items ? Promise.reject(new Error('QUOTA_BYTES quota exceeded')) : FakeArea.prototype.set.call(area, items));
+    area.set = () => Promise.reject(new Error('QUOTA_BYTES quota exceeded'));
     const root = await start({ storage: { local: area } });
     document.dispatchEvent(new KeyboardEvent('keydown', { key: '3', bubbles: true }));
     await flush();
     expect(area.read('group')).toBeUndefined();
-    expect(part(root, 'status-left').textContent).toContain('8 groups');
+    expect(area.read('prefs')).toBeUndefined();
+    expect(groupName(root)).toBe(sample.groups[2]?.name);
   });
 
-  it('runs on a store in memory outside the extension, without bookmarks', async () => {
+  it('runs on a store in memory outside the extension', async () => {
     const root = await start(undefined);
-    expect(part(root, 'status-left').textContent).toContain('8 groups');
-    click(part(root, 'settings'));
-    expect(root.querySelector('[data-part="bookmarks"]')).toBeNull();
+    expect(part(root, 'groups').querySelectorAll('button')).toHaveLength(sample.groups.length);
+    expect(part(root, 'grid').querySelectorAll('.ob-tile').length).toBeGreaterThan(0);
   });
 
-  it('opens the settings on the settings page', async () => {
-    const root = await start({ storage: { local: new FakeArea() } }, true);
-    expect(part(root, 'settings-panel').hidden).toBe(false);
-  });
-
-  it('asks for the bookmarks permission in the click, then imports the folders', async () => {
-    const area = new FakeArea();
-    const asked: unknown[] = [];
-    const chrome: ExtensionApi = {
-      storage: { local: area },
-      permissions: {
-        request: (permissions) => {
-          asked.push(permissions);
-          // the browser adds the API once the user allows it
-          chrome.bookmarks = { getTree: () => Promise.resolve(tree) };
-          return Promise.resolve(true);
-        },
-        contains: () => Promise.resolve(false),
-      },
-    };
-    const root = await start(chrome);
-    click(part(root, 'settings'));
-    click(part(root, 'bookmarks'));
-    expect(asked).toEqual([{ permissions: ['bookmarks'] }]);
-    await flush();
-    const library = area.read('library') as ReturnType<typeof sampleLibrary>;
-    expect(library.groups.at(-1)?.name).toBe('Bookmarks bar');
-  });
-
-  it('says so when the bookmarks API is missing after all', async () => {
-    const root = await start({
-      storage: { local: new FakeArea() },
-      permissions: { request: () => Promise.resolve(true), contains: () => Promise.resolve(false) },
-    });
-    click(part(root, 'settings'));
-    click(part(root, 'bookmarks'));
-    await flush();
-    expect(part(root, 'toast').textContent).toContain('bookmarks not imported: the bookmarks cannot be read');
+  it('shows the board on the settings page too', async () => {
+    const root = await start({ storage: { local: new FakeArea() } }, { settings: true });
+    expect(part(root, 'grid').querySelectorAll('.ob-tile').length).toBeGreaterThan(0);
   });
 
   it('opens a tab behind this one through the tabs API', async () => {
@@ -126,94 +117,65 @@ describe('startBoard', () => {
     press(document, '3');
     press(document, 'f');
     press(document, 'A', { shiftKey: true });
-    expect(created).toEqual([{ url: sampleLibrary().groups[2]?.sites[0]?.url, active: false }]);
+    expect(created).toEqual([{ url: sample.groups[2]?.sites[0]?.url, active: false }]);
   });
 
-  it('asks for the favicon permission only in the click that switches to favicons, and keeps the mode on a refusal', async () => {
-    const area = new FakeArea();
+  it("shows the browser's stored favicons in the favicon mode once the permission is given", async () => {
+    const area = await faviconArea();
     const asked: unknown[] = [];
-    const answers = [false, true];
-    let granted = false;
     const chrome: ExtensionApi = {
       storage: { local: area },
       runtime: { getURL: (path) => `chrome-extension://abc/${path}` },
       permissions: {
         request: (permissions) => {
           asked.push(permissions);
-          granted = answers.shift() ?? false;
-          return Promise.resolve(granted);
+          return Promise.resolve(true);
         },
-        contains: () => Promise.resolve(granted),
+        contains: () => Promise.resolve(true),
       },
     };
     // the browser has the favicon of github.com only; every other page gets the default globe
     const pixels = (url: string): Promise<Uint8ClampedArray> =>
       Promise.resolve(new Uint8ClampedArray(url.includes('github.com') ? [9, 9, 9, 255] : [1, 2, 3, 255]));
-    const root = document.createElement('main');
-    document.body.append(root);
-    stops.push(
-      await startBoard(root, chrome, { pixels, options: { viewport: () => ({ w: 1440, h: 900 }), systemReducedMotion: () => true } }),
-    );
-    const mode = (name: string): HTMLElement => part(root, 'settings-panel').querySelector(`[data-icon-mode="${name}"]`) as HTMLElement;
-    const stored = (): string | undefined =>
-      (area.read('library') as ReturnType<typeof sampleLibrary> | undefined)?.groups.find((group) => group.name === 'Development')?.iconMode;
-
-    click(part(root, 'settings'));
-    click(mode('phosphor'));
+    const root = await start(chrome, { pixels });
     await flush();
-    expect(asked).toEqual([]);
-    expect(stored()).toBe('phosphor');
-
-    click(mode('favicon'));
-    expect(asked).toEqual([{ permissions: ['favicon'] }]);
-    await flush();
-    expect(stored()).toBe('phosphor');
-    expect(part(root, 'toast').textContent).toContain('favicons not shown: the browser did not allow it');
-
-    click(mode('favicon'));
-    await flush();
-    expect(asked).toHaveLength(2);
-    expect(stored()).toBe('favicon');
-    const images = [...part(root, 'grid').querySelectorAll('.tile img')].map((img) => img.getAttribute('src'));
+    const images = [...part(root, 'grid').querySelectorAll('.ob-icon img')].map((img) => img.getAttribute('src'));
     expect(images).toEqual(['chrome-extension://abc/_favicon/?pageUrl=https%3A%2F%2Fgithub.com&size=32']);
+    // showing what the browser already has asks for nothing
+    expect(asked).toEqual([]);
+  });
+
+  it('shows no favicon without the permission', async () => {
+    const chrome: ExtensionApi = {
+      storage: { local: await faviconArea() },
+      runtime: { getURL: (path) => `chrome-extension://abc/${path}` },
+      permissions: { request: () => Promise.resolve(false), contains: () => Promise.resolve(false) },
+    };
+    const root = await start(chrome, { pixels: () => Promise.resolve(new Uint8ClampedArray([9, 9, 9, 255])) });
+    await flush();
+    expect(part(root, 'grid').querySelector('.ob-icon img')).toBeNull();
   });
 
   it("reads the favicons through the page's own images when it is given no reader", async () => {
     const chrome: ExtensionApi = {
-      storage: { local: new FakeArea() },
+      storage: { local: await faviconArea() },
       runtime: { getURL: (path) => `chrome-extension://abc/${path}` },
       permissions: { request: () => Promise.resolve(true), contains: () => Promise.resolve(true) },
     };
     const root = await start(chrome);
-    click(part(root, 'settings'));
-    click(part(root, 'settings-panel').querySelector('[data-icon-mode="favicon"]') as HTMLElement);
     await flush();
     // this document draws no image, so no favicon can be read and every tile keeps its icon
-    expect(part(root, 'grid').querySelector('.tile img')).toBeNull();
-    expect(part(root, 'grid').querySelectorAll('.tile').length).toBeGreaterThan(0);
+    expect(part(root, 'grid').querySelector('.ob-icon img')).toBeNull();
+    expect(part(root, 'grid').querySelectorAll('.ob-icon').length).toBeGreaterThan(0);
   });
 
   it('offers no favicons outside the extension', async () => {
-    const root = await start({ storage: { local: new FakeArea() }, permissions: { request: () => Promise.resolve(true), contains: () => Promise.resolve(true) } });
-    click(part(root, 'settings'));
-    click(part(root, 'settings-panel').querySelector('[data-icon-mode="favicon"]') as HTMLElement);
+    const root = await start({ storage: { local: await faviconArea() }, permissions: { request: () => Promise.resolve(true), contains: () => Promise.resolve(true) } });
     await flush();
-    expect(part(root, 'grid').querySelector('.tile img')).toBeNull();
-  });
-
-  it('keeps the searches in the local area', async () => {
-    const area = new FakeArea();
-    await area.set({ searches: ['weather'] });
-    const root = await start({ storage: { local: area } });
-    press(document.body, '/');
-    expect(part(root, 'suggestions').textContent).toContain('weather');
+    expect(part(root, 'grid').querySelector('.ob-icon img')).toBeNull();
   });
 });
 
 function press(target: EventTarget, key: string, init: KeyboardEventInit = {}): void {
   target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
-}
-
-function click(node: HTMLElement): void {
-  node.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 }
