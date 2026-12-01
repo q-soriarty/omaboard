@@ -2,6 +2,8 @@ import { ENGINES, ICON_MODES, LAYOUTS, SEARCH_ENGINES, checkLibraryFile } from '
 import type { Engine, Group, IconMode, Layout, Library } from '@omaboard/core';
 import type { Store } from '@omaboard/store';
 import { make } from './dom';
+import { KEY_ROWS, KEY_SECTIONS } from './keys';
+import type { KeySection } from './keys';
 import { WindowFrame } from './window-frame';
 import { PALETTES, PALETTE_IDS } from './palettes';
 import type { Painting, Palette } from './palettes';
@@ -171,7 +173,7 @@ export class SettingsWindow {
       keys: [
         ['tab', 'next field'],
         ['←→', 'change'],
-        ['esc', 'close'],
+        ['esc', 'close', () => this.close()],
       ],
       cancel: () => this.close(),
     });
@@ -231,7 +233,7 @@ export class SettingsWindow {
     const focus = frame.contains(doc.activeElement) ? ((doc.activeElement as HTMLElement).dataset['focus'] ?? null) : null;
 
     const left = make(doc, 'div', 'ob-set-column');
-    left.append(this.viewSection(doc, library), this.iconSection(doc, group), this.searchSection(doc, library));
+    left.append(this.viewSection(doc, library), this.iconSection(doc, group), this.searchSection(doc, library), this.keysSection(doc));
     const right = make(doc, 'div', 'ob-set-column');
     right.append(this.librarySection(doc, snapshots), this.appearanceSection(doc, shown, theme));
     this.window.body.replaceChildren(left, right);
@@ -319,6 +321,32 @@ export class SettingsWindow {
     );
     const note = this.noteOf(doc, 'search');
     if (note) section.append(note);
+    return section;
+  }
+
+  /**
+   * Every key of the page and what it does, as the drawing's Settings frame has it: the key in the accent, what it does
+   * dim. The rows are `KEY_ROWS`, the one table `keyAction` and the status line read, so the list cannot drift from the
+   * keys. The mouse's way to the same thing is the row's tooltip.
+   */
+  private keysSection(doc: Document): HTMLElement {
+    const section = this.section(doc, 'keys', 'keys');
+    const list = make(doc, 'div', 'ob-set-keys');
+    list.dataset['part'] = 'settings-key-list';
+    for (const [id, title] of Object.entries(KEY_SECTIONS) as [KeySection, string][]) {
+      const rows = KEY_ROWS.filter((row) => row.section === id);
+      if (rows.length === 0) continue;
+      list.append(make(doc, 'span', 'ob-set-keys-title', title));
+      for (const row of rows) {
+        const key = make(doc, 'span', 'ob-set-key', row.keys);
+        key.dataset['key'] = row.keys;
+        key.dataset['section'] = id;
+        const does = make(doc, 'span', 'ob-set-does', row.does);
+        does.title = `with the mouse: ${row.mouse}`;
+        list.append(key, does);
+      }
+    }
+    section.append(list, make(doc, 'p', 'ob-set-help', 'every key has a mouse path too: point at a line to read it.'));
     return section;
   }
 

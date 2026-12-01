@@ -28,7 +28,7 @@ export interface WindowOptions {
   /** Draws the close button at the top right (the large windows have it; the form windows have a cancel button). */
   readonly close?: boolean;
   /** The keys that work inside the window, as the status line shows keys: the key, and what it does. */
-  readonly keys?: readonly (readonly [key: string, does: string])[];
+  readonly keys?: readonly (readonly [key: string, does: string, act?: () => void])[];
   /** Called when Escape, the close button, the cancel button or a click on the scrim asks to close the window. */
   readonly cancel: () => void;
   /** Called by Ctrl or Meta and Enter, Enter in a text field and the submit button; without it the window has no submit. */
@@ -100,8 +100,15 @@ export class WindowFrame {
     this.win.append(this.body, this.general);
     if (options.keys) {
       const footer = make(doc, 'footer', 'ob-window-keys');
-      for (const [key, does] of options.keys) {
-        const hint = make(doc, 'span', 'ob-hint');
+      for (const [key, does, act] of options.keys) {
+        // a hint with an action is a button: a click does what its key does
+        const hint = act ? make(doc, 'button', 'ob-hint') : make(doc, 'span', 'ob-hint');
+        if (hint instanceof HTMLButtonElement && act) {
+          hint.type = 'button';
+          // the keys are the keyboard's way: Tab does not stop here
+          hint.tabIndex = -1;
+          hint.addEventListener('click', act);
+        }
         hint.append(make(doc, 'span', 'ob-key', key), make(doc, 'span', 'ob-does', does));
         footer.append(hint);
       }

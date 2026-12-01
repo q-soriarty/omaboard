@@ -71,7 +71,7 @@ describe('opening and closing', () => {
     expect(dialog.querySelector('.ob-window-in')?.textContent).toBe('saved at once');
     const columns = [...dialog.querySelectorAll('.ob-set-column')];
     expect(columns.map((column) => texts(column.querySelectorAll('.ob-set-section-title')))).toEqual([
-      ['view', 'icons · Work', 'search'],
+      ['view', 'icons · Work', 'search', 'keys'],
       ['library', 'appearance'],
     ]);
     expect(texts(dialog.querySelectorAll('.ob-window-keys .ob-hint'))).toEqual(['tabnext field', '←→change', 'escclose']);

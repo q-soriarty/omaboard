@@ -134,8 +134,8 @@ export class RestorePanel {
   hints(): readonly Hint[] {
     return [
       ['↑↓', 'choose'],
-      ['↵', 'restore'],
-      ['esc', 'close'],
+      ['↵', 'restore', () => void this.restore()],
+      ['esc', 'close', () => this.close()],
     ];
   }
 
