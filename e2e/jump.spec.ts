@@ -7,8 +7,9 @@ import type { Page } from '@playwright/test';
 /** Every request to a host other than the preview server. The codes must make none. */
 async function open(page: Page): Promise<string[]> {
   const away: string[] = [];
+  const host = new URL(String(test.info().project.use.baseURL)).host;
   await page.route(
-    (url) => url.host !== '127.0.0.1:4173',
+    (url) => url.host !== host,
     (route) => {
       away.push(route.request().url());
       return route.abort();
