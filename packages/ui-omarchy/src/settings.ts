@@ -13,7 +13,7 @@ import './settings.css';
 /**
  * The settings window, after the drawing's Settings frame: two columns, every change saved at once.
  *
- * Left: the view, the icon mode of the group in view, the search engine. Right: the library (export and import) and
+ * Left: the view, the icon mode of the group in view, the search engine. Right: the library (export, import and restore) and
  * the appearance (the palette, and what the native theme host says). The view, the icon mode and the engine are
  * library fields and change through core commands; the palette is a page-local preference (prefs.ts) and never
  * enters the library, a snapshot or an export.
@@ -45,6 +45,8 @@ export interface SettingsHost {
   readonly allowFavicons?: () => Promise<boolean>;
   /** Hands a file to the user. */
   save(filename: string, text: string): void;
+  /** Opens the restore panel; the window has closed itself by then. */
+  openHistory(): void;
 }
 
 interface Choice {
@@ -337,10 +339,14 @@ export class SettingsWindow {
       if (file) void this.importFile(file);
     });
     const importButton = this.button(doc, 'import', () => input.click());
-    actions.append(exportButton, importButton, input);
+    const restoreButton = this.button(doc, 'restore…', () => {
+      this.close();
+      this.host.openHistory();
+    });
+    actions.append(exportButton, importButton, restoreButton, input);
     section.append(
       actions,
-      make(doc, 'p', 'ob-set-help', 'export saves the library as a JSON file; import replaces it with one. undo takes an import back.'),
+      make(doc, 'p', 'ob-set-help', 'export saves the library as a JSON file; import replaces it with one. undo takes an import back. restore… lists the snapshots.'),
     );
     const note = this.noteOf(doc, 'library');
     if (note) section.append(note);

@@ -340,16 +340,13 @@ describe('the palette: a page-local preference', () => {
     expect(readPrefs({ palette: 3 })).toEqual({});
   });
 
-  it('keeps a place for the native host switch, shown and not working yet', async () => {
+  it('says there is no theme host when the page was given none, and has no switch', async () => {
     const { main, store } = await mount(library());
     await open(main);
     const place = part(main, 'settings-native-host');
-    const buttons = [...place.querySelectorAll('button')];
-    expect(texts(buttons)).toEqual(['off', 'on']);
-    expect(buttons.every((button) => button.disabled)).toBe(true);
-    expect(buttons.map((button) => button.getAttribute('aria-checked'))).toEqual(['true', 'false']);
-    click(buttons[1]);
-    await flush();
+    expect(place.querySelectorAll('button')).toHaveLength(0);
+    expect(place.textContent).toBe('theme hostnone in this page');
+    expect(place.querySelector('[role="status"]')?.getAttribute('data-state')).toBe('none');
     expect((await held(store)).settings).toEqual(library().settings);
   });
 });
@@ -486,5 +483,18 @@ describe('export and import of the library', () => {
     click(win(main).querySelector('[data-focus="button:import"]'));
     expect(picked).toBe(1);
     expect(input.accept).toContain('json');
+  });
+});
+
+describe('restore', () => {
+  it('has a restore button that closes the settings and opens the restore panel', async () => {
+    const { main, store } = await mount(library());
+    await store.apply('site.remove', { site: 's1' }, { alone: true });
+    await flush();
+    await open(main);
+    expect(texts(win(main).querySelectorAll('.ob-set-actions button'))).toEqual(['export', 'import', 'restore…']);
+    click(win(main).querySelector('[data-focus="button:restore…"]'));
+    expect(isOpen(main)).toBe(false);
+    expect(main.querySelector('[data-part="restore"]')).not.toBeNull();
   });
 });

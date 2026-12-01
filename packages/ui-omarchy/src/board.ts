@@ -193,6 +193,7 @@ export class Board {
       },
       ...(favicons && { allowFavicons: () => this.allowFavicons(favicons) }),
       save: options.save ?? ((filename, text) => saveFile(doc, filename, text)),
+      openHistory: () => this.openHistory(),
     });
     this.side = new Side(doc, store, options.now ?? (() => new Date()));
     this.page.append(this.pane, this.side.element, status, this.launcher.root);
