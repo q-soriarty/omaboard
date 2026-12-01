@@ -142,10 +142,10 @@ test('opens the settings window with the s hint and reads the keys section, whic
   await expect(keys.locator('.ob-set-key', { hasText: /^shift r$/ }).locator('+ .ob-set-does')).toContainText('restore panel');
   expect(await style(page, '[data-part="settings-keys"] .ob-set-key', 'color')).toBe('rgb(122, 162, 247)');
   // the window's body scrolls: bring the keys section to the top of it, as a mouse wheel does
-  await page.locator('[data-part="settings"] .ob-window-body').evaluate((body) => {
-    const section = body.querySelector('[data-part="settings-keys"]') as HTMLElement;
-    body.scrollTop = section.offsetTop - 30;
-  });
+  await page.evaluate(`(() => {
+    const body = document.querySelector('[data-part="settings"] .ob-window-body');
+    body.scrollTop = body.querySelector('[data-part="settings-keys"]').offsetTop - 30;
+  })()`);
   await page.screenshot({ path: 'test-results/screens/omarchy-settings-keys-1920x1080.png' });
   // the window closes with a click on its esc hint
   await page.locator('[data-part="settings"] .ob-window-keys button', { hasText: 'close' }).click();

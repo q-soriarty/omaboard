@@ -33,7 +33,9 @@ describe('the keys the page names', () => {
     ['the sites of a group that move before it goes', [['e'], ['Tab'], ['x'], ['m']]],
   ];
 
-  it.each(states)('names in %s only keys that have a row in the table', async (_name, keys, wide) => {
+  it.each(states)('names in %s only keys that have a row in the table', async (...row) => {
+    const keys = row[1] as readonly (readonly [string, KeyboardEventInit?])[];
+    const wide = row[2] as boolean | undefined;
     const { main } = await mount(library(), wide ? { wide: fakeScheme(true) } : {});
     press('1');
     for (const [key, init] of keys) press(key, init);
