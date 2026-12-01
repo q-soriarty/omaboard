@@ -7,6 +7,7 @@ import { make } from './dom';
 import { SiteEditor } from './edit';
 import type { Hint } from './edit';
 import { FaviconCache } from './favicons';
+import { GroupEditor } from './group-edit';
 import type { FaviconSource } from './favicons';
 import { codeStep, keyAction } from './keys';
 import type { KeyPress } from './keys';
@@ -85,6 +86,7 @@ export class Board {
   private snapshots: number;
   private readonly stops: (() => void)[] = [];
   private readonly editor: SiteEditor;
+  private readonly groupEditor: GroupEditor;
 
   private readonly page: HTMLElement;
   private readonly pane: HTMLElement;
@@ -127,7 +129,7 @@ export class Board {
     this.grid.dataset['part'] = 'grid';
     this.views = make(doc, 'div', 'ob-views');
     this.views.dataset['part'] = 'views';
-    this.empty = make(doc, 'p', 'ob-empty');
+    this.empty = make(doc, 'div', 'ob-empty');
     this.empty.dataset['part'] = 'empty';
     this.pane.append(this.title, this.views, this.grid, this.empty);
     const status = make(doc, 'footer', 'ob-status');
@@ -158,6 +160,24 @@ export class Board {
       openBehind: options.openBehind ?? this.open,
       history: options.searchHistory ?? memoryHistory(),
     });
+    this.groupEditor = new GroupEditor({
+      doc,
+      page: this.page,
+      pane: this.pane,
+      empty: this.empty,
+      store,
+      favicons: options.favicons,
+      library: () => this.library,
+      group: () => this.activeGroup(),
+      activeIndex: () => this.activeIndex(),
+      choose: (index) => this.choose(index),
+      bookmarks: options.bookmarks,
+      editing: () => this.editor.editing,
+      siteWindow: () => this.editor.busy,
+      addSite: () => this.editor.addSite(),
+      redraw: () => this.draw(),
+    });
+    this.side = new Side(doc, store, options.now ?? (() => new Date()), this.groupEditor.element);
     const favicons = options.favicons;
     this.settings = new SettingsWindow(doc, {
       store,
@@ -168,7 +188,6 @@ export class Board {
       ...(favicons && { allowFavicons: () => this.allowFavicons(favicons) }),
       save: options.save ?? ((filename, text) => saveFile(doc, filename, text)),
     });
-    this.side = new Side(doc, store, options.now ?? (() => new Date()));
     this.page.append(this.pane, this.side.element, status, this.launcher.root);
     root.replaceChildren(this.page);
     this.editor = new SiteEditor({
@@ -226,6 +245,7 @@ export class Board {
   stop(): void {
     this.panel?.close();
     this.editor.stop();
+    this.groupEditor.stop();
     for (const stop of this.stops.splice(0)) stop();
     this.settings.close();
     clearPalette(this.doc.documentElement);
@@ -298,6 +318,7 @@ export class Board {
       return;
     }
     if (this.codes !== null && this.onCodeKey(event, press, this.codes)) return;
+    if (this.groupEditor.onKey(event, press)) return;
     if (this.editor.onKey(event, press)) return;
     const action = keyAction(press, this.library.groups.length);
     if (!action) return;
@@ -394,10 +415,9 @@ export class Board {
         return tile(doc, site, i, jumpCode(i, count), siteIcon(doc, site, mode, favicon), details);
       }),
     );
-    this.grid.hidden = count === 0;
-    this.empty.hidden = count > 0;
-    this.empty.textContent = group ? 'No sites in this group yet.' : 'No groups yet.';
+    this.grid.hidden = !group;
     this.editor.draw();
+    this.groupEditor.draw();
 
     this.groups.replaceChildren(
       ...groups.map((entry, i) => {
@@ -429,7 +449,7 @@ export class Board {
     const count = this.library.groups.length;
     const hints: readonly Hint[] =
       typed === null
-        ? (this.editor.hints() ??
+        ? (this.groupEditor.hints(this.editor.hints()) ??
           (count > 0
             ? [
                 ['/', 'search'],

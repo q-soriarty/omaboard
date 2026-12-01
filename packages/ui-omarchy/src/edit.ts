@@ -80,6 +80,21 @@ export class SiteEditor {
     this.stops.push(() => host.grid.removeEventListener('click', onClick));
   }
 
+  /** Whether edit mode is on. */
+  get editing(): boolean {
+    return this.on;
+  }
+
+  /** Whether the site window is open: it takes every key. */
+  get busy(): boolean {
+    return this.window !== null;
+  }
+
+  /** Opens the new site window in the group in view. */
+  addSite(): void {
+    if (!this.window) this.openWindow();
+  }
+
   stop(): void {
     this.window?.close(null);
     for (const stop of this.stops.splice(0)) stop();
@@ -349,7 +364,7 @@ export class SiteEditor {
         else if (held) others.at(-1)?.after(held);
       }
     }
-    if (sites.length > 0) grid.append(this.addTile());
+    if (this.host.group()) grid.append(this.addTile());
   }
 
   private line(text: string): HTMLElement {
