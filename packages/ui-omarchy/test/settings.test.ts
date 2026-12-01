@@ -413,7 +413,7 @@ describe('export and import of the library', () => {
     expect(part(second.main, 'settings-library-notes').textContent).toBe('imported 3 groups, 33 sites, 0 to-dos');
     expect(part(second.main, 'settings-library-notes').dataset['kind']).toBe('ok');
     // the page shows the imported library, and one undo takes the import back
-    expect(texts(second.main.querySelectorAll('.ob-group .ob-group-name'))).toEqual(['Start', 'Work', 'Empty']);
+    expect(texts(second.main.querySelectorAll('.ob-grow .ob-grow-name'))).toEqual(['Start', 'Work', 'Empty']);
     await second.store.undo();
     await flush();
     expect((await held(second.store)).groups).toEqual([]);

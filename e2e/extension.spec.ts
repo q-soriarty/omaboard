@@ -167,7 +167,7 @@ test('a new tab hands over to the board, and keys reach the page without a click
   await expect.poll(() => tab.isClosed()).toBe(true);
   expect(await board.evaluate('document.hasFocus()')).toBe(true);
   const before = await groupName(board).textContent();
-  await board.keyboard.press(before === (await board.locator('[data-part="groups"] .ob-group-name').first().textContent()) ? '2' : '1');
+  await board.keyboard.press(before === (await board.locator('[data-part="group-list"] .ob-grow-name').first().textContent()) ? '2' : '1');
   await expect(groupName(board)).not.toHaveText(before ?? '');
   await board.close();
 });
@@ -198,7 +198,7 @@ test('titles the new tab in Hungarian when the browser speaks Hungarian', async 
 test('remembers the group shown last across pages, as a preference beside the library, not in it', async () => {
   const page = await context.newPage();
   await page.goto(`${base()}board.html`);
-  const third = await page.locator('[data-part="groups"] .ob-group-name').nth(2).textContent();
+  const third = await page.locator('[data-part="group-list"] .ob-grow-name').nth(2).textContent();
   await page.keyboard.press('3');
   await expect(groupName(page)).toHaveText(third ?? '');
   await expect.poll(() => worker.evaluate('chrome.storage.local.get("prefs").then((items) => items.prefs?.group ?? null)')).toBe('g3');

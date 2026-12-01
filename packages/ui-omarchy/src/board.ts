@@ -106,7 +106,6 @@ export class Board {
   private readonly grid: HTMLElement;
   private readonly views: HTMLElement;
   private readonly empty: HTMLElement;
-  private readonly groups: HTMLElement;
   private readonly keys: HTMLElement;
   private readonly side: Side;
   private readonly second: SecondPane;
@@ -155,13 +154,10 @@ export class Board {
     this.pane.append(this.title, this.views, this.grid, this.empty);
     const status = make(doc, 'footer', 'ob-status');
     status.dataset['part'] = 'status';
-    this.groups = make(doc, 'nav', 'ob-groups');
-    this.groups.dataset['part'] = 'groups';
-    this.groups.setAttribute('aria-label', 'Groups');
     this.keys = make(doc, 'span', 'ob-keys');
     this.keys.dataset['part'] = 'keys';
-    // as the drawing has it: the key hints on the left, the rest of the status on the right
-    status.append(this.keys, this.groups);
+    // the key hints; the groups are listed once, in the groups pane of the side column
+    status.append(this.keys);
     if (state.notice) {
       // the store had to recover the library on this load: say what happened, as text
       const notice = make(doc, 'p', 'ob-notice', state.notice);
@@ -255,12 +251,6 @@ export class Board {
     const onKey = (event: KeyboardEvent): void => this.onKey(event);
     doc.addEventListener('keydown', onKey);
     this.stops.push(() => doc.removeEventListener('keydown', onKey));
-    const onClick = (event: MouseEvent): void => {
-      const button = (event.target as Element).closest<HTMLElement>('button[data-index]');
-      if (button) this.choose(Number(button.dataset['index']));
-    };
-    this.groups.addEventListener('click', onClick);
-    this.stops.push(() => this.groups.removeEventListener('click', onClick));
     const onView = (event: MouseEvent): void => {
       const button = (event.target as Element).closest<HTMLElement>('button[data-layout]');
       if (button) this.setLayout(button.dataset['layout'] as Layout);
@@ -475,16 +465,6 @@ export class Board {
     this.second.draw(layout);
     if (!this.focusedGroup()?.sites.length) this.codes = null;
 
-    this.groups.replaceChildren(
-      ...groups.map((entry, i) => {
-        const button = make(doc, 'button', 'ob-group');
-        button.type = 'button';
-        button.dataset['index'] = String(i);
-        if (i === index) button.setAttribute('aria-current', 'true');
-        button.append(make(doc, 'span', 'ob-num', String(i + 1)), make(doc, 'span', 'ob-group-name', entry.name));
-        return button;
-      }),
-    );
     this.drawCodes();
     this.side.draw(this.library);
 

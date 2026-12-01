@@ -73,12 +73,12 @@ test('takes the number of columns from the width, with no horizontal scroll', as
 
 test('switches groups with the number keys', async ({ page }) => {
   await open(page);
-  const groups = await page.locator('[data-part="groups"] .ob-group-name').allTextContents();
+  const groups = await page.locator('[data-part="group-list"] .ob-grow-name').allTextContents();
   expect(groups.length).toBeGreaterThan(2);
   for (const [i, name] of groups.slice(0, 9).entries()) {
     await page.keyboard.press(String(i + 1));
     await expect(page.locator('[data-part="pane-title"] .ob-title-name')).toHaveText(name);
-    await expect(page.locator('[data-part="groups"] [aria-current="true"] .ob-group-name')).toHaveText(name);
+    await expect(page.locator('[data-part="group-list"] [data-active] .ob-grow-name')).toHaveText(name);
   }
 });
 
