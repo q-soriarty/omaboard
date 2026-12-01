@@ -25,10 +25,10 @@ Read first, in this order:
 | `packages/host-extension` | The Manifest V3 extension (`@omaboard/host-extension`) | `npm run build` writes the unpacked extension into its `dist/` and the same files as `omaboard-<version_name>.zip` next to it (`src/pack.ts`, Node only, never bundled). The version is `version_name` in `public/manifest.json` and the package's `version`; the manifest's `version` is its numeric form (`0.1.0-beta.1` is `0.1.0.1`), and `INSTALL.md` names it too. A test holds the four together. |
 | `packages/host-server` | The self-hosted server (`@omaboard/host-server`): Hono on Node, SQLite on the `/data` volume, REST under `/api` | SQLite only through `src/db.ts`. Its `Dockerfile` builds from the repository root. |
 | `e2e/` | Playwright tests (headless Chromium) against the built extension | `start.spec.ts`, `search.spec.ts` and `edit.spec.ts` write screenshots of the page to `test-results/screens/`. |
-| `docs/design/omaboard.figcraft` | The design: the FigCraft file (a zip archive with `document.json`) | The Designer's. Developers and reviewers read and render it and never change it; a new drawing replaces the file whole. |
+| `docs/design/omaboard.figcraft` | The design: the FigCraft file (a zip archive with `document.json`) | The Designer's. Developers and reviewers read and render it and never change it; a new drawing replaces the file whole, made with `scripts/clean-drawing.mjs` from the working drawing (kept outside the repository; run by hand, never in CI). |
 | `ideas/` | Architecture, requirements, ideas, research (in Hungarian) | The owner's. |
 | `.config/assets.toml` | sha256 pins of the asset files copied from elsewhere, `packages/ui/assets/` among them | Checked by `just assets`. |
-| `scripts/` | `check-assets.mjs`, `image-smoke.sh` | |
+| `scripts/` | `check-assets.mjs`, `image-smoke.sh`, `clean-drawing.mjs` | |
 
 The packages are private and used from source: `exports` points at `src/index.ts`, and the hosts bundle them
 with Vite. Every package has `src/index.ts` as its only public entry.

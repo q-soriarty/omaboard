@@ -69,6 +69,5 @@ The rules of the code base are in [`CLAUDE.md`](CLAUDE.md).
 
 ## Licence
 
-Apache-2.0 (see `LICENSE`), except the Qubernetic marks that remain as reference material of the origin (CC BY-ND
-4.0) and the third-party fonts and icons listed in [`ATTRIBUTION.md`](ATTRIBUTION.md) and `NOTICE`. omaboard is a
-fork of h-board by Qubernetic. "Qubernetic" and "h-board" are trademarks of Qubernetic.
+Apache-2.0 (see `LICENSE`), except the third-party fonts and icons listed in [`ATTRIBUTION.md`](ATTRIBUTION.md) and
+`NOTICE`. omaboard is a fork of h-board by Qubernetic. "Qubernetic" and "h-board" are trademarks of Qubernetic.

@@ -11,16 +11,6 @@ Trademarks
 to use them, nor to use them in a way that suggests endorsement. The brand marks in packages/ui/assets/brands/ are
 trademarks of their owners and are used only to identify their sites.
 
-Qubernetic marks
-----------------
-The Qubernetic lockup and emblem that remain in this repository as reference material of the origin, drawn as
-vectors and text on two pages of docs/design/omaboard.figcraft (listed in ATTRIBUTION.md), are by Qubernetic under
-the Creative Commons Attribution-NoDerivatives 4.0 International licence. They are not part of the built extension
-and are not under Apache-2.0.
-
-The same file holds two 32 x 32 px pictures, the favicons of github.com and claude.ai, shown on two tiles to
-illustrate the favicon icon mode. They are the marks of their owners and are trademarks.
-
 Third-party material
 --------------------
 - IBM Plex Mono and IBM Plex Sans (https://github.com/IBM/plex), Copyright 2017 IBM Corp. with Reserved Font Name

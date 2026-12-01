@@ -409,4 +409,4 @@ sha256 = "3a2fa5a80e28c87469c5422ec6b7558806ca892d2ace60f3469e7b749b1867e6"
 [[file]]
 path = "docs/design/omaboard.figcraft"
 source = "rendered"
-sha256 = "92444b2e1e1aaaa44a0ec9a38eef7899b7336639686b463fd5933ff5c375272d"
+sha256 = "2eef4548fcd40761ea9df1474a6f972919e5d687014c37577de31db4d3f371c3"
