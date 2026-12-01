@@ -159,6 +159,7 @@ describe('the page and its theme host', () => {
     host.answer(TOKYO);
     await flush();
     document.dispatchEvent(new Event('visibilitychange'));
+    await flush();
     expect(host.asked).toBe(2);
     // a theme in use stays painted while the question is out
     expect(property('--bg')).toBe('#011627');
@@ -175,6 +176,7 @@ describe('the page and its theme host', () => {
     Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
     try {
       document.dispatchEvent(new Event('visibilitychange'));
+    await flush();
     } finally {
       Reflect.deleteProperty(document, 'visibilityState');
     }
@@ -189,10 +191,12 @@ describe('the page and its theme host', () => {
     expect(root().dataset['palette']).toBe('tokyo-night');
     expect(property('--font')).toBe('');
     document.dispatchEvent(new Event('visibilitychange'));
+    await flush();
     host.answer(TOKYO);
     await flush();
     expect(root().dataset['palette']).toBe('omarchy');
     document.dispatchEvent(new Event('visibilitychange'));
+    await flush();
     host.fail('Native host has exited.');
     await flush();
     expect(root().dataset['palette']).toBe('tokyo-night');
@@ -210,6 +214,7 @@ describe('the page and its theme host', () => {
     const host = fakeHost();
     await mount(library(), { theme: host });
     document.dispatchEvent(new Event('visibilitychange'));
+    await flush();
     host.answer(TOKYO, 1);
     await flush();
     host.answer({ ...TOKYO, colors: { ...TOKYO.colors, background: '#000001' } }, 0);
@@ -235,10 +240,12 @@ describe('the page and its theme host', () => {
     const { main } = await mount(library(), { theme: host, prefs: memoryPrefs({ palette: 'nord' }) });
     expect(host.asked).toBe(0);
     document.dispatchEvent(new Event('visibilitychange'));
+    await flush();
     expect(host.asked).toBe(0);
     expect(root().dataset['palette']).toBe('nord');
     press('s');
     click(win(main).querySelector('[data-field="palette"] [data-value="omarchy"]'));
+    await flush();
     expect(host.asked).toBe(1);
     host.answer(TOKYO);
     await flush();
@@ -258,6 +265,7 @@ describe('the page and its theme host', () => {
     expect(root().dataset['palette']).toBeUndefined();
     expect(document.head.querySelector('style[data-part="theme-font"]')).toBeNull();
     document.dispatchEvent(new Event('visibilitychange'));
+    await flush();
     expect(host.asked).toBe(1);
   });
 
@@ -308,6 +316,7 @@ describe('the theme host in the settings window', () => {
     await flush();
     expect(helps(main)).toContain('no answer');
     document.dispatchEvent(new Event('visibilitychange'));
+    await flush();
     host.answer({ colors: {} });
     await flush();
     expect(helps(main)).toContain('the host answered without the colours of a theme');
