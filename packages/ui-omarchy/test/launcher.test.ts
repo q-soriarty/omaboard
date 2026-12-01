@@ -111,6 +111,121 @@ describe('opening the launcher', () => {
   });
 });
 
+describe('the search pane on the page', () => {
+  const mouseDown = (node: Element): MouseEvent => {
+    const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    node.dispatchEvent(event);
+    return event;
+  };
+
+  it('is on the page from the start, before the sites, with the results shut', async () => {
+    const { main } = await launch();
+    const search = part(main, 'search');
+    expect(search.hidden).toBe(false);
+    expect(search.parentElement).toBe(part(main, 'page'));
+    expect(part(main, 'results').closest('[data-part="launcher"]')).not.toBeNull();
+    expect(search.contains(part(main, 'search-input'))).toBe(true);
+    expect(search.contains(part(main, 'engine'))).toBe(true);
+    // the placeholder and the engine are there before the first key
+    expect((part(main, 'search-input') as HTMLInputElement).placeholder).toBe('search or address');
+    expect(part(main, 'engine').textContent).toBe('ddg');
+    expect(shown(main)).toBe(false);
+    // it is lit only while the results are open
+    expect(search.hasAttribute('data-active')).toBe(false);
+    press('/');
+    expect(search.hasAttribute('data-active')).toBe(true);
+    press('Escape', {}, part(main, 'search-input'));
+    expect(search.hasAttribute('data-active')).toBe(false);
+  });
+
+  it('opens the results when the line takes the focus, with a click or a tab', async () => {
+    const { main, input } = await launch(['rust async book']);
+    const tile = part(main, 'grid').querySelector<HTMLElement>('.ob-tile') as HTMLElement;
+    tile.focus();
+    expect(mouseDown(input).defaultPrevented).toBe(false);
+    input.focus();
+    expect(shown(main)).toBe(true);
+    expect(input.getAttribute('aria-expanded')).toBe('true');
+    expect(rows(main)).toEqual(['history: rust async book']);
+    // what had the focus before gets it back on Escape
+    press('Escape', {}, input);
+    expect(shown(main)).toBe(false);
+    expect(document.activeElement).toBe(tile);
+  });
+
+  it('takes a click in the pane outside the line as a click in the line, and keeps the focus there', async () => {
+    const { main, input } = await launch();
+    const down = mouseDown(part(main, 'search'));
+    expect(down.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(input);
+    expect(shown(main)).toBe(true);
+    // again with the results open: nothing closes, nothing moves
+    expect(mouseDown(part(main, 'search')).defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(input);
+    expect(shown(main)).toBe(true);
+  });
+
+  it('opens a result with a click, as Enter does, and a click on the engine turns it', async () => {
+    const { main, input, opened, history } = await launch();
+    input.focus();
+    type(input, 'rust');
+    const second = part(main, 'results-list').querySelectorAll<HTMLElement>('.ob-row')[2] as HTMLElement;
+    mouseDown(second);
+    expect(shown(main)).toBe(true);
+    click(second);
+    expect(opened).toEqual(['front https://docs.rs/']);
+    expect(shown(main)).toBe(false);
+    expect(history.load()).toEqual([]);
+    expect(document.activeElement).not.toBe(input);
+
+    input.focus();
+    mouseDown(part(main, 'engine'));
+    click(part(main, 'engine'));
+    await flush();
+    expect(part(main, 'engine').textContent).toBe('google');
+    expect(shown(main)).toBe(true);
+  });
+
+  it('opens a result in a tab behind with Ctrl and a click', async () => {
+    const { main, input, opened } = await launch();
+    input.focus();
+    type(input, 'rust');
+    (part(main, 'results-list').querySelectorAll('.ob-row')[1] as HTMLElement).dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }));
+    expect(opened).toEqual(['behind https://www.rust-lang.org/']);
+  });
+
+  it('closes the results and lets go of the line on Escape and on a click outside', async () => {
+    const { main, input } = await launch();
+    input.focus();
+    type(input, 'rust');
+    press('Escape', {}, input);
+    expect(shown(main)).toBe(false);
+    expect(document.activeElement).not.toBe(input);
+    expect(input.value).toBe('');
+
+    input.focus();
+    type(input, 'rust');
+    expect(mouseDown(part(main, 'scrim')).defaultPrevented).toBe(true);
+    expect(shown(main)).toBe(false);
+    expect(document.activeElement).not.toBe(input);
+    // the line opens again, empty
+    input.focus();
+    expect(shown(main)).toBe(true);
+    expect(input.value).toBe('');
+  });
+
+  it('closes when the focus leaves for another control, with a typed word left behind', async () => {
+    const { main, input } = await launch();
+    input.focus();
+    type(input, 'rust');
+    const other = document.createElement('button');
+    document.body.append(other);
+    other.focus();
+    expect(shown(main)).toBe(false);
+    expect(document.activeElement).toBe(other);
+  });
+});
+
 describe('results as you type', () => {
   it('shows the recent searches before anything is typed, with nothing selected', async () => {
     const { main } = await launch(['rust async book', 'ethercat distributed clocks']);
@@ -127,20 +242,20 @@ describe('results as you type', () => {
     expect(part(main, 'results-list').textContent).toBe('no recent searches · type a search or an address');
   });
 
-  it('sorts what is typed into sites, the search inside a site, the web and history', async () => {
+  it('sorts what is typed into the web, sites, the search inside a site and history', async () => {
     const { main, input } = await launch(['rust async book', 'ethercat']);
     press('/');
     type(input, 'rust');
     expect(rows(main)).toEqual([
+      'web: ddg | search the web for “rust”',
       'sites: rust-lang | rust-lang.org | Rust rust-lang | Dev',
       'sites: docs.rs | docs.rs | Rust docs.rs | Dev',
       'sites: crates.io | crates.io | Rust crates.io | Dev',
       'scoped: docs.rs | search docs.rs for “rust”',
       'scoped: crates.io | search crates.io for “rust”',
-      'web: ddg | search the web for “rust”',
       'history: rust async book',
     ]);
-    expect(sections(main)).toEqual(['sites 3', 'search inside a site tab', 'web', 'history']);
+    expect(sections(main)).toEqual(['web', 'sites 3', 'search inside a site tab', 'history']);
     expect(part(main, 'results').querySelector('.ob-count')?.textContent).toBe('7');
   });
 
@@ -148,13 +263,13 @@ describe('results as you type', () => {
     const { main, input } = await launch();
     press('/');
     type(input, 'mail');
-    expect(rows(main)[0]).toBe('sites: Mail | mail.example.com | Rust Mail | Dev');
+    expect(rows(main)[1]).toBe('sites: Mail | mail.example.com | Rust Mail | Dev');
     type(input, 'github');
-    expect(rows(main)[0]).toBe('sites: github | github.com | Repos and CI | Dev');
+    expect(rows(main)[1]).toBe('sites: github | github.com | Repos and CI | Dev');
     type(input, 'gh');
-    expect(rows(main)[0]).toBe('sites: github | github.com | Repos and CI | Dev');
+    expect(rows(main)[1]).toBe('sites: github | github.com | Repos and CI | Dev');
     type(input, 'rs');
-    expect(rows(main)[0]).toBe('sites: docs.rs | docs.rs | Rust docs.rs | Dev');
+    expect(rows(main)[1]).toBe('sites: docs.rs | docs.rs | Rust docs.rs | Dev');
     type(input, 'example.com');
     expect(rows(main)).toContain('sites: Wiki | wiki.example.com | Wiki description | Misc');
     type(input, 'nothing like this');
@@ -165,10 +280,13 @@ describe('results as you type', () => {
     const { main, input } = await launch();
     press('/');
     type(input, 'rust');
-    expect(selected(main)).toBe('rust-lang');
+    expect(selected(main)).toBe('ddg');
+    expect(keyOf(main, 'rust-lang')).toBe(jumpCode(3, 5));
+    press('ArrowDown', {}, input);
     expect(keyOf(main, 'rust-lang')).toBe(`↵ ${jumpCode(3, 5)}`);
     expect(keyOf(main, 'crates.io')).toBe(jumpCode(2, 5));
     type(input, 'wiki');
+    press('ArrowDown', {}, input);
     expect(keyOf(main, 'Wiki')).toBe('↵');
   });
 
@@ -195,20 +313,42 @@ describe('results as you type', () => {
     type(input, 'note');
     expect(rows(main)).toEqual(['web: ddg | search the web for “note”']);
     type(input, 'marked');
-    expect(rows(main)[0]).toBe('sites: <img src=x onerror=alert(1)> | marked.example.com | <b>bold</b> | Misc');
+    expect(rows(main)[1]).toBe('sites: <img src=x onerror=alert(1)> | marked.example.com | <b>bold</b> | Misc');
     expect(main.querySelector('b, img[src="x"]')).toBeNull();
   });
 });
 
 describe('opening a result', () => {
-  it('opens the selected site on Enter and puts the launcher away', async () => {
+  it('searches the web on Enter, selected first, and a site only when the arrow moved to it', async () => {
     const { main, input, opened, history } = await launch();
     press('/');
     type(input, 'rust');
+    expect(selected(main)).toBe('ddg');
+    press('ArrowDown', {}, input);
+    expect(selected(main)).toBe('rust-lang');
     press('Enter', {}, input);
     expect(opened).toEqual(['front https://www.rust-lang.org/']);
     expect(shown(main)).toBe(false);
     expect(history.load()).toEqual([]);
+  });
+
+  it('searches the web for words that start like a saved site, and opens the site after a step down', async () => {
+    const lib = searchLibrary();
+    const calendar = { ...site('d6', 'Google Calendar', 'https://calendar.google.com/', 'calendar'), description: 'Events' };
+    const withCalendar: Library = { ...lib, groups: lib.groups.map((group, g) => (g === 0 ? { ...group, sites: [...group.sites, calendar] } : group)) };
+    const { main, input, opened } = await launch([], withCalendar);
+    press('/');
+    type(input, 'cal');
+    expect(rows(main)[1]).toContain('sites: Google Calendar');
+    expect(selected(main)).toBe('ddg');
+    press('Enter', {}, input);
+    expect(opened).toEqual(['front https://duckduckgo.com/?q=cal']);
+    press('/');
+    type(input, 'cal');
+    press('ArrowDown', {}, input);
+    expect(selected(main)).toBe('Google Calendar');
+    press('Enter', {}, input);
+    expect(opened).toEqual(['front https://duckduckgo.com/?q=cal', 'front https://calendar.google.com/']);
   });
 
   it('moves with the arrows, around the ends, and opens the row it stops on', async () => {
@@ -216,6 +356,8 @@ describe('opening a result', () => {
     press('/');
     type(input, 'rust');
     press('ArrowUp', {}, input);
+    expect(selected(main)).toBe('crates.io');
+    press('ArrowDown', {}, input);
     expect(selected(main)).toBe('ddg');
     press('ArrowDown', {}, input);
     expect(selected(main)).toBe('rust-lang');
@@ -227,10 +369,10 @@ describe('opening a result', () => {
   });
 
   it('searches the web for the typed words and remembers them, once, newest first', async () => {
-    const { input, opened, history } = await launch(['older', 'rust']);
+    const { main, input, opened, history } = await launch(['older', 'rust']);
     press('/');
     type(input, 'rust');
-    press('ArrowUp', {}, input);
+    expect(selected(main)).toBe('ddg');
     press('Enter', {}, input);
     expect(opened).toEqual(['front https://duckduckgo.com/?q=rust']);
     expect(history.load()).toEqual(['rust', 'older']);
@@ -240,11 +382,16 @@ describe('opening a result', () => {
     const { input, opened } = await launch();
     press('/');
     type(input, 'rust');
+    press('ArrowDown', {}, input);
     press('Enter', { ctrlKey: true }, input);
     press('/');
     type(input, 'wiki');
+    press('ArrowDown', {}, input);
     press('Enter', { metaKey: true }, input);
-    expect(opened).toEqual(['behind https://www.rust-lang.org/', 'behind https://wiki.example.com/']);
+    press('/');
+    type(input, 'wiki');
+    press('Enter', { ctrlKey: true }, input);
+    expect(opened).toEqual(['behind https://www.rust-lang.org/', 'behind https://wiki.example.com/', 'behind https://duckduckgo.com/?q=wiki']);
   });
 
   it('searches again with a row of the history, even when it is an address', async () => {
@@ -268,13 +415,13 @@ describe('opening a result', () => {
     const { main, input, opened } = await launch();
     press('/');
     type(input, 'rust');
-    const second = part(main, 'results-list').querySelectorAll('.ob-row')[1] as HTMLElement;
+    const second = part(main, 'results-list').querySelectorAll('.ob-row')[2] as HTMLElement;
     second.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
     expect(selected(main)).toBe('docs.rs');
     click(second);
     press('/');
     type(input, 'rust');
-    (part(main, 'results-list').querySelectorAll('.ob-row')[2] as HTMLElement).dispatchEvent(
+    (part(main, 'results-list').querySelectorAll('.ob-row')[3] as HTMLElement).dispatchEvent(
       new MouseEvent('click', { bubbles: true, ctrlKey: true }),
     );
     expect(opened).toEqual(['front https://docs.rs/', 'behind https://crates.io/']);
@@ -313,9 +460,7 @@ describe('searching inside a site', () => {
     const { main, input, opened } = await launch();
     press('/');
     type(input, 'rust');
-    press('ArrowDown', {}, input);
-    press('ArrowDown', {}, input);
-    press('ArrowDown', {}, input);
+    for (let i = 0; i < 4; i += 1) press('ArrowDown', {}, input);
     expect(selected(main)).toBe('docs.rs');
     expect(selectedKey(main)).toBe('↵ rs rust');
     press('Enter', {}, input);
@@ -326,6 +471,7 @@ describe('searching inside a site', () => {
     const { main, input } = await launch();
     press('/');
     type(input, 'rust');
+    press('ArrowDown', {}, input);
     press('ArrowDown', {}, input);
     expect(selected(main)).toBe('docs.rs');
     expect(press('Tab', {}, input).defaultPrevented).toBe(true);
@@ -338,6 +484,7 @@ describe('searching inside a site', () => {
     press('Tab', {}, input);
     expect(part(main, 'engine').textContent).toBe('ddg');
     type(input, 'rust');
+    press('ArrowDown', {}, input);
     press('ArrowDown', {}, input);
     press('Tab', {}, input);
     expect(part(main, 'engine').textContent).toBe('docs.rs');
@@ -360,12 +507,11 @@ describe('the engine', () => {
     const { main, input, store, opened } = await launch();
     press('/');
     type(input, 'wiki');
-    press('ArrowUp', {}, input);
     press('Tab', {}, input);
     await flush();
     expect((await store.load()).library.settings.engine).toBe('google');
     expect(part(main, 'engine').textContent).toBe('google');
-    expect(rows(main).at(-1)).toBe('web: google | search the web for “wiki”');
+    expect(rows(main)[0]).toBe('web: google | search the web for “wiki”');
     click(part(main, 'engine'));
     await flush();
     expect(part(main, 'engine').textContent).toBe('startpage');

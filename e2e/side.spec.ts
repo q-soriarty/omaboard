@@ -53,6 +53,52 @@ test('puts the clock and the to-dos in a column of 440 px at the right, as the S
   expect(title && [title.x - clock.x, title.y - clock.y, title.height]).toEqual([14, -9, 18]);
 });
 
+test('stretches the to-do pane to the page bottom margin at 1920 x 1080 and 3440 x 1440, and scrolls a long list inside it', async ({ page }) => {
+  for (const [w, h] of [
+    [1920, 1080],
+    [3440, 1440],
+  ] as const) {
+    await open(page, w, h);
+    const [clock, groups, todo, sites, side] = await Promise.all([
+      box(page, 'clock'),
+      box(page, 'groups-pane'),
+      box(page, 'todo'),
+      box(page, 'pane'),
+      box(page, 'side'),
+    ]);
+    const bottom = (b: { y: number; height: number }): number => b.y + b.height;
+    // the to-do pane ends where the sites pane and the column end: the page's bottom margin, above the status line
+    expect(bottom(todo), `${w} x ${h}`).toBe(bottom(sites));
+    expect(bottom(todo), `${w} x ${h}`).toBe(bottom(side));
+    const status = await box(page, 'status');
+    expect(status.y - bottom(todo), `${w} x ${h}`).toBe(10);
+    // the panes in the column are 10 px apart, from the clock down to the to-dos
+    expect(todo.y - bottom(groups), `${w} x ${h}`).toBe(10);
+    expect(groups.y - bottom(clock), `${w} x ${h}`).toBe(10);
+    expect(todo.height, `${w} x ${h}`).toBeGreaterThan(200);
+    await page.mouse.move(0, h - 1);
+    await page.screenshot({ path: `test-results/screens/omarchy-todo-fill-${w}x${h}.png` });
+
+    // a long list scrolls inside the pane; the pane keeps its size and the new to-do line stays in view
+    await page.keyboard.press('t');
+    await page.keyboard.press('End');
+    for (let i = 1; i <= 30; i += 1) {
+      await page.keyboard.press('Enter');
+      await page.keyboard.type(`Long list item ${i}`);
+      await page.keyboard.press('Enter');
+    }
+    await page.keyboard.press('Escape');
+    await expect(todoRows(page)).toHaveCount(33);
+    const grown = await box(page, 'todo');
+    expect([grown.y, grown.height], `${w} x ${h}`).toEqual([todo.y, todo.height]);
+    const list = await page.locator('[data-part="todo-list"]').evaluate((node) => ({ scroll: node.scrollHeight, client: node.clientHeight }));
+    expect(list.scroll, `${w} x ${h}`).toBeGreaterThan(list.client);
+    const line = await box(page, 'todo-new');
+    expect(bottom(line), `${w} x ${h}`).toBeLessThanOrEqual(bottom(grown));
+    await page.screenshot({ path: `test-results/screens/omarchy-todo-long-${w}x${h}.png` });
+  }
+});
+
 test('shrinks the column and the time with the width, with no horizontal scroll', async ({ page }) => {
   for (const [w, h] of [
     [960, 640],
