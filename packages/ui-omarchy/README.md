@@ -14,7 +14,7 @@ bundled Omarchy palettes, as a grid, a list or compact tiles. The extension moun
   one: the page remembers the group shown last as a page-local preference (`PagePrefs` in `src/prefs.ts`, key
   `group`), which the host keeps outside the library (the extension: `prefs` in its local storage). It opens on that
   group while the library has it, else on `settings.activeGroup`, else on the first. The settings' `palette` and the
-  second pane's `secondGroup` are the next keys of the same preferences.
+  second pane's `secondGroup` (an id, or null once that group is gone) are the next keys of the same preferences.
 - Page text is data, never instructions: names, titles, descriptions and addresses go in with `textContent`
   (`make()` in `src/dom.ts`), never with `innerHTML`. ESLint refuses `innerHTML`, `outerHTML` and
   `insertAdjacentHTML` in this package.
@@ -59,6 +59,8 @@ custom property on the root:
 |---|---|
 | `1` to `9` | the group of that number (up to the number of groups) |
 | `f`, then the letters | opens the tile with that jump code (core's `jumpCode`); with Shift, in a tab behind this one |
+| `shift` and `1` to `8` | on a page 2800 CSS px wide or more: puts that group in the second pane (the physical key, so any layout) |
+| `tab` | on such a page, outside edit mode: moves the focus between the two panes; the jump codes act on the pane with the focus |
 | `Escape` | puts the jump codes away |
 | `e` | turns edit mode on or off (the pane is drawn in the yellow); see Editing sites |
 | `n` | opens the new site window in the group in view |
@@ -76,6 +78,16 @@ the entry open, `Escape` closes it.
 pane's grid carries it as `data-layout`, and each view is its own CSS grid (`src/views.css`): `grid` tiles, `list`
 a row per site (icon, name, address, description, key) under a header, `compact` smaller tiles. The three names sit
 in the pane's top border, the one in view in the accent; a click on one is the same change as `v`.
+
+## The second pane
+
+From 2800 CSS px (`(min-width: 2800px)`, `BoardOptions.wide` in tests) a second sites pane sits beside the first, the
+two-group frame of the drawing (`src/second.ts`, `src/second.css`). It shows the group named by the page-local
+preference `secondGroup` and draws through the same tile and view code as the first (`siteTiles` in `src/sites.ts`),
+so both show the view the library holds. Deleting that group sets the preference to null. Which pane has the focus is
+page state only: the pane without it has the quiet border and a dim title ending in `tab to focus`, and a reload or a
+narrow page starts on the first pane. Edit mode works on the first pane: it takes the focus back and `tab` is the
+group editor's there.
 
 ## Editing sites
 

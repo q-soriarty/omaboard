@@ -91,7 +91,8 @@ describe('the page colours', () => {
       const main = document.createElement('main');
       document.body.append(main);
       const stop = await mountBoard(main, new MemoryStore({ initial: library }));
-      expect(asked).toEqual(['(prefers-color-scheme: dark)']);
+      // the page also asks whether it is ultrawide (second.ts)
+      expect([...asked].sort()).toEqual(['(min-width: 2800px)', '(prefers-color-scheme: dark)']);
       expect(property('--bg')).toBe('#eff1f5');
       stop();
     } finally {
