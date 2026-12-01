@@ -32,9 +32,11 @@ describe('the bundled palettes', () => {
     expect(roleColors(palette('tokyo-night').colors)).toEqual({
       bg: '#1a1b26',
       surface: '#24283b',
+      selection: '#292e42',
       border: '#414868',
       borderBright: '#565f89',
       text: '#a9b1d6',
+      textBright: '#c0caf5',
       textDim: '#565f89',
       accent: '#7aa2f7',
       red: '#f7768e',
@@ -56,6 +58,8 @@ describe('the page colours', () => {
     expect(property('--accent')).toBe('#7aa2f7');
     expect(property('--border-bright')).toBe('#565f89');
     expect(property('--text-dim')).toBe('#565f89');
+    expect(property('--text-bright')).toBe('#c0caf5');
+    expect(property('--selection')).toBe('#292e42');
     expect(root().style.colorScheme).toBe('dark');
     expect(root().dataset['palette']).toBe('tokyo-night');
     expect(root().dataset['mode']).toBe('dark');

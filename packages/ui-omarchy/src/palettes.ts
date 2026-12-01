@@ -9,9 +9,11 @@
 export const THEME_KEYS = [
   'background',
   'lighter_background',
+  'selection',
   'muted',
   'dark_foreground',
   'foreground',
+  'bright_foreground',
   'accent',
   'red',
   'yellow',
@@ -24,9 +26,23 @@ export type ThemeColors = Readonly<Record<ThemeKey, string>>;
 
 /**
  * What the page paints, by role. Each role is one CSS custom property on the document's root (`--bg`, `--surface`,
- * `--border`, `--border-bright`, `--text`, `--text-dim`, `--accent`, `--red`, `--yellow`, `--green`).
+ * `--selection`, `--border`, `--border-bright`, `--text`, `--text-bright`, `--text-dim`, `--accent`, `--red`, `--yellow`,
+ * `--green`).
  */
-export const ROLES = ['bg', 'surface', 'border', 'borderBright', 'text', 'textDim', 'accent', 'red', 'yellow', 'green'] as const;
+export const ROLES = [
+  'bg',
+  'surface',
+  'selection',
+  'border',
+  'borderBright',
+  'text',
+  'textBright',
+  'textDim',
+  'accent',
+  'red',
+  'yellow',
+  'green',
+] as const;
 export type Role = (typeof ROLES)[number];
 
 /**
@@ -34,13 +50,17 @@ export type Role = (typeof ROLES)[number];
  * `dark_foreground` is the theme's dim text (comments, hints), one step past `muted` towards the text, so it also
  * draws a border that must stand out (a tile under the pointer). `lighter_background` is the theme's raised
  * background: a shade off `background` towards the text in a dark theme and towards grey in a light one.
+ * `selection` is the theme's selection background, which the drawing outlines the tiles in; `bright_foreground` is its
+ * strongest text, for names.
  */
 export const ROLE_KEYS: Readonly<Record<Role, ThemeKey>> = {
   bg: 'background',
   surface: 'lighter_background',
+  selection: 'selection',
   border: 'muted',
   borderBright: 'dark_foreground',
   text: 'foreground',
+  textBright: 'bright_foreground',
   textDim: 'dark_foreground',
   accent: 'accent',
   red: 'red',
@@ -68,9 +88,11 @@ export const PALETTES: readonly Palette[] = [
     colors: {
       background: '#1a1b26',
       lighter_background: '#24283b',
+      selection: '#292e42',
       muted: '#414868',
       dark_foreground: '#565f89',
       foreground: '#a9b1d6',
+      bright_foreground: '#c0caf5',
       accent: '#7aa2f7',
       red: '#f7768e',
       yellow: '#e0af68',
@@ -84,9 +106,11 @@ export const PALETTES: readonly Palette[] = [
     colors: {
       background: '#eff1f5',
       lighter_background: '#dce0e8',
+      selection: '#ccd0da',
       muted: '#acb0be',
       dark_foreground: '#9ca0b0',
       foreground: '#4c4f69',
+      bright_foreground: '#4c4f69',
       accent: '#1e66f5',
       red: '#d20f39',
       yellow: '#df8e1d',
@@ -100,9 +124,11 @@ export const PALETTES: readonly Palette[] = [
     colors: {
       background: '#282828',
       lighter_background: '#3c3836',
+      selection: '#504945',
       muted: '#665c54',
       dark_foreground: '#7c6f64',
       foreground: '#d4be98',
+      bright_foreground: '#d4be98',
       accent: '#7daea3',
       red: '#ea6962',
       yellow: '#d8a657',
@@ -116,9 +142,11 @@ export const PALETTES: readonly Palette[] = [
     colors: {
       background: '#2d353b',
       lighter_background: '#343f44',
+      selection: '#3d484d',
       muted: '#475258',
       dark_foreground: '#4f585e',
       foreground: '#d3c6aa',
+      bright_foreground: '#d3c6aa',
       accent: '#7fbbb3',
       red: '#e67e80',
       yellow: '#dbbc7f',
@@ -132,9 +160,11 @@ export const PALETTES: readonly Palette[] = [
     colors: {
       background: '#2e3440',
       lighter_background: '#3b4252',
+      selection: '#434c5e',
       muted: '#4c566a',
       dark_foreground: '#667080',
       foreground: '#d8dee9',
+      bright_foreground: '#d8dee9',
       accent: '#81a1c1',
       red: '#bf616a',
       yellow: '#ebcb8b',
@@ -148,9 +178,11 @@ export const PALETTES: readonly Palette[] = [
     colors: {
       background: '#faf4ed',
       lighter_background: '#f2e9e1',
+      selection: '#dfdad9',
       muted: '#cecacd',
       dark_foreground: '#9893a5',
       foreground: '#575279',
+      bright_foreground: '#575279',
       accent: '#56949f',
       red: '#b4637a',
       yellow: '#ea9d34',
@@ -164,9 +196,11 @@ export const PALETTES: readonly Palette[] = [
     colors: {
       background: '#1f1f28',
       lighter_background: '#223249',
+      selection: '#363646',
       muted: '#54546d',
       dark_foreground: '#727169',
       foreground: '#dcd7ba',
+      bright_foreground: '#dcd7ba',
       accent: '#dcd7ba',
       red: '#c34043',
       yellow: '#c0a36e',

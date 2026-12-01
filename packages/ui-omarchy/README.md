@@ -37,9 +37,11 @@ custom property on the root:
 |---|---|---|
 | bg | `--bg` | `background` |
 | surface | `--surface` | `lighter_background` |
+| selection | `--selection` | `selection` |
 | border | `--border` | `muted` |
 | borderBright | `--border-bright` | `dark_foreground` |
 | text | `--text` | `foreground` |
+| textBright | `--text-bright` | `bright_foreground` |
 | textDim | `--text-dim` | `dark_foreground` |
 | accent | `--accent` | `accent` |
 | red | `--red` | `red` |
