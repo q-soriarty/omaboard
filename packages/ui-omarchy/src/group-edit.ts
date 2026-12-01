@@ -170,10 +170,8 @@ export class GroupEditor {
    * focus in edit mode, and the keys of the groups are theirs while the groups have the focus.
    */
   onKey(event: KeyboardEvent, press: KeyPress): boolean {
-    if (this.window) {
-      this.window.keydown(event);
-      return true;
-    }
+    // the window hears the keys itself (window-frame.ts); the page behind it hears none
+    if (this.window) return true;
     if (press.typing || press.altKey || press.ctrlKey || press.metaKey || this.host.siteWindow()) return false;
     const { key, repeat } = press;
     // the import: the key is a user gesture, so the browser may ask for its permission here

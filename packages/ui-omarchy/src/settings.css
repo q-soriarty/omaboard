@@ -1,10 +1,10 @@
 /*
  * The settings window's content (settings.ts), after the drawing's Settings frame: two columns 32 px apart inside
  * 32 px of padding, each section a title in the accent with a rule running to the column's edge, rows of a dim label
- * and a control, 12 px apart. The frame is floating.css. Colours are roles only; nothing moves.
+ * and a control, 12 px apart. The frame is window.css. Colours are roles only; nothing moves.
  */
 
-[data-part="settings"] .ob-float-body {
+[data-part="settings"] .ob-window-body {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-content: start;

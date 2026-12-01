@@ -158,10 +158,8 @@ export class SiteEditor {
    * takes its own.
    */
   onKey(event: KeyboardEvent, press: KeyPress): boolean {
-    if (this.window) {
-      this.window.key(event);
-      return true;
-    }
+    // the window hears the keys itself (window-frame.ts); the page behind it hears none
+    if (this.window) return true;
     if (press.typing || press.altKey || press.ctrlKey || press.metaKey) return false;
     const { key } = press;
     if (key === 'n') {

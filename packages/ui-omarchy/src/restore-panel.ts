@@ -4,11 +4,10 @@ import type { State } from '@omaboard/store';
 import './restore.css';
 import { make } from './dom';
 import type { Hint } from './edit';
-import { floatingWindow } from './floating';
-import type { Floating } from './floating';
+import { WindowFrame } from './window-frame';
 
 /**
- * The restore panel (`shift r`), in the floating window of the drawing's Settings frame (floating.ts). It lists the
+ * The restore panel (`shift r`), in the large window of the drawing's Settings frame (window-frame.ts). It lists the
  * snapshots the store keeps, newest first, each with its source, its time and what it changed; the one under the
  * cursor is previewed on the right with core's diff phrases, as "what restoring it would change". Enter restores it
  * through `Store.restore`, which adds a snapshot of its own, so nothing is lost and the restore can be undone.
@@ -60,7 +59,7 @@ const firstCursor = (history: History): number => (history.snapshots[1] ?? histo
 
 export class RestorePanel {
   private readonly doc: Document;
-  private readonly floating: Floating;
+  private readonly frame: WindowFrame;
   private readonly count: HTMLElement;
   private readonly list: HTMLElement;
   private readonly heading: HTMLElement;
@@ -79,16 +78,18 @@ export class RestorePanel {
     this.history = options.history;
     this.cursor = firstCursor(this.history);
 
-    // the frame, the close button, the scrim, Escape, the Tab trap and the focus come from the floating window
-    this.floating = floatingWindow(doc, {
+    // the frame, the close button, the scrim, Escape, the Tab trap and the focus come from the window frame
+    this.frame = new WindowFrame(doc, {
       title: 'restore',
       part: 'restore',
-      note: 'snapshots',
+      size: 'large',
+      close: true,
+      aside: 'snapshots',
       keys: this.hints(),
-      onClose: () => this.close(),
+      cancel: () => this.close(),
     });
-    const { body, frame } = this.floating;
-    this.count = frame.querySelector<HTMLElement>('.ob-float-note') as HTMLElement;
+    const { body, aside } = this.frame;
+    this.count = aside;
     this.count.dataset['part'] = 'restore-count';
     body.classList.add('ob-restore');
 
@@ -126,7 +127,7 @@ export class RestorePanel {
     );
     body.append(this.list, side);
     this.draw();
-    this.floating.open(options.parent, this.list);
+    this.frame.open(options.parent, this.list);
   }
 
   /** The key hints of the status line while the panel is open (and of the window's own line). */
@@ -158,7 +159,7 @@ export class RestorePanel {
   }
 
   /**
-   * The keys of the panel, which the board hands over while it is open (Escape and Tab are the floating window's).
+   * The keys of the panel, which the board hands over while it is open (Escape and Tab are the window frame's).
    * The page behind hears none of them, so a key the panel has no use for does nothing.
    */
   key(event: KeyboardEvent): void {
@@ -262,7 +263,7 @@ export class RestorePanel {
   close(): void {
     if (this.closed) return;
     this.closed = true;
-    this.floating.close();
+    this.frame.close();
     this.options.done();
   }
 }

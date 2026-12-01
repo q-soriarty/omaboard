@@ -201,7 +201,7 @@ describe('the restore panel', () => {
     await flush();
     expect(press('R', { shiftKey: true }).defaultPrevented).toBe(true);
     expect(panelOpen(main)).toBe(true);
-    expect(text(part(main, 'restore').querySelector('.ob-float-title'))).toBe('restore');
+    expect(text(part(main, 'restore').querySelector('.ob-window-title'))).toBe('restore');
     expect(text(part(main, 'restore-count'))).toBe('3 snapshots');
     expect(rows(main).map((row) => text(row.querySelector('.ob-snap-when')))).toEqual(['14:12:30', '14:05:00', '14:05:00']);
     expect(rows(main).map((row) => text(row.querySelector('.ob-snap-ago')))).toEqual(['7 min ago', '15 min ago', '15 min ago']);
@@ -362,7 +362,7 @@ describe('the restore panel', () => {
     expect(title(main)).toBe('1 Start 2 sites');
     expect(part(main, 'page').hasAttribute('data-codes')).toBe(false);
     expect(panelOpen(main)).toBe(true);
-    expect([...part(main, 'restore').querySelectorAll('.ob-float-keys .ob-hint')].map((hint) => [...hint.children].map((node) => text(node)).join(' ')).join(' · ')).toBe('↑↓ choose · ↵ restore · esc close');
+    expect([...part(main, 'restore').querySelectorAll('.ob-window-keys .ob-hint')].map((hint) => [...hint.children].map((node) => text(node)).join(' ')).join(' · ')).toBe('↑↓ choose · ↵ restore · esc close');
     press('Escape');
     expect(hints(main)).toBe('/ search · 1-3 group · f jump · e edit · n new site · t to-do · u undo');
   });

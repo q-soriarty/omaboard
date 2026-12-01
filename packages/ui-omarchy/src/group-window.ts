@@ -45,7 +45,6 @@ const sample = (name: string): Site => ({ id: '', name, url: '', description: ''
 export class GroupWindow {
   private readonly frame: WindowFrame;
   private readonly editing: Group | undefined;
-  private readonly before: Element | null;
   private readonly name: HTMLInputElement;
   private readonly position: HTMLSelectElement | undefined;
   private readonly key: HTMLInputElement | undefined;
@@ -59,13 +58,16 @@ export class GroupWindow {
   constructor(private readonly options: GroupWindowOptions) {
     const doc = options.doc;
     this.editing = options.group;
-    this.before = doc.activeElement;
     this.icon = options.iconMode;
     const groups = options.library.groups;
-    const frame = new WindowFrame(doc, options.parent, this.editing ? 'rename group' : 'new group', () => this.close(null));
+    const frame = new WindowFrame(doc, {
+      title: this.editing ? 'rename group' : 'new group',
+      cancel: () => this.close(null),
+      submit: () => void this.save(),
+    });
     this.frame = frame;
-    const win = frame.win;
-    win.dataset['kind'] = 'group';
+    frame.win.dataset['kind'] = 'group';
+    const win = frame.body;
 
     this.name = make(doc, 'input', 'ob-input');
     this.name.type = 'text';
@@ -113,9 +115,9 @@ export class GroupWindow {
       position.addEventListener('change', () => this.refresh());
       this.name.addEventListener('input', () => this.refresh());
     }
-    frame.actions(this.editing ? 'rename' : 'add group', () => this.close(null), () => void this.save());
+    frame.actions(this.editing ? 'rename' : 'add group');
     this.refresh();
-    this.name.focus();
+    frame.open(options.parent, this.name);
     this.name.select();
   }
 
@@ -128,11 +130,11 @@ export class GroupWindow {
     if (this.closed) return;
     if (this.editing) {
       const at = this.options.library.groups.findIndex((group) => group.id === this.editing?.id);
-      this.frame.aside.replaceChildren(make(this.options.doc, 'span', 'ob-dim', 'group'), make(this.options.doc, 'span', '', String(at + 1)));
+      this.frame.setAside(make(this.options.doc, 'span', 'ob-dim', 'group'), make(this.options.doc, 'span', '', String(at + 1)));
       return;
     }
     const place = this.place();
-    this.frame.aside.replaceChildren(
+    this.frame.setAside(
       make(this.options.doc, 'span', 'ob-dim', 'as'),
       make(this.options.doc, 'span', '', `${ordinal(place + 1)} group`),
     );
@@ -183,11 +185,6 @@ export class GroupWindow {
     this.refresh();
   }
 
-  /** Handles a key while the window is open. Every key is the window's: the page behind it does not hear them. */
-  keydown(event: KeyboardEvent): void {
-    this.frame.key(event, () => this.close(null), () => void this.save());
-  }
-
   /** The commands a save runs; the first is `alone`, so one undo takes the whole change back. */
   private async run(): Promise<string | null> {
     const { store, library } = this.options;
@@ -220,8 +217,7 @@ export class GroupWindow {
   close(saved: string | null): void {
     if (this.closed) return;
     this.closed = true;
-    this.frame.remove();
-    if (this.before instanceof HTMLElement && this.before.isConnected) this.before.focus();
+    this.frame.close();
     this.options.done(saved);
   }
 }

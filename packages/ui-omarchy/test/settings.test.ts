@@ -67,14 +67,14 @@ describe('opening and closing', () => {
     const dialog = win(main);
     expect(dialog.getAttribute('role')).toBe('dialog');
     expect(dialog.getAttribute('aria-modal')).toBe('true');
-    expect(dialog.querySelector('.ob-float-title')?.textContent).toBe('settings');
-    expect(dialog.querySelector('.ob-float-note')?.textContent).toBe('saved at once');
+    expect(dialog.querySelector('.ob-window-title')?.textContent).toBe('settings');
+    expect(dialog.querySelector('.ob-window-in')?.textContent).toBe('saved at once');
     const columns = [...dialog.querySelectorAll('.ob-set-column')];
     expect(columns.map((column) => texts(column.querySelectorAll('.ob-set-section-title')))).toEqual([
       ['view', 'icons · Work', 'search'],
       ['library', 'appearance'],
     ]);
-    expect(texts(dialog.querySelectorAll('.ob-float-keys .ob-hint'))).toEqual(['tabnext field', '←→change', 'escclose']);
+    expect(texts(dialog.querySelectorAll('.ob-window-keys .ob-hint'))).toEqual(['tabnext field', '←→change', 'escclose']);
     press('Escape');
     expect(isOpen(main)).toBe(false);
   });
