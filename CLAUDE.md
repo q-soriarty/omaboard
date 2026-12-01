@@ -52,6 +52,7 @@ npx playwright install chromium     # once, and again after a Playwright bump
 just ci                             # the gate, exactly what CI runs
 just test                           # unit tests (Vitest)
 just e2e                            # build, then the Playwright smoke test
+E2E_PORT=4300 just e2e              # the same on another preview port (default 4173; a busy port fails the run)
 just dev                            # the page with hot reload
 just install [folder]               # install the extension and the theme host the Omarchy way (builds first if needed)
 just uninstall                      # take away exactly what install added
